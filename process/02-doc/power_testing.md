@@ -35,7 +35,7 @@ src/dome_semantic/tools/power_load_test.sh --hold 60  # longer stages
 | Stage | What runs |
 |---|---|
 | `idle` | nothing: the baseline |
-| `base` | `bl dome2 robot.launch.py --options "d b"` (drivers + battery) |
+| `base` | `bl dome2 base.launch.py` (drivers + battery) |
 | `cpu` | `stress-ng --cpu 4`, stopped when the stage ends |
 | `oak` | `bl dome_vision_ros robot.launch.py --depth true` (since 2026-11-19; before that `dome_vision_ros.launch.py` with `publish_raw` on, so earlier `oak` baselines carried more load) |
 | `subscriber` | `ros2 topic hz /oak/detections_3d`; without a subscriber the node never runs inference |

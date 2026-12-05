@@ -175,7 +175,7 @@ launch_stage() {
 start_stage() {
     case $1 in
         idle) ;;
-        base) launch_stage "$1" bl dome2 robot.launch.py --options "d b" ;;
+        base) launch_stage "$1" bl dome2 base.launch.py ;;
         cpu | worst_case) launch_stage "$1" stress-ng --cpu 4 ;;
         oak)
             launch_stage "$1" bl dome_vision_ros robot.launch.py --depth true
