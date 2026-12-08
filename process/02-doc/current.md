@@ -64,11 +64,6 @@ at 20:54:54; the node ran to 20:56:53 and saved `mon09.json`.
 `stack/backlog-rank.md`; `make -C ~/ros2_ws/src/dome2 backlog` prints it.
 
 - **TF33.8** Parts B and C, **TF33.9** (Pi CPU), **TF33.10** (docs).
-- **Move power testing to `dome2`**: `tools/power_load_test.sh`,
-  `tools/power_summary.awk`, `test/test_power_load_test.py`,
-  `process/02-doc/power_testing.md`. Then drop "Support tooling" from
-  `spec.md` and fix the paths in `dome_vision`'s docs. Check `dome2`'s
-  process rules first.
 - **TF33.7** (fake detection producer): deferred; build only if hardware
   stays unavailable. Its design was never committed.
 

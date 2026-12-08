@@ -124,8 +124,8 @@ desktop terminal, avoids it. It doesn't affect the test.
 From `~/ros2_ws`:
 
 ```
-src/dome_semantic/tools/power_load_test.sh [--hold 60]
-src/dome_semantic/tools/power_load_test.sh --report ~/power_tests/<run>
+src/dome2/tools/power_load_test.sh [--hold 60]
+src/dome2/tools/power_load_test.sh --report ~/power_tests/<run>
 bl dome2 base.launch.py                           # drivers + battery
 bl dome_vision_ros robot.launch.py --depth true
 bl dome_semantic robot.launch.py --map_name <name> [--static_map_odom true]
