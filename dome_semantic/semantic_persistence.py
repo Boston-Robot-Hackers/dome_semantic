@@ -1,6 +1,9 @@
 #!/usr/bin/env python3
 # semantic_persistence — save/restore the semantic map, keyed to SLAM map identity
 # Author: Pito Salas and Claude Code
+# Version: 1
+# Created: 2026-12-17
+# Updated: 2026-12-17
 # Open Source Under MIT license
 
 """Persists a WorldTracker's confirmed targets to
@@ -25,12 +28,14 @@ import os
 import pathlib
 import re
 
+from dome_common.files import dome_home, write_text_safely
+
 from dome_semantic.tracker_config import WorldTrackerConfig
 from dome_semantic.world_tracker import WorldTracker
 
 
 def semantic_map_dir() -> str:
-    return os.path.join(os.path.expanduser("~"), ".dome", "semantic_maps")
+    return os.path.join(dome_home(), "semantic_maps")
 
 
 def semantic_map_path(map_name: str) -> str:
@@ -45,7 +50,7 @@ def save_semantic_map(tracker: WorldTracker, map_name: str) -> str:
     os.makedirs(semantic_map_dir(), exist_ok=True)
     path = semantic_map_path(map_name)
     envelope = {"map_name": map_name, "targets": json.loads(tracker.to_json())}
-    pathlib.Path(path).write_text(json.dumps(envelope))
+    write_text_safely(path, json.dumps(envelope))
     return path
 
 

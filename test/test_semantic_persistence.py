@@ -1,6 +1,9 @@
 #!/usr/bin/env python3
 # test_semantic_persistence — F33 T06: save/restore keyed to SLAM map identity
 # Author: Pito Salas and Claude Code
+# Version: 1
+# Created: 2026-12-17
+# Updated: 2026-12-17
 # Open Source Under MIT license
 
 import json
@@ -106,3 +109,8 @@ def test_load_mismatched_map_name_returns_fresh_and_warns_not_merges(tmp_path):
     assert loaded.confirmed == []  # never silently merges mismatched data
     assert len(warnings) == 1
     assert "room a" in warnings[0] and "room#a" in warnings[0]
+
+
+def test_semantic_maps_go_under_dome_home(monkeypatch, tmp_path):
+    monkeypatch.setenv("DOME_HOME", str(tmp_path))
+    assert semantic_map_path("k") == str(tmp_path / "semantic_maps" / "k.json")

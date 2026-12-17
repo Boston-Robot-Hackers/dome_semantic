@@ -6,7 +6,13 @@ commands and gotchas.
 
 ## Open
 
-### Pick up here (2026-11-16)
+### Status when we left off (2026-12-17)
+
+- **Saved maps now follow `DOME_HOME`** and are written in one step, both through
+  the new package `dome_common` (dome2's TF23.3). Build it with this package. Not
+  yet run on the robot. Nothing else changed since 2026-11-16, below.
+
+### Where the work stands (2026-11-16)
 
 - **F37 closed** (forget weak lost targets): a confirmed target that goes
   lost with under `min_keep_obs` (40) observations is deleted. 160 tests

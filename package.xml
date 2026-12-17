@@ -22,6 +22,7 @@
   <depend>std_srvs</depend>
   <depend>dome_semantic_msgs</depend>
   <exec_depend>better_launch</exec_depend>
+  <exec_depend>dome_common</exec_depend>
 
   <test_depend>python3-pytest</test_depend>
 
