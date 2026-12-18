@@ -1,14 +1,14 @@
 #!/usr/bin/env python3
 # score_objects — anchoring and association on a session, scored against the sheet
 # Author: Pito Salas and Claude Code
-# Version: 1
+# Version: 2
 # Created: 2026-12-18
 # Updated: 2026-12-18
 # Open Source Under MIT license
 """Answers proofs of concept 5 and 6 of F38 on one recording.
 
     python3 score_objects.py <bag_dir> <posegraph> <truth.csv> [--every N]
-                             [--gate M] [--picture out.png]
+                             [--gate M] [--picture out.png] [--map map.yaml]
 
 Proof 5, anchoring: does one can stay one object after the map corrects
 itself? Proof 6, association: does the number of objects match the sheet,
@@ -38,8 +38,10 @@ One block per path. For each sheet object:
 - *size*: the median largest dimension of its sightings.
 
 Then the totals: promoted objects in all, how many are on the sheet, and
-how many are not. The ones not on the sheet are listed with their size, so
-real furniture can be told from noise by eye.
+how many are not. The ones not on the sheet are listed with a number and
+their size, so real furniture can be told from noise by eye. The picture
+carries the same numbers, and with `--map` the walls of the saved map are
+drawn under them.
 """
 
 import argparse
@@ -48,6 +50,7 @@ from pathlib import Path
 
 import cv2
 import numpy as np
+import yaml
 from associate import AssociationTuning, Sighting, associate
 from bag_reader import Session
 from posegraph_reader import corrected_odom_track, read_key_scans
@@ -124,6 +127,24 @@ def place(raw: list[RawSighting], session: Session, odom_in_map) -> list[Sightin
     return placed
 
 
+def unlisted_objects(objects, truth) -> list:
+    """The promoted objects that are not near any sheet position.
+
+    Out: most sightings first. An object's place in this list, counted from
+    1, is its number in the report and in the picture.
+    """
+    unlisted = [
+        tracked
+        for tracked in objects
+        if tracked.is_promoted
+        and all(
+            np.linalg.norm(tracked.xy_m - scored.map_xy_m) > MATCH_RADIUS_M
+            for scored in truth
+        )
+    ]
+    return sorted(unlisted, key=lambda t: -len(t.sightings))
+
+
 def report(title: str, objects, truth) -> None:
     """Print one block: how the promoted objects compare with the sheet.
 
@@ -132,14 +153,12 @@ def report(title: str, objects, truth) -> None:
     promoted = [tracked for tracked in objects if tracked.is_promoted]
     print(f"\n{title}")
     print(f"  {'object':14s} objects  error  spread  sightings  views   size")
-    on_sheet = set()
     for scored in truth:
         near = [
             tracked
             for tracked in promoted
             if np.linalg.norm(tracked.xy_m - scored.map_xy_m) <= MATCH_RADIUS_M
         ]
-        on_sheet.update(id(tracked) for tracked in near)
         if not near:
             print(f"  {scored.name:14s} {0:7d}")
             continue
@@ -150,36 +169,92 @@ def report(title: str, objects, truth) -> None:
             f"  {scored.name:14s} {len(near):7d} {error_m:6.2f} {best.spread_m:7.3f}"
             f" {len(best.sightings):10d} {best.viewpoint_count:6d} {best.size_m:6.2f}"
         )
-    others = [tracked for tracked in promoted if id(tracked) not in on_sheet]
+    others = unlisted_objects(objects, truth)
     print(
         f"  objects in all: {len(objects)}, promoted: {len(promoted)},"
-        f" on the sheet: {len(on_sheet)}, not on the sheet: {len(others)}"
+        f" on the sheet: {len(promoted) - len(others)},"
+        f" not on the sheet: {len(others)}"
     )
-    print("  promoted, not on the sheet (map x, y; size; sightings; views):")
-    for tracked in sorted(others, key=lambda t: -len(t.sightings)):
+    print("  promoted, not on the sheet (number; map x, y; size; sightings; views):")
+    for number, tracked in enumerate(others, start=1):
         print(
-            f"    ({tracked.xy_m[0]:5.2f}, {tracked.xy_m[1]:5.2f})"
+            f"    {number:2d}  ({tracked.xy_m[0]:5.2f}, {tracked.xy_m[1]:5.2f})"
             f"  {tracked.size_m:4.2f} m  {len(tracked.sightings):4d}"
             f"  {tracked.viewpoint_count:2d}"
         )
 
 
-def draw_picture(path: Path, objects, truth) -> None:
+def pixel(xy_m) -> tuple[int, int]:
+    """Where a `map` position falls in the picture, as (column, row).
+
+    The picture is laid out like the sheet: the sheet's x runs to the right
+    and its y runs up, with the robot's start at the centre, facing up. Map
+    x is the sheet's y, and map y is the sheet's x reversed.
+    """
+    col = int((PICTURE_HALF_M - xy_m[1]) * PICTURE_PX_PER_M)
+    row = int((PICTURE_HALF_M - xy_m[0]) * PICTURE_PX_PER_M)
+    return col, row
+
+
+def draw_grid(picture: np.ndarray) -> None:
+    """Draw a line every metre of the sheet's frame, labelled, axes darker."""
+    whole_m = int(PICTURE_HALF_M)
+    side_px = picture.shape[0]
+    for metres in range(-whole_m, whole_m + 1):
+        shade = (120, 120, 120) if metres == 0 else (215, 215, 215)
+        col = int((PICTURE_HALF_M + metres) * PICTURE_PX_PER_M)
+        row = int((PICTURE_HALF_M - metres) * PICTURE_PX_PER_M)
+        cv2.line(picture, (col, 0), (col, side_px), shade, 1)
+        cv2.line(picture, (0, row), (side_px, row), shade, 1)
+        for corner, label in (
+            ((col + 3, side_px - 6), f"x={metres}"),
+            ((3, row - 4), f"y={metres}"),
+        ):
+            cv2.putText(
+                picture, label, corner, cv2.FONT_HERSHEY_SIMPLEX, 0.4, (90, 90, 90), 1
+            )
+
+
+def draw_walls(picture: np.ndarray, map_yaml: Path) -> None:
+    """Draw the occupied cells of a saved map onto the picture, in black.
+
+    In: the picture, and the `.yaml` that `map_saver` wrote beside its
+    `.pgm`. Cells darker than the file's occupied threshold are walls.
+    """
+    with map_yaml.open() as handle:
+        saved = yaml.safe_load(handle)
+    cells = cv2.imread(str(map_yaml.parent / saved["image"]), cv2.IMREAD_GRAYSCALE)
+    if cells is None:
+        raise OSError(f"could not read the image named in {map_yaml}")
+    cell_m = saved["resolution"]
+    is_wall = cells < 255 * (1 - saved["occupied_thresh"])
+    for row, col in np.argwhere(is_wall):
+        # Row 0 of the image is the top, the far end of map y.
+        corner_xy_m = np.array(
+            [
+                saved["origin"][0] + col * cell_m,
+                saved["origin"][1] + (cells.shape[0] - 1 - row) * cell_m,
+            ]
+        )
+        cv2.rectangle(
+            picture, pixel(corner_xy_m), pixel(corner_xy_m + cell_m), (0, 0, 0), -1
+        )
+
+
+def draw_picture(path: Path, objects, truth, map_yaml: Path | None) -> None:
     """Write a top-down picture of the objects found with the corrected path.
 
-    Grey dots: every sighting. Green ring: a promoted object, drawn at its
-    own size. Blue circle: a sheet position, at the match radius. The
-    robot's start is at the centre, facing up.
+    Light lines: a grid in the sheet's frame, one line a metre. Black: the
+    saved map's walls, when `map_yaml` is given. Grey dots: every sighting.
+    Green ring: a promoted object, drawn at its own size. Red number: a
+    promoted object not on the sheet, numbered as in the report. Blue
+    circle: a sheet position, at the match radius.
     """
     side_px = int(2 * PICTURE_HALF_M * PICTURE_PX_PER_M)
     picture = np.full((side_px, side_px, 3), 255, np.uint8)
-
-    def pixel(xy_m):
-        # map x (ahead) runs up the picture, map y (left) runs to the left.
-        col = int((PICTURE_HALF_M - xy_m[1]) * PICTURE_PX_PER_M)
-        row = int((PICTURE_HALF_M - xy_m[0]) * PICTURE_PX_PER_M)
-        return col, row
-
+    draw_grid(picture)
+    if map_yaml is not None:
+        draw_walls(picture, map_yaml)
     for tracked in objects:
         for sighting in tracked.sightings:
             cv2.circle(picture, pixel(sighting.map_xy_m), 1, (170, 170, 170), -1)
@@ -187,6 +262,16 @@ def draw_picture(path: Path, objects, truth) -> None:
         if tracked.is_promoted:
             radius_px = max(4, int(tracked.size_m / 2 * PICTURE_PX_PER_M))
             cv2.circle(picture, pixel(tracked.xy_m), radius_px, (0, 160, 0), 2)
+    for number, tracked in enumerate(unlisted_objects(objects, truth), start=1):
+        cv2.putText(
+            picture,
+            str(number),
+            pixel(tracked.xy_m),
+            cv2.FONT_HERSHEY_SIMPLEX,
+            0.6,
+            (0, 0, 220),
+            2,
+        )
     for scored in truth:
         centre = pixel(scored.map_xy_m)
         cv2.circle(
@@ -218,6 +303,8 @@ def main() -> None:
     # Overrides the smallest association gate, in metres, to try other values.
     parser.add_argument("--gate", type=float, default=AssociationTuning().gate_m)
     parser.add_argument("--picture", type=Path)
+    # The saved map's .yaml; its walls are drawn under the picture.
+    parser.add_argument("--map", type=Path)
     args = parser.parse_args()
     session = Session(args.bag_dir)
     truth = read_truth(args.truth_csv)
@@ -235,7 +322,7 @@ def main() -> None:
     corrected_objects = associate(place(raw, session, corrected), tuning)
     report("With the corrected path from the posegraph", corrected_objects, truth)
     if args.picture:
-        draw_picture(args.picture, corrected_objects, truth)
+        draw_picture(args.picture, corrected_objects, truth, args.map)
 
 
 if __name__ == "__main__":

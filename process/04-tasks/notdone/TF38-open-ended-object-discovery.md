@@ -21,7 +21,7 @@ few lines go in `process/04-tasks/results/TF38-results.md`.
 | TF38.5 | Model timing on the VM | not done |
 | TF38.6 | Late labelling against the can/cup detector | not done |
 | TF38.7 | Anchoring through the posegraph | done but for its test (2026-12-18): one can is one object with the corrected path, three without |
-| TF38.8 | Association and promotion | second pass 2026-12-18: all 5 are one object each with a gate that grows with the object's size; 25 unlisted objects, not yet counted by hand. SQLite store not started |
+| TF38.8 | Association and promotion | second pass 2026-12-18: all 5 are one object each with a gate that grows with the object's size; of 25 unlisted objects 17 are real (10 things, mostly walls) and 8 are nothing. SQLite store not started |
 | TF38.9 | Test-writing pass | not done |
 | TF38.10 | The decision, and the follow-on features | not done |
 

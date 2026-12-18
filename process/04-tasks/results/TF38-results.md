@@ -360,7 +360,36 @@ Corrected path, every fifth frame, before and after:
 - **An unlisted object at (0.75, −0.57), 0.13 m, 120 sightings,** is the
   strongest thing not on the sheet. Not identified.
 
+### The 25 unlisted objects, checked against the room (2026-12-18)
+
+The user named each one from the numbered picture
+(`out/disc1_objects.png`, drawn with `--map`; numbers as in the report,
+most sightings first).
+
+| What it is | Numbers | Objects | Things |
+|---|---|---|---|
+| Walls | 2; 3; 13; 5 and 15; 8 and 9; 6, 10 and 16; 11, 18 and 23 | 13 | 7 |
+| A column | 1 | 1 | 1 |
+| A chair's legs | 4 and 14 | 2 | 1 |
+| Part of a desk | 7 | 1 | 1 |
+| Nothing there | 12, 17, 19, 20, 21, 22, 24, 25 | 8 | 0 |
+
+- **17 of the 25 are real, and they are 10 things.** One wall or one chair
+  comes out as two or three objects. The joining pass does not reach along
+  a wall: its pieces are further apart than the 0.40 m limit.
+- **14 of the 17 are walls or the column:** fixed structure that the lidar
+  map already holds. A candidate could be checked against the map's
+  occupied cells and dropped.
+- **No floor object was missed.** Nothing among the 25 is a thing like the
+  five on the sheet.
+- **8 of the 30 promoted objects are nothing.** Five have 5 to 8 sightings
+  (20, 21, 22, 24, 25). The other three have 13, 29 and 38 (19, 17, 12), so
+  a higher sighting count alone would not remove them. 12 is 0.3 m from
+  the Diet Coke can and is probably the can.
+- **Not certain:** 5 was called "a wall, or part of a desk", and is counted
+  as a wall. Three walls that were named singly (2, 3, 13) may be parts of
+  one another.
+
 ### Left in TF38.8
 
-- Count the 25 unlisted objects by hand against the room.
 - The object store in SQLite: not started.
