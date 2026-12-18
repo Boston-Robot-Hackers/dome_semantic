@@ -74,7 +74,11 @@ Stop the recorder and the node once play ends.
   bootloader (`03e7:2485`) always shows 480M.
 - The UPS's I2C isn't connected yet, so `/telemetry/battery` doesn't publish
   and the power test records no pack voltage.
-- Wi-Fi is on 5 GHz, to avoid USB 3 interference. Wi-Fi power save is off,
+- Wi-Fi should be on the eero's 5 GHz band (channel 155, 80 MHz; the Pi
+  shows 161, 5805 MHz), to avoid USB 3 interference. **It falls to 2.4 GHz
+  by itself** (`band: 5GHz` in netplan doesn't hold it), and there pings
+  lose 14 to 45%: check `~/wifi-log` for the band before trusting a run.
+  The 5 GHz access point is `f0:21:e0:5f:c2:86`. Wi-Fi power save is off,
   via `/etc/udev/rules.d/70-wifi-powersave.rules`.
 - The 5 V rail reads 5.1–5.2 V at idle, up from ~5.0 V in October.
 - **ruff and uv aren't installed on the robot.** Use

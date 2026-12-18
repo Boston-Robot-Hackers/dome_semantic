@@ -6,63 +6,28 @@ commands and gotchas.
 
 ## Open
 
-### Status when we left off (2026-12-17)
+### Status when we left off (2026-12-18)
 
-- **Saved maps now follow `DOME_HOME`** and are written in one step, both through
-  the new package `dome_common` (dome2's TF23.3). Build it with this package. Not
-  yet run on the robot. Nothing else changed since 2026-11-16, below.
-
-### Where the work stands (2026-11-16)
-
-- **F37 closed** (forget weak lost targets): a confirmed target that goes
-  lost with under `min_keep_obs` (40) observations is deleted. 160 tests
-  pass. Details below.
-- **`.claude/` synced to the `j3` kit**, committed (`8436ec6`). The kit
-  assumes `uv`, which the robot lacks: the ruff hook no-ops and
-  `/checkpoint`'s `uv run pytest` fails. Use `/usr/bin/python3 -m pytest
-  test/` and `dome_vision`'s `.ruff-venv` ruff.
-- **No feature in progress.** Next: "Next", step 1.
-
-#### TF37.0: count at first loss decides
-
-The threshold applies when a target *first* goes lost, so the counts that
-matter are those, from each bag's `/semantic/targets`:
-
-| Bag | Smallest real can | Largest short-burst false |
-|---|---|---|
-| `f36run6` | T1: 987 | T17: 16 |
-| `f36run` | T5: **58** | T10/T12: 39 |
-| `f36replay_keep` | T18: 64 | T8: 28 |
-
-**Chose 40.** The margin to real cans is thin (58), so watch for a real
-object vanishing on the next robot run.
-
-#### TF37.4: `f36run6` replay, pass
-
-`~/bags/f37replay_run6`, map `f37replay_run6`: **4 targets, down from 12.**
-
-- **Can T1**: one ID, (1.59, −0.05), as on the original run.
-- **11 short-burst cups** confirmed, then were forgotten when lost.
-- **Left**: steady false cup T2 (1618 obs, `dome_vision` I05); T45 at
-  (−1.08, 1.36), 61 obs; T65 at (2.80, −0.65), 297 obs. T65 is the
-  original T17, forgotten at 16 obs and re-confirmed under a new ID.
-- Counts run higher than the live run because the live node started 57 s
-  after the bag.
-
-#### Live run `mon09`, 2026-11-16: can pass, cups partial
-
-Real SLAM (`slam_toolbox` alone: `robot_map.launch.py`'s Nav2 drove load
-to ~40 and starved the EKF). One can, **no real cups**. The bag stops
-at 20:54:54; the node ran to 20:56:53 and saved `mon09.json`.
-
-- **Can T1 kept one ID**: lost 5 times, 276 obs at the first loss.
-- **8 false cups forgotten** (5–27 obs). **8 remain** (41–207 obs), 4
-  of them lost at only 41–57. A cluster of 4 near (3.1–3.4, 0.5–1.3);
-  T25/T26 near (−1.7, −0.55), the same spot as cup T10 in `mon08`; T31
-  0.15 m from the can (double label).
-- **A count can't separate these**: false cups reach 40–100 obs, and a
-  real can had 58 at first loss (`f36run`). The rest is `dome_vision`
-  I05's job.
+- **F38, a second recording `disc3`:** six objects on a new layout, two of
+  them boxes 5 to 6 cm tall. With `disc1`'s settings unchanged all six are
+  one object each and promoted; errors 0.04 to 0.09 m once the start is
+  corrected (the mark was at the robot's front, 0.17 m ahead of its
+  centre). Of the five strongest unlisted objects, four are real (wire
+  clutter, a column), one is nothing. A 2 cm piece of trash is under the
+  4 cm floor cut. `TF38-results.md`.
+- **F38 can't close yet:** TF38.5, .6, .9, .10 not done, TF38.8's SQLite
+  store not started, no tests. The user said to leave it for later.
+- **The robot jerked under the pad** because the Pi had fallen to the
+  eero's 2.4 GHz band (14 to 45% ping loss there, about 3% on 5 GHz).
+  Filed dome_pad I02 and dome2 I05 (two programs bypass `twist_mux`). Fix,
+  for the user at the robot: pin the 5 GHz access point's `bssid`
+  (`f0:21:e0:5f:c2:86`) in netplan; buy the dongle only if 5 GHz then
+  drops while driving.
+- **Trial prompt for system explainers:** `.claude/algorithm.md`,
+  `/algorithm`, first doc `process/06-algorithms/`. The user is reading it
+  and will decide; five changes to the prompt are proposed.
+- **Literate docs stale** (source changed since generated): `06`, `08`,
+  `10`, `12`. Run `/literate` when wanted.
 
 ### Next
 
@@ -74,13 +39,19 @@ at 20:54:54; the node ran to 20:56:53 and saved `mon09.json`.
   outside `prototypes/`. Recorded (`disc1`), reader built, proposer finds all five
   objects (first pass). Anchoring works (TF38.7). Association gives all five as one
   object each (the ball only by a junk sighting: it has one real viewpoint), with a gate that grows with the object's size (TF38.8), tuned on
-  this one recording. Of the 25 unlisted objects 12 are walls or a column, 7 other real things, 6 nothing; the saved map sets aside 10 of the 11 walls, and wrongly two record sleeves in a row. With the depth image's poor left band dropped, 4 are nothing, and the ball (seen from one viewpoint) is not promoted. Next: the SQLite store, then the VM steps. Design: dome2's
+  this one recording, and held on a second (`disc3`, all six found). The saved
+  map sets aside objects on walls; the depth image's poor left band is
+  dropped. Next: the SQLite store, then the VM steps. Design: dome2's
   `design-object-discovery.md`.
 - **TF33.8** Parts B and C, **TF33.9** (Pi CPU), **TF33.10** (docs).
 - **TF33.7** (fake detection producer): deferred; build only if hardware
   stays unavailable. Its design was never committed.
 
 ### Decisions pending
+
+- **The system-explainer prompt** (`.claude/algorithm.md`): adopt into the
+  j3 kit, change, or drop, after the user reads the F38 doc.
+- **Delete the abandoned `disc2` bag and map**, or keep them.
 
 - **`dome_vision` F70** (image world IDs from the semantic map): drafted,
   not approved.
@@ -108,7 +79,10 @@ at 20:54:54; the node ran to 20:56:53 and saved `mon09.json`.
 - **`dome_nav`** I13 (real params not migrated to Kilted: `/cmd_vel` type
   mismatch, `bt_navigator` crash). **Nav2 navigation is down** until fixed;
   teleop works. The issue file is still uncommitted there.
-- **`dome2`** I01 (odometry drift), I02 (10 s EKF stall).
+- **`dome2`** I01 (odometry drift), I02 (10 s EKF stall; Wi-Fi band),
+  I05 (`docking_server` and a keyboard teleop publish straight to
+  `/cmd_vel`, bypassing `twist_mux`).
+- **`dome_pad`** I02 (pad commands arrive late on 2.4 GHz, robot jerks).
 
 ### Loose ends elsewhere
 

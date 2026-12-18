@@ -3,6 +3,60 @@
 Completed-work log, moved out of `current.md` to keep session handoff lean.
 New entries go at the top, newest first; older entries below are in date order.
 
+## 2026-11-16 — F37 closed (forget weak lost targets)
+
+Moved from `current.md` on 2026-12-18.
+
+- **F37 closed** (forget weak lost targets): a confirmed target that goes
+  lost with under `min_keep_obs` (40) observations is deleted. 160 tests
+  pass. Details below.
+- **`.claude/` synced to the `j3` kit**, committed (`8436ec6`). The kit
+  assumes `uv`, which the robot lacks: the ruff hook no-ops and
+  `/checkpoint`'s `uv run pytest` fails. Use `/usr/bin/python3 -m pytest
+  test/` and `dome_vision`'s `.ruff-venv` ruff.
+- **No feature in progress.** Next: "Next", step 1.
+
+### TF37.0: count at first loss decides
+
+The threshold applies when a target *first* goes lost, so the counts that
+matter are those, from each bag's `/semantic/targets`:
+
+| Bag | Smallest real can | Largest short-burst false |
+|---|---|---|
+| `f36run6` | T1: 987 | T17: 16 |
+| `f36run` | T5: **58** | T10/T12: 39 |
+| `f36replay_keep` | T18: 64 | T8: 28 |
+
+**Chose 40.** The margin to real cans is thin (58), so watch for a real
+object vanishing on the next robot run.
+
+### TF37.4: `f36run6` replay, pass
+
+`~/bags/f37replay_run6`, map `f37replay_run6`: **4 targets, down from 12.**
+
+- **Can T1**: one ID, (1.59, −0.05), as on the original run.
+- **11 short-burst cups** confirmed, then were forgotten when lost.
+- **Left**: steady false cup T2 (1618 obs, `dome_vision` I05); T45 at
+  (−1.08, 1.36), 61 obs; T65 at (2.80, −0.65), 297 obs. T65 is the
+  original T17, forgotten at 16 obs and re-confirmed under a new ID.
+- Counts run higher than the live run because the live node started 57 s
+  after the bag.
+
+### Live run `mon09`, 2026-11-16: can pass, cups partial
+
+Real SLAM (`slam_toolbox` alone: `robot_map.launch.py`'s Nav2 drove load
+to ~40 and starved the EKF). One can, **no real cups**. The bag stops
+at 20:54:54; the node ran to 20:56:53 and saved `mon09.json`.
+
+- **Can T1 kept one ID**: lost 5 times, 276 obs at the first loss.
+- **8 false cups forgotten** (5–27 obs). **8 remain** (41–207 obs), 4
+  of them lost at only 41–57. A cluster of 4 near (3.1–3.4, 0.5–1.3);
+  T25/T26 near (−1.7, −0.55), the same spot as cup T10 in `mon08`; T31
+  0.15 m from the can (double label).
+- **A count can't separate these**: false cups reach 40–100 obs, and a
+  real can had 58 at first loss (`f36run`). The rest is `dome_vision`
+  I05's job.
+
 ## 2026-11-10 to 2026-11-13 — F36 and TF33.0 robot runs
 
 Moved from `current.md` on 2026-11-16. Newest run first.
