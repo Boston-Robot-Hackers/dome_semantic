@@ -473,6 +473,37 @@ proposer, from four sources.**
   cut is 4 cm, so only its top 2 cm is used, which looks the same as a
   strip of floor noise.
 
+### The left band of the depth image dropped (2026-12-18)
+
+`proposer.py`: a new `left_margin_px` of 60. A cluster that reaches into
+the first 60 of the image's 640 columns is dropped, as one cut by the edge
+is. On `disc1` the first 20 columns have a depth reading in a quarter of
+their pixels and the first 60 in under two thirds, against over four
+fifths in the middle. The right side is only poor in its last 40 columns,
+which the edge test and the camera's own blank strip already cover; a
+right margin as well cost the box and the middle box sightings and removed
+nothing false.
+
+Corrected path, before and after. Objects not on the sheet were matched
+to the user's answers by position.
+
+| | Before | After |
+|---|---|---|
+| Sheet objects promoted | 5 | **4: the ball is not** |
+| Box sightings | 150 | 80 |
+| Promoted, not on the sheet | 25 | 21 |
+| Of those, nothing there | 6 | **4** |
+| Real things lost | | the dehumidifier glimpse; wall 13, gone or joined to the chair |
+
+- **The ball is now reported as it was seen:** 24 sightings, one
+  viewpoint, not promoted. The robot passed it once.
+- **The box keeps one object from four viewpoints,** with half its
+  sightings: many were taken with the box at the left of the view.
+- **Gone:** false objects 19 and 24, which the left band made.
+- **Left:** 17 (now 25 sightings, behind the box), 21, 22 and 25. They come
+  from the strips of floor at the bottom and far end of the view, which
+  this filter does not touch.
+
 ### Left in TF38.8
 
 - The object store in SQLite: not started.

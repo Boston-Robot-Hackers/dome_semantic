@@ -21,7 +21,7 @@ few lines go in `process/04-tasks/results/TF38-results.md`.
 | TF38.5 | Model timing on the VM | not done |
 | TF38.6 | Late labelling against the can/cup detector | not done |
 | TF38.7 | Anchoring through the posegraph | done but for its test (2026-12-18): one can is one object with the corrected path, three without |
-| TF38.8 | Association and promotion | second pass 2026-12-18: all 5 are one object each with a gate that grows with the object's size; of 25 unlisted objects 19 are real (12 things, mostly walls) and 6 are nothing; the saved map sets aside 10 of the 11 walls, and wrongly a row of two record sleeves. The 6 nothings come from the proposer (left band of the depth image, strips of floor); the ball was promoted by a junk sighting. SQLite store not started |
+| TF38.8 | Association and promotion | second pass 2026-12-18: all 5 are one object each with a gate that grows with the object's size; of 25 unlisted objects 19 are real (12 things, mostly walls) and 6 are nothing; the saved map sets aside 10 of the 11 walls, and wrongly a row of two record sleeves. The 6 nothings come from the proposer (left band of the depth image, strips of floor); the ball was promoted by a junk sighting. Proposer now drops the left 60 columns: 4 nothings left, the ball not promoted (one viewpoint). SQLite store not started |
 | TF38.9 | Test-writing pass | not done |
 | TF38.10 | The decision, and the follow-on features | not done |
 

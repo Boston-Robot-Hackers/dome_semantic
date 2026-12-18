@@ -1,7 +1,7 @@
 #!/usr/bin/env python3
 # proposer — class-free object candidates from one depth image
 # Author: Pito Salas and Claude Code
-# Version: 1
+# Version: 2
 # Created: 2026-12-18
 # Updated: 2026-12-18
 # Open Source Under MIT license
@@ -23,9 +23,9 @@ How it works
    are joined into clusters when they touch, diagonals included.
 4. A cluster is a candidate when its largest dimension is inside the size
    band, its lowest point is within `max_base_height_m` of the floor, and
-   none of its pixels lie on the left, right or top edge of the image.
-   A cluster on an edge is only partly in view, such as a wall, so its size
-   is not known. A cluster that does not reach the floor is a piece of
+   none of its pixels lie on the right or top edge of the image, or in the
+   wider band of poor depth down its left side. A cluster on an edge is
+   only partly in view, such as a wall, so its size is not known. A cluster that does not reach the floor is a piece of
    something else: a shelf, the seat of a chair, or noise in far depth.
 
 Why a top-down grid
@@ -86,6 +86,12 @@ class ProposerTuning:
     # A cluster with a pixel this close to the left, right or top edge of the
     # image is cut off by the edge.
     edge_margin_px: int = 3
+    # The left side of the depth image is poor for much further in: the two
+    # lenses do not both see it. On `disc1`, of 640 columns, the first 20
+    # have a reading in a quarter of their pixels and the first 60 in under
+    # two thirds, against over four fifths in the middle. A cluster that
+    # reaches into this band is dropped like one cut by the edge.
+    left_margin_px: int = 60
     # A pixel whose 3x3 neighbourhood spans more depth than this lies on the
     # border between a near thing and a far one, and is dropped. 0 turns the
     # filter off. 0.05 was the best of 0.03, 0.05 and 0.10 on `disc1`.
@@ -228,7 +234,7 @@ def propose(
     # The bottom edge is not tested: an object near the robot is cut by it
     # and is still worth proposing.
     on_edge = (
-        (cols < tuning.edge_margin_px)
+        (cols < tuning.left_margin_px)
         | (cols >= depth_mm.shape[1] - tuning.edge_margin_px)
         | (rows < tuning.edge_margin_px)
     )
