@@ -1,7 +1,7 @@
 #!/usr/bin/env python3
 # score_objects — anchoring and association on a session, scored against the sheet
 # Author: Pito Salas and Claude Code
-# Version: 2
+# Version: 3
 # Created: 2026-12-18
 # Updated: 2026-12-18
 # Open Source Under MIT license
@@ -41,7 +41,8 @@ Then the totals: promoted objects in all, how many are on the sheet, and
 how many are not. The ones not on the sheet are listed with a number and
 their size, so real furniture can be told from noise by eye. The picture
 carries the same numbers, and with `--map` the walls of the saved map are
-drawn under them.
+drawn under them. With `--map` the list also marks each object that sits
+on a wall of that map, and counts what is left without them.
 """
 
 import argparse
@@ -50,12 +51,12 @@ from pathlib import Path
 
 import cv2
 import numpy as np
-import yaml
 from associate import AssociationTuning, Sighting, associate
 from bag_reader import Session
 from posegraph_reader import corrected_odom_track, read_key_scans
 from proposer import ProposerTuning, propose
 from score_proposer import MATCH_RADIUS_M, read_truth
+from structure_map import StructureMap, StructureTuning
 
 PICTURE_PX_PER_M = 150
 PICTURE_HALF_M = 3.5
@@ -145,10 +146,18 @@ def unlisted_objects(objects, truth) -> list:
     return sorted(unlisted, key=lambda t: -len(t.sightings))
 
 
-def report(title: str, objects, truth) -> None:
+def wall_mark(tracked, walls: StructureMap | None) -> str:
+    """The text that marks an object on a wall of the map; empty otherwise."""
+    if walls is not None and walls.is_structure(tracked.xy_m, StructureTuning()):
+        return "  wall"
+    return ""
+
+
+def report(title: str, objects, truth, walls: StructureMap | None) -> None:
     """Print one block: how the promoted objects compare with the sheet.
 
-    In: a heading, every object from `associate`, and the sheet's objects.
+    In: a heading, every object from `associate`, the sheet's objects, and
+    the saved map when one was given, to mark the objects that sit on walls.
     """
     promoted = [tracked for tracked in objects if tracked.is_promoted]
     print(f"\n{title}")
@@ -168,6 +177,7 @@ def report(title: str, objects, truth) -> None:
         print(
             f"  {scored.name:14s} {len(near):7d} {error_m:6.2f} {best.spread_m:7.3f}"
             f" {len(best.sightings):10d} {best.viewpoint_count:6d} {best.size_m:6.2f}"
+            f"{wall_mark(best, walls)}"
         )
     others = unlisted_objects(objects, truth)
     print(
@@ -180,7 +190,13 @@ def report(title: str, objects, truth) -> None:
         print(
             f"    {number:2d}  ({tracked.xy_m[0]:5.2f}, {tracked.xy_m[1]:5.2f})"
             f"  {tracked.size_m:4.2f} m  {len(tracked.sightings):4d}"
-            f"  {tracked.viewpoint_count:2d}"
+            f"  {tracked.viewpoint_count:2d}{wall_mark(tracked, walls)}"
+        )
+    if walls is not None:
+        on_wall = sum(1 for tracked in others if wall_mark(tracked, walls))
+        print(
+            f"  not on the sheet and on a wall of the map: {on_wall},"
+            f" left: {len(others) - on_wall}"
         )
 
 
@@ -215,37 +231,23 @@ def draw_grid(picture: np.ndarray) -> None:
             )
 
 
-def draw_walls(picture: np.ndarray, map_yaml: Path) -> None:
-    """Draw the occupied cells of a saved map onto the picture, in black.
-
-    In: the picture, and the `.yaml` that `map_saver` wrote beside its
-    `.pgm`. Cells darker than the file's occupied threshold are walls.
-    """
-    with map_yaml.open() as handle:
-        saved = yaml.safe_load(handle)
-    cells = cv2.imread(str(map_yaml.parent / saved["image"]), cv2.IMREAD_GRAYSCALE)
-    if cells is None:
-        raise OSError(f"could not read the image named in {map_yaml}")
-    cell_m = saved["resolution"]
-    is_wall = cells < 255 * (1 - saved["occupied_thresh"])
-    for row, col in np.argwhere(is_wall):
-        # Row 0 of the image is the top, the far end of map y.
-        corner_xy_m = np.array(
-            [
-                saved["origin"][0] + col * cell_m,
-                saved["origin"][1] + (cells.shape[0] - 1 - row) * cell_m,
-            ]
-        )
+def draw_walls(picture: np.ndarray, walls: StructureMap) -> None:
+    """Draw the occupied cells of the saved map onto the picture, in black."""
+    for corner_xy_m in walls.corner_xy_m:
         cv2.rectangle(
-            picture, pixel(corner_xy_m), pixel(corner_xy_m + cell_m), (0, 0, 0), -1
+            picture,
+            pixel(corner_xy_m),
+            pixel(corner_xy_m + walls.cell_m),
+            (0, 0, 0),
+            -1,
         )
 
 
-def draw_picture(path: Path, objects, truth, map_yaml: Path | None) -> None:
+def draw_picture(path: Path, objects, truth, walls: StructureMap | None) -> None:
     """Write a top-down picture of the objects found with the corrected path.
 
     Light lines: a grid in the sheet's frame, one line a metre. Black: the
-    saved map's walls, when `map_yaml` is given. Grey dots: every sighting.
+    saved map's walls, when a map is given. Grey dots: every sighting.
     Green ring: a promoted object, drawn at its own size. Red number: a
     promoted object not on the sheet, numbered as in the report. Blue
     circle: a sheet position, at the match radius.
@@ -253,8 +255,8 @@ def draw_picture(path: Path, objects, truth, map_yaml: Path | None) -> None:
     side_px = int(2 * PICTURE_HALF_M * PICTURE_PX_PER_M)
     picture = np.full((side_px, side_px, 3), 255, np.uint8)
     draw_grid(picture)
-    if map_yaml is not None:
-        draw_walls(picture, map_yaml)
+    if walls is not None:
+        draw_walls(picture, walls)
     for tracked in objects:
         for sighting in tracked.sightings:
             cv2.circle(picture, pixel(sighting.map_xy_m), 1, (170, 170, 170), -1)
@@ -303,7 +305,7 @@ def main() -> None:
     # Overrides the smallest association gate, in metres, to try other values.
     parser.add_argument("--gate", type=float, default=AssociationTuning().gate_m)
     parser.add_argument("--picture", type=Path)
-    # The saved map's .yaml; its walls are drawn under the picture.
+    # The saved map's .yaml: marks objects on its walls, and draws them.
     parser.add_argument("--map", type=Path)
     args = parser.parse_args()
     session = Session(args.bag_dir)
@@ -318,11 +320,14 @@ def main() -> None:
         f"candidates: {len(raw)}, key scans: {len(key_scans)}, smallest gate: {args.gate} m"
     )
     recorded_objects = associate(place(raw, session, session.odom_in_map), tuning)
-    report("With the poses recorded while driving", recorded_objects, truth)
+    walls = StructureMap(args.map) if args.map else None
+    report("With the poses recorded while driving", recorded_objects, truth, walls)
     corrected_objects = associate(place(raw, session, corrected), tuning)
-    report("With the corrected path from the posegraph", corrected_objects, truth)
+    report(
+        "With the corrected path from the posegraph", corrected_objects, truth, walls
+    )
     if args.picture:
-        draw_picture(args.picture, corrected_objects, truth, args.map)
+        draw_picture(args.picture, corrected_objects, truth, walls)
 
 
 if __name__ == "__main__":

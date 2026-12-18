@@ -390,6 +390,36 @@ most sightings first).
   as a wall. Three walls that were named singly (2, 3, 13) may be parts of
   one another.
 
+### Walls set aside with the saved map (2026-12-18)
+
+`prototypes/structure_map.py`; `score_objects.py --map` marks each object
+that sits on a wall of the saved map.
+
+**Question: can the lidar map tell the walls from the objects? Mostly,
+and not by occupancy alone.**
+
+- **A plain "is it occupied" test also removes the box.** The lidar sees
+  the box, so it is occupied cells on the map, 0.03 m from the object. It
+  would also remove the column, the desk and one chair leg.
+- **The size of the occupied piece separates them.** Occupied cells that
+  touch are one piece. An object is on a wall when the nearest occupied
+  cell is within 0.15 m and its piece is at least 0.40 m long.
+
+| | Objects | Marked as wall |
+|---|---|---|
+| Sheet objects | 5 | 0 |
+| Walls | 13 | 12 |
+| Column, chair, desk | 4 | 0 |
+| Nothing there | 8 | 0 |
+
+- **Unlisted objects fall from 25 to 13:** one wall, the column, the chair
+  (two), the desk, and the 8 that are nothing.
+- **The margin is thin.** The box's piece is 0.25 m long and the shortest
+  wall piece that was marked is 0.45 m. The saved map breaks walls into
+  short pieces: the one wall missed (16) sits on a piece of a single cell.
+- **It does nothing for the 8 that are nothing:** all are in open floor.
+- **One recording, and the map saved at the end of that same run.**
+
 ### Left in TF38.8
 
 - The object store in SQLite: not started.
