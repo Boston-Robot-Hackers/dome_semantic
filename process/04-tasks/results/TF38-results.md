@@ -247,3 +247,120 @@ depth step 0.05 m.
 - Count noise apart from real unlisted things.
 - Look at the misses: occlusion, pose error, or the proposer.
 - A test on synthetic depth (TF38.9).
+
+## TF38.7 — Anchoring through the posegraph (2026-12-18)
+
+`prototypes/posegraph_reader.py`, scored by `prototypes/score_objects.py`.
+
+```
+python3 score_objects.py ~/.dome/bags/disc1 ~/.dome/slam_maps/disc1.posegraph sessions/disc1_truth.csv --picture out/disc1_objects.png
+```
+
+### The trajectory source (the design note's open question)
+
+- **The saved `.posegraph` holds the corrected path, and it can be read.**
+  It is a Karto boost archive with no documented reader. Each scan slam
+  kept has its odometry pose and, right after it, its corrected pose, as
+  six doubles; the scan's time stamp follows about 14 000 bytes later.
+  The reader finds them by value, using the bag's odometry. This also
+  answers `dome_nav` TF51.2.
+- **`disc1` has 25 key scans,** from 25 s to 222 s, about one per 0.3 m.
+- **The recorded poses were up to 0.20 m off the corrected ones** (0.20 m
+  at 25 s, 0.16 m at 222 s, 1 to 6 cm in between).
+- **Between key scans the correction is interpolated.** Not checked
+  against anything independent.
+- **It depends on one slam_toolbox build's file layout** (Kilted). It
+  raises if a scan's pose is not found exactly once.
+
+### Question: does one can become one cluster after the loop? Yes.
+
+Candidates from every fifth frame (2550), association gate 0.20 m.
+*Objects* is the number of promoted objects within 0.25 m of the sheet
+position; 1 is right.
+
+| Object | Recorded poses: objects, sightings | Corrected path: objects, sightings |
+|---|---|---|
+| Diet Coke can | **3**, 82 in the largest | **1**, 171, from 5 viewpoints |
+| Blue ball | 1, 12 | 1, 28 |
+| Middle box | 1, 65 | 1, 63 |
+| Fresca can | 2, 29 | 2, 58 |
+| Box | 2, 73 | 4, 53 |
+
+- **The Diet Coke can is the old tracker's failure, repeated and fixed.**
+  With the poses recorded while driving it is three objects. Stored
+  relative to the robot and re-projected through the corrected path, it is
+  one, with all 171 sightings. Its position is 0.13 m from the sheet.
+- **The ball gains sightings** (12 to 28): they were scattered before.
+- **Position errors against the sheet: 0.03 to 0.15 m** with the corrected
+  path.
+
+## TF38.8 — Association and promotion (2026-12-18, first pass)
+
+`prototypes/associate.py`: a sighting joins the nearest object within the
+gate, else starts one; promoted with 5 sightings from 2 viewpoints.
+
+**Question: does the object count match the sheet, with close pairs kept
+apart? Not yet.**
+
+- **Three of five are one object each:** the ball, the Diet Coke can and
+  the middle box.
+- **The close pairs stay apart.** The box and the Diet Coke can, and the
+  Fresca can and the middle box, each 0.5 m apart, are never joined at a
+  0.20 m gate.
+- **The box is split into four.** It is about 0.3 m across, wider than the
+  gate, and each side of it seen from a different direction lands more
+  than 0.2 m from the last. A fixed gate smaller than the object cannot
+  hold it together; the gate has to grow with the object's size.
+- **The Fresca can is two objects:** the can alone, and the can merged with
+  the wall end behind it (TF38.4). Median size 0.29 m, so the merged
+  sightings still outnumber the clean ones.
+- **41 promoted objects are not on the sheet,** of 50. The room is
+  furnished (a chair, shelves, a column, a dehumidifier, boxes), so many
+  are real, but one piece of furniture comes out as several objects for
+  the same reason the box does. Not yet counted: how many distinct real
+  things those 41 are.
+
+### Second pass, 2026-12-18: a gate that grows with the object
+
+**The question again: yes, on this recording.** All five sheet objects are
+one object each with the corrected path, and the close pairs stay apart.
+
+Two changes to `associate.py`:
+
+- **An object's gate is its own size,** held between 0.20 and 0.40 m.
+- **A joining pass at the end:** two objects whose centres are closer than
+  the *smaller* one's gate become one.
+
+Corrected path, every fifth frame, before and after:
+
+| Object | Fixed 0.20 m gate: objects, sightings, error | Size-aware: objects, sightings, error |
+|---|---|---|
+| Blue ball | 1, 28, 0.15 m | 1, 28, 0.15 m |
+| Box | **4**, 53, 0.14 m | **1**, 150, 0.09 m |
+| Diet Coke can | 1, 171, 0.13 m | 1, 171, 0.13 m |
+| Middle box | 1, 63, 0.04 m | 1, 60, 0.05 m |
+| Fresca can | **2**, 58, 0.03 m | **1**, 56, 0.03 m |
+| Promoted, not on the sheet | 41 | 25 |
+
+- **Anchoring still matters.** With the recorded poses the same rule leaves
+  the Diet Coke can as two objects and the box 0.21 m off.
+- **Each of the three numbers was needed.** Tried on the cached sightings:
+  - *Half or three quarters of the size as the gate:* the box stays split
+    (4 and 3).
+  - *No upper limit:* the middle box takes in a neighbour and moves from
+    0.05 to 0.13 m off.
+  - *Joining on the larger object's gate:* the Fresca can joins the wall end
+    behind it and the middle box a neighbour; both move 0.15 to 0.19 m off,
+    though the off-sheet count falls to 18.
+  - *No joining pass:* the box stays two.
+- **Chosen on one recording with five objects,** so the limits fit this
+  room. They need a second recording before they are trusted.
+- **The Fresca can's size is still 0.24 m:** the sightings merged with the
+  wall end (TF38.4) are still in it.
+- **An unlisted object at (0.75, −0.57), 0.13 m, 120 sightings,** is the
+  strongest thing not on the sheet. Not identified.
+
+### Left in TF38.8
+
+- Count the 25 unlisted objects by hand against the room.
+- The object store in SQLite: not started.
