@@ -69,6 +69,11 @@ at 20:54:54; the node ran to 20:56:53 and saved `mon09.json`.
 **Not in order.** The order across DOME packages is dome2's
 `stack/backlog-rank.md`; `make -C ~/ros2_ws/src/dome2 backlog` prints it.
 
+- **F38, open-ended object discovery** (filed 2026-12-18, not approved): the
+  proofs of concept, in `prototypes/`, offline on one recording. No code
+  outside `prototypes/`. Recorded (`disc1`), reader built, proposer finds all five
+  objects (first pass). Open: a can 10 cm in front of a wall merges with it. Next: TF38.7, TF38.8. Design: dome2's
+  `design-object-discovery.md`.
 - **TF33.8** Parts B and C, **TF33.9** (Pi CPU), **TF33.10** (docs).
 - **TF33.7** (fake detection producer): deferred; build only if hardware
   stays unavailable. Its design was never committed.
