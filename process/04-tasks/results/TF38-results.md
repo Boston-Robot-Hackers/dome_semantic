@@ -364,31 +364,33 @@ Corrected path, every fifth frame, before and after:
 
 The user named each one from the numbered picture
 (`out/disc1_objects.png`, drawn with `--map`; numbers as in the report,
-most sightings first).
+most sightings first). Four answers were corrected the same day, after the
+frames behind them were traced (next section but one): 5 and 15 are the
+record sleeves, not a wall; 12 and 20 are real, not nothing.
 
 | What it is | Numbers | Objects | Things |
 |---|---|---|---|
-| Walls | 2; 3; 13; 5 and 15; 8 and 9; 6, 10 and 16; 11, 18 and 23 | 13 | 7 |
+| Walls | 2; 3; 13; 8 and 9; 6, 10 and 16; 11, 18 and 23 | 11 | 6 |
+| Two record sleeves, standing side by side | 5 and 15 | 2 | 1 |
 | A column | 1 | 1 | 1 |
 | A chair's legs | 4 and 14 | 2 | 1 |
 | Part of a desk | 7 | 1 | 1 |
-| Nothing there | 12, 17, 19, 20, 21, 22, 24, 25 | 8 | 0 |
+| A can knocked over during the run | 12 | 1 | 1 |
+| A dehumidifier, glimpsed past the sleeves | 20 | 1 | 1 |
+| Nothing there | 17, 19, 21, 22, 24, 25 | 6 | 0 |
 
-- **17 of the 25 are real, and they are 10 things.** One wall or one chair
-  comes out as two or three objects. The joining pass does not reach along
-  a wall: its pieces are further apart than the 0.40 m limit.
-- **14 of the 17 are walls or the column:** fixed structure that the lidar
-  map already holds. A candidate could be checked against the map's
-  occupied cells and dropped.
-- **No floor object was missed.** Nothing among the 25 is a thing like the
-  five on the sheet.
-- **8 of the 30 promoted objects are nothing.** Five have 5 to 8 sightings
-  (20, 21, 22, 24, 25). The other three have 13, 29 and 38 (19, 17, 12), so
-  a higher sighting count alone would not remove them. 12 is 0.3 m from
-  the Diet Coke can and is probably the can.
-- **Not certain:** 5 was called "a wall, or part of a desk", and is counted
-  as a wall. Three walls that were named singly (2, 3, 13) may be parts of
-  one another.
+- **19 of the 25 are real, and they are 12 things.** One wall, one chair
+  or one row of sleeves comes out as two or three objects. The joining
+  pass does not reach along them: the pieces are further apart than the
+  0.40 m limit.
+- **12 of the 19 are walls or the column:** fixed structure that the lidar
+  map already holds.
+- **Two real things were not on the sheet:** the sleeves and the
+  knocked-over can. Both were found.
+- **6 of the 30 promoted objects are nothing.** Five have 5 to 13
+  sightings (19, 21, 22, 24, 25); 17 has 29.
+- **20 is real but in the wrong place:** only a sliver of the dehumidifier
+  shows past the sleeves, about 1.0 m from the robot.
 
 ### Walls set aside with the saved map (2026-12-18)
 
@@ -396,7 +398,7 @@ most sightings first).
 that sits on a wall of the saved map.
 
 **Question: can the lidar map tell the walls from the objects? Mostly,
-and not by occupancy alone.**
+not by occupancy alone, and a row of objects fools it.**
 
 - **A plain "is it occupied" test also removes the box.** The lidar sees
   the box, so it is occupied cells on the map, 0.03 m from the object. It
@@ -408,17 +410,68 @@ and not by occupancy alone.**
 | | Objects | Marked as wall |
 |---|---|---|
 | Sheet objects | 5 | 0 |
-| Walls | 13 | 12 |
-| Column, chair, desk | 4 | 0 |
-| Nothing there | 8 | 0 |
+| Walls | 11 | 10 |
+| Record sleeves | 2 | **2, wrongly** |
+| Column, chair, desk, can, dehumidifier | 6 | 0 |
+| Nothing there | 6 | 0 |
 
-- **Unlisted objects fall from 25 to 13:** one wall, the column, the chair
-  (two), the desk, and the 8 that are nothing.
+- **Two record sleeves side by side are marked as a wall.** Together they
+  make an occupied piece 0.65 m long. Any row of objects, or one long
+  object, looks like structure to this test.
+- **Unlisted objects fall from 25 to 13**, but two of the 12 set aside are
+  real objects.
 - **The margin is thin.** The box's piece is 0.25 m long and the shortest
   wall piece that was marked is 0.45 m. The saved map breaks walls into
   short pieces: the one wall missed (16) sits on a piece of a single cell.
-- **It does nothing for the 8 that are nothing:** all are in open floor.
+- **It does nothing for the 6 that are nothing:** all are in open floor.
 - **One recording, and the map saved at the end of that same run.**
+
+### Where the false objects come from (2026-12-18)
+
+Each one's sightings were traced back to the depth image they came from.
+Not a change to the code: the fixes below were tried on saved candidates
+only.
+
+**Question: are they made by the proposer or by association? By the
+proposer, from four sources.**
+
+| Source | What it looks like | Objects it feeds |
+|---|---|---|
+| The left band of the depth image | Columns below about 60 of 640 hold junk depth; the edge test only drops the outer 3 | 17, 19, 24 |
+| The bottom rows | A strip of floor 2 to 6 rows high at the image's bottom, 0.31 m away, reading 5 to 6 cm high | 25, and parts of 12, 21, 22, 24 |
+| The far floor line | A line 1 to 9 rows high where the floor meets what is behind it, 1.4 to 1.9 m away | 19, 22, 24 |
+| Real things | A silver can lying on its side at 0.66 m (object 12, 1180 pixels); a dehumidifier glimpsed past two record sleeves (20) | 12, 20 |
+
+- **12 is a real can, knocked over during the run** (the user, 2026-12-18).
+  It lies on its side, 7 cm high, from 76 to 122 s, 0.34 m from the Diet
+  Coke can's sheet position. So 12 is a true object that the sheet does
+  not list, and 7 of the 30 promoted objects are nothing, not 8.
+  Not explained: an upright can, 12 cm high, is also seen at the sheet
+  position from 30 s to 170 s, including 99 to 122 s while the other lies
+  on its side.
+- **20 is the dehumidifier, seen past the edge of the record sleeves**
+  (the user confirmed both, 2026-12-18). The robot, at its start, looks at
+  the sleeves 0.65 m away; they fill the view and touch the image's edge,
+  so they are rejected, and slivers of the dehumidifier behind them get
+  through. Picture: `out/disc1_object20.png`.
+- **That leaves 6 that are nothing:** 17, 19, 21, 22, 24, 25.
+- **No filter is free.** Tried on the saved candidates:
+  - *Drop clusters that start in the left 60 columns:* removes 19, 20 and
+    24, and costs the box 70 of its 150 sightings.
+  - *Drop clusters fewer than 6 rows high:* removes 12, 21, 22 and 25, and
+    costs the ball 11 of its 28 sightings, because the ball is itself only
+    3 to 8 rows high.
+  - *Both:* only 17 is left of the 8. 17 is box-sized, 0.3 m behind the
+    box on the same line of sight, and not explained.
+- **The blue ball was promoted by luck.** It was seen in one pass, from
+  1.05 m down to 0.63 m: one viewpoint. Its second viewpoint was three
+  junk sightings from the left band, 0.42 m across, that landed beside it
+  170 s later. With the left band dropped it has 24 sightings from one
+  viewpoint and is not promoted. **So four of the five sheet objects are
+  soundly found, not five.**
+- **The ball is at the proposer's limit.** It is 6 cm high and the floor
+  cut is 4 cm, so only its top 2 cm is used, which looks the same as a
+  strip of floor noise.
 
 ### Left in TF38.8
 

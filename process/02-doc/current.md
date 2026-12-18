@@ -73,8 +73,8 @@ at 20:54:54; the node ran to 20:56:53 and saved `mon09.json`.
   proofs of concept, in `prototypes/`, offline on one recording. No code
   outside `prototypes/`. Recorded (`disc1`), reader built, proposer finds all five
   objects (first pass). Anchoring works (TF38.7). Association gives all five as one
-  object each, with a gate that grows with the object's size (TF38.8), tuned on
-  this one recording. Of the 25 unlisted objects 14 are walls or a column, 3 furniture, 8 nothing; the saved map sets aside 12 of the walls. Next: the SQLite store, then the VM steps. Design: dome2's
+  object each (the ball only by a junk sighting: it has one real viewpoint), with a gate that grows with the object's size (TF38.8), tuned on
+  this one recording. Of the 25 unlisted objects 12 are walls or a column, 7 other real things, 6 nothing; the saved map sets aside 10 of the 11 walls, and wrongly two record sleeves in a row. Next: the SQLite store, then the VM steps. Design: dome2's
   `design-object-discovery.md`.
 - **TF33.8** Parts B and C, **TF33.9** (Pi CPU), **TF33.10** (docs).
 - **TF33.7** (fake detection producer): deferred; build only if hardware
