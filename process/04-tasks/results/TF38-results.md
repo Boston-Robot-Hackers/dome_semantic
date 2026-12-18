@@ -507,3 +507,88 @@ to the user's answers by position.
 ### Left in TF38.8
 
 - The object store in SQLite: not started.
+
+## A second recording, `disc3` (2026-12-18)
+
+Six objects in a new layout (`TF38-ground-truth-disc3.md`), including a
+second Fresca can and two boxes only 5 to 6 cm tall. Driven by the user
+under `dm slam`, with `prototypes/record_session.sh disc3`. A first try,
+`disc2`, started from the wrong spot and was abandoned; its bag and map
+are still on disk.
+
+**Bag:** `~/.dome/bags/disc3`, 527 MB, 539 s. **Map:** `disc3.pgm`, `.yaml`,
+`.data`, `.posegraph`, saved at 17:37 before the recording stopped.
+
+| | `disc3` | `disc1` |
+|---|---|---|
+| Length | 539 s | 282 s |
+| Path, by odometry | 20.4 m, moving 40% of the time | 8.1 m, 37% |
+| Fastest | 0.28 m/s, 0.82 rad/s | 0.16 m/s, 0.46 rad/s |
+| `/oak/depth` frames | 5,047 | 2,813 |
+| Key scans | 64 | 25 |
+| Power | 11.8 W mean, 17.2 W peak | 12.0 W, 15.3 W |
+| 5 V rail | 5.17 V median, 5.10 V minimum; no undervoltage | 5.17 V, 5.10 V |
+| `throttled` after | `0x0` | `0x0` |
+
+- **The driving was jerky.** The pad's commands arrived up to 0.55 s apart
+  over Wi-Fi, past `twist_mux`'s 0.5 s timeout (`dome_pad` I02). For part
+  of the run the robot was driven from a keyboard teleop that publishes
+  straight to `/cmd_vel` (`dome2` I05).
+
+### Question: do `disc1`'s settings hold on a new layout? Yes, for the sheet.
+
+Run with every number unchanged, corrected path, one frame in five
+(4,288 candidates).
+
+```
+python3 score_objects.py ~/.dome/bags/disc3 ~/.dome/slam_maps/disc3.posegraph sessions/disc3_truth.csv --map ~/.dome/slam_maps/disc3.yaml --picture out/disc3_objects.png
+```
+
+| Object | Objects | Error | Sightings | Views | Size |
+|---|---|---|---|---|---|
+| Fresca can A | 1 | 0.13 m | 350 | 8 | 0.12 m |
+| Little box (6 cm) | 1 | 0.23 m | 94 | 7 | 0.11 m |
+| Fresca can B | 1 | 0.10 m | 60 | 5 | 0.13 m |
+| Photo box (5 cm) | 1 | 0.15 m | 78 | 5 | 0.19 m |
+| Red block (20 cm) | 1 | 0.20 m | 89 | 4 | 0.33 m |
+| Diet Coke can | 1 | 0.23 m | 92 | 5 | 0.12 m |
+
+- **All six are one object each, and all are promoted,** including the two
+  low boxes. On `disc1` the 6 cm ball was seen from one viewpoint only; here
+  the route passed the low boxes from 5 and 7, so the ball's failure was the
+  route, not the height.
+- **The two Fresca cans stay two objects,** 1.4 m apart.
+- **The errors share one offset.** Every object is found 0.10 to 0.23 m
+  further along the sheet's +y than the sheet says, 0.17 m on average; with
+  that removed, they scatter 0.07 m. **The cause is the start:** the user
+  put the robot's front, not its centre, on the mark (confirmed
+  2026-12-18), so the centre was about 0.17 m behind it. Taking the 0.17 m
+  off, the errors are 0.04 to 0.09 m: Fresca can A 0.09, little box 0.06,
+  Fresca can B 0.07, photo box 0.07, red block 0.04, Diet Coke can 0.09.
+- **With the recorded path** the little box is two objects; the corrected
+  path makes it one.
+- **Unlisted objects: 49 promoted,** 24 of them marked as on a wall, 25
+  left. The run saw much more of the room than `disc1` (20.4 m driven, 64
+  key scans). Not yet checked against the room.
+
+### Five of the unlisted objects, checked against the room (2026-12-18)
+
+The five strongest of the 25 not on the sheet and not marked as walls, named
+by the user from pictures with each one circled (`out/disc3_ask_N.png`).
+Positions in the room, with the 0.17 m start shift taken off.
+
+| # | Where | Size | Sightings | What it is |
+|---|---|---|---|---|
+| 5 | (0.9, 1.7) | 0.18 m | 102 | wires or clutter |
+| 6 | (2.4, −1.5) | 0.61 m | 88 | wire clutter |
+| 9 | (0.9, −1.4) | 0.45 m | 58 | a column |
+| 13 | (0.25, −0.95) | 0.34 m | 41 | nothing there |
+| 16 | (3.5, −0.1) | 0.51 m | 39 | wire clutter |
+
+- **Four of five are real things on the floor.** Three are clutter of
+  wires, which is what an open-ended proposer should report.
+- **13 is false,** 0.25 m from the photo box. Probably the photo box seen
+  from one side and placed off; not checked.
+- **A piece of trash 2 cm tall,** 15 cm from the photo box, was not found.
+  It is under the 4 cm floor cut, so it cannot be.
+- **20 of the 25 are not checked.**
