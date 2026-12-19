@@ -1,2 +1,5 @@
 # repo-specific ignores
 __pycache__/
+
+# Reference papers (PDFs, ~110 MB): local only, never on GitHub
+papers/
