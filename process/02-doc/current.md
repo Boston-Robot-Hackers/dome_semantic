@@ -24,8 +24,12 @@ commands and gotchas.
   (`f0:21:e0:5f:c2:86`) in netplan; buy the dongle only if 5 GHz then
   drops while driving.
 - **Trial prompt for system explainers:** `.claude/algorithm.md`,
-  `/algorithm`, first doc `process/06-algorithms/`. The user is reading it
-  and will decide; five changes to the prompt are proposed.
+  `/algorithm`. Rewritten 2026-12-19 to the detail of a short conference
+  paper, with data structures named as in the pseudocode. The first F38 doc
+  was rejected and deleted; its replacement is
+  `process/06-algorithms/general-object-identification.md`. Found while
+  writing it: `associate.py`'s comment on "nearest in gates" says the
+  opposite of what the code does (the larger object wins a tie).
 - **Literate docs stale** (source changed since generated): `06`, `08`,
   `10`, `12`. Run `/literate` when wanted.
 
@@ -50,7 +54,8 @@ commands and gotchas.
 ### Decisions pending
 
 - **The system-explainer prompt** (`.claude/algorithm.md`): adopt into the
-  j3 kit, change, or drop, after the user reads the F38 doc.
+  j3 kit, change, or drop, once a doc written with the new version is
+  judged.
 - **Delete the abandoned `disc2` bag and map**, or keep them.
 
 - **`dome_vision` F70** (image world IDs from the semantic map): drafted,
