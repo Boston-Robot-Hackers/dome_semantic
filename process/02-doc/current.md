@@ -66,6 +66,10 @@ commands and gotchas.
 
 ### Decisions pending
 
+- **Can/cup chain vs open-ended (2026-12-20, user):** likely go with
+  open-ended (F39) if it works, the can/cup recognizer being too limited.
+  Both kept for now; F33's open steps get little effort unless they serve
+  F39.
 - **The system-explainer prompt** (`.claude/algorithm.md`): accepted for
   now (2026-12-19), kept local to this repo; not proposed for the j3 kit.
 - **Delete the abandoned `disc2` bag and map**, or keep them.

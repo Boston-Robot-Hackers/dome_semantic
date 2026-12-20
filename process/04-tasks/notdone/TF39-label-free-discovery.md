@@ -7,7 +7,7 @@
 | Step | Title | Status |
 |---|---|---|
 | TF39.0 | Record the experiments so far | done |
-| TF39.1 | Decide how the live chain is placed and published | not done |
+| TF39.1 | Decide how the live chain is placed and published | done (2026-12-20): place after the next key scan from slam's `/pose`; new `DiscoveredObjectArray`; proposer 51 ms a frame, one frame in five. `TF39-results.md` |
 | TF39.2 | Port the pure chain into the package | not done |
 | TF39.3 | H1 votes as frames arrive | not done |
 | TF39.4 | The discovery node | not done |
