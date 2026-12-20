@@ -4,7 +4,7 @@ touches:
   - dome_semantic/discovery/objects.py
   - dome_semantic/discovery/structure.py
   - dome_semantic/discovery/see_through.py
-checked: "c14fc57"
+checked: "e359c21"
 ---
 
 # From sightings to a catalogue
