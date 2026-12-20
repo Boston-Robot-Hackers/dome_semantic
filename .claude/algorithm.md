@@ -21,37 +21,48 @@ and anything the code already records.
 * A **functionality** is one chain of data, from its inputs to one output:
   "depth images and the robot's path go in, a list of objects on the map
   comes out." Inputs may join at any stage.
-* It is made of **stages**. Each stage is one algorithm: it takes something
-  in, hands something on, and assumes things about what it receives.
+* It is made of **stages**. Each stage is one algorithm: it has inputs and
+  outputs, and assumes things about its inputs.
 * A single algorithm is a functionality with one stage.
 * Two parts that share no data are two functionalities, and two docs.
 
 # What to include, in this order
 
-1. **Title and abstract.** The title is the functionality in one sentence:
-   what goes in, what comes out. The abstract, three or four sentences, adds
-   the method and how well it works.
-2. **The problem.** What goes wrong without it, shown with a real case from
-   this project. One paragraph.
-3. **The chain.** A diagram of the stages, then a table with one row per
-   stage: what it takes in, what it hands on, and what it assumes about what
-   it receives. The assumptions matter most: they are where interlocking
-   parts break.
-4. **One section per stage**, in the order the data flows, each with:
+1. **Title and abstract.** The title names the functionality. The
+   abstract, about 150 words, gives in this order:
+   * the overall purpose: what problem the functionality solves, and why
+     the obvious approach is not enough;
+   * an outline of the approach;
+   * the inputs and outputs, at a high level: what each one is, which stage
+     or system produces each input, and which consumes each output.
+
+   Literature references where the method follows known work. Results and
+   limitations do not belong here: they go in the stage sections and in
+   Results.
+2. **The chain.** A diagram of the stages, then a table with one row per
+   stage: its inputs, its outputs, and what it assumes about its inputs.
+   The assumptions matter most: they are where interlocking parts break.
+3. **One section per stage**, in the order the data flows, each with:
    * **The idea**, in a paragraph.
    * **The data structures**, with a diagram if necessary. Remove unneeded
-     detail.
-   * **The specific algorithms**, again without unnecessary detail. They can
-     be written in Python, but not meant to be executed.
+     detail. What is input and what is output.
+   * **The specific algorithms**, without unnecessary detail, as Python not
+     meant to run. Each function's docstring gives one line on what it
+     does, then its inputs and outputs, one per line, each explained.
    * **What it depends on**: only the thresholds that decide the outcome,
      each with its value and how it was chosen (measured, fitted to one run,
      a guess).
    * **What it gets wrong on its own**, with the reason.
+4. **Results**, optional: measured outcomes of the whole chain, each with
+   the run it came from.
 5. **Where it lives.** A table at the very end: stage, file, function.
    This is the only place file names appear.
 
 # How to write it
 
+* **Register: a technical paper.** Third person, present tense, no "we"
+  and no "you". Precise nouns, never "things" or "stuff". No
+  conversational turns such as "in go", "out come" or "so".
 * **No framework.** Describe points, poses, distances, time and sets, not
   nodes, topics, messages or callbacks. If the framework imposes a real
   constraint (data arrives late, out of order, at a fixed rate), state the
@@ -63,14 +74,17 @@ and anything the code already records.
   a small diagram, simplified, with real values from a run where possible; a
   schematic is labelled as one. Made-up function names in pseudocode are
   fine; made-up data is not.
+* **Name each input for what it is** (an image, a list of points, a pose),
+  never with an umbrella word such as "observations" or "data". When two
+  inputs differ in kind, say so.
 * **Plain reasons, not locations.** When a rule names a place or a number
   (an image edge, a margin), say first what it is for, then where.
 * **Pictures the reader can read at a glance**, made from real data. Show
   what the robot saw as a photograph with overlays, not as a false-colour
   depth map; show positions on the floor plan the reader knows. Every mark
   is explained in the caption.
-* **Define each term once**, inline where it is first used, in plain words,
-  with its unit. Use the code's name for a thing only after saying what it
+* **Define each term once**, inline where it is first used, including in
+  the abstract, in plain words, with its unit. Use the code's name for a thing only after saying what it
   is. Never explain a term by pointing at the code.
 * **Mark what is known and how.** Measured on a run, checked by a test, read
   from the code, or inferred. A threshold fitted to a single recording is
@@ -87,6 +101,8 @@ and anything the code already records.
 * Numbers match the source. Results match the results files.
 * Any number from a run comes from a script or a recorded run, not
   imagined. Say which.
+* Quote numbers from the results files where they exist. A new
+  measurement is proposed in the plan and run only once the user agrees.
 * A real bug found while writing is reported to the user, not written into
   the doc.
 
@@ -96,6 +112,9 @@ and anything the code already records.
   Diagrams, pseudocode and tables are not counted. A target, not a limit:
   explaining the data structures fully comes before staying under it. Cut
   repetition and detail below the paper's level, never a data structure.
+* Diagrams: Mermaid for chains and flows, an image in `img/` made from
+  real data for anything spatial, a table for numeric grids. Never a
+  fixed-width text diagram.
 * Short paragraphs, one idea each. Tables for anything enumerable.
 * The writing rules of `.claude/process.md` apply.
 
@@ -103,8 +122,13 @@ and anything the code already records.
 
 * `process/06-algorithms/<functionality>.md`, named for what it does.
   Images go in `process/06-algorithms/img/`.
-* Frontmatter: `system` (the title sentence), `touches` (every source file
+* Frontmatter: `system` (one sentence: what goes in, what comes out), `touches` (every source file
   the functionality lives in, as paths from the repo root), `checked` (the
   commit the doc was last compared against).
+* **Overview docs.** A chain covered by several docs gets one overview:
+  title and abstract as above, the whole chain's diagram, and a table of
+  stages with each one's inputs, outputs and doc. No stage detail. Its
+  `touches` is empty, so it is never stale; update it when a doc in its
+  table is added, renamed or split.
 * A doc is stale when `git diff <checked> -- <touches>` shows a change in
   behaviour. Stale docs are reported, never rewritten unasked.
