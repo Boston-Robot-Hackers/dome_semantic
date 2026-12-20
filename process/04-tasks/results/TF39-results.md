@@ -73,3 +73,37 @@ The offline fix spread each correction between two key scans.
 - Three drives, none with a loop closure. A longer drive that comes back
   on itself is needed to see one; the hard-case recording (TF39.10) can be
   made to.
+
+## TF39.2 — The pure chain, ported (2026-12-20)
+
+`dome_semantic/discovery/`: `proposer`, `placement`, `objects`,
+`structure`, `see_through`; numpy and scipy only (the wall test now uses
+scipy in place of OpenCV, and takes an occupancy grid, not a `.pgm`).
+Placement is the approved one: a sighting is held until a later key scan.
+
+`prototype-new/check_port.py` feeds each stage the same input in both
+versions. On `disc3`:
+
+| Stage | Result |
+|---|---|
+| proposer | same: 4288 candidates over 1009 frames |
+| placement | same, to 0.0 m: 2781 placed; 1507 after the last key scan held back |
+| association | same: 114 objects, 55 promoted |
+| walls | same: 24 of the 55 on a wall |
+| see-through | same: 13 of the 55 dropped |
+
+### Found: a robot that stops gets no key scans
+
+slam adds a key scan only after 0.3 m of travel (dome_nav's
+`minimum_travel_distance`; `minimum_travel_heading` is 0). So while the
+robot stands or turns in place, sightings wait:
+
+| Drive | Longest gap between key scans | After the last key scan |
+|---|---|---|
+| `disc1` | 33 s | 60 s; robot moved 0.04 m, turned 6° |
+| `disc3` | 82 s | 111 s; moved 0.26 m, turned 4° |
+| `sun01` | 26 s | 44 s; moved 0.01 m |
+
+On `disc3` that is 1507 of 4288 candidates never placed. Offline, the
+correction is held after the last key scan, which is exact for a robot
+that has not moved: the correction only absorbs drift while driving.

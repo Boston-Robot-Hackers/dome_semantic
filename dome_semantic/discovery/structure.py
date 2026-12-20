@@ -1,0 +1,81 @@
+#!/usr/bin/env python3
+# structure — the lidar map, asked whether a spot is on a wall
+# Author: Pito Salas and Claude Code
+# Version: 1
+# Created: 2026-12-20
+# Updated: 2026-12-20
+# Open Source Under MIT license
+"""Label-free discovery, step 4: telling walls from free-standing things.
+
+Pure numpy and scipy, no ROS; ported from F38's `prototypes/structure_map.py`
+with the same numbers. The depth proposer reports walls as well as objects,
+and the lidar map already holds the walls.
+
+"Is this spot occupied" is not enough: the lidar sees a box too. What
+differs is size. Occupied cells that touch, corners included, form pieces,
+and a piece at least `min_structure_m` long is structure. The map breaks
+one wall into several pieces, so a short piece of wall passes for an
+object.
+
+Positions are (x, y) in metres in `map`.
+"""
+
+from dataclasses import dataclass
+
+import numpy as np
+from scipy import ndimage
+
+
+@dataclass(frozen=True)
+class StructureTuning:
+    """The two numbers the structure test depends on."""
+
+    # An object this close to an occupied cell is taken to be on it.
+    reach_m: float = 0.15
+    # An occupied piece at least this long is structure, not an object.
+    min_structure_m: float = 0.40
+
+
+class StructureMap:
+    """The occupied cells of an occupancy grid, grouped into pieces."""
+
+    def __init__(
+        self, is_occupied: np.ndarray, cell_m: float, origin_xy_m: tuple[float, float]
+    ):
+        """In:
+        is_occupied  (rows, cols) bool, row 0 at the origin's y, as in a
+                     `nav_msgs/OccupancyGrid`; column 0 at the origin's x.
+        cell_m       the side of one cell.
+        origin_xy_m  the map position of cell (0, 0)'s corner.
+        """
+        pieces, _ = ndimage.label(is_occupied, structure=np.ones((3, 3)))
+        rows, cols = np.nonzero(is_occupied)
+        self.cell_m = cell_m
+        self.centre_xy_m = np.column_stack(
+            [
+                origin_xy_m[0] + (cols + 0.5) * cell_m,
+                origin_xy_m[1] + (rows + 0.5) * cell_m,
+            ]
+        )
+        # For each occupied cell, the longer side of its piece's bounding box.
+        boxes = ndimage.find_objects(pieces)
+        longest_cells = np.array(
+            [
+                max(box[0].stop - box[0].start, box[1].stop - box[1].start)
+                for box in boxes
+            ],
+            dtype=np.int64,
+        )
+        piece = pieces[rows, cols]
+        self.piece_length_m = cell_m * longest_cells[piece - 1]
+
+    def is_structure(self, map_xy_m: np.ndarray, tuning: StructureTuning) -> bool:
+        """Whether a spot is within reach of a long enough piece."""
+        if len(self.centre_xy_m) == 0:
+            return False
+        distance_m = np.linalg.norm(self.centre_xy_m - map_xy_m, axis=1)
+        nearest = int(distance_m.argmin())
+        return bool(
+            distance_m[nearest] <= tuning.reach_m
+            and self.piece_length_m[nearest] >= tuning.min_structure_m
+        )

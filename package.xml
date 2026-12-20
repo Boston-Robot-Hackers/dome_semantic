@@ -21,6 +21,8 @@
   <depend>std_msgs</depend>
   <depend>std_srvs</depend>
   <depend>dome_semantic_msgs</depend>
+  <exec_depend>python3-numpy</exec_depend>
+  <exec_depend>python3-scipy</exec_depend>
   <exec_depend>better_launch</exec_depend>
   <exec_depend>dome_common</exec_depend>
 
