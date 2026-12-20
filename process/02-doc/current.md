@@ -6,7 +6,20 @@ commands and gotchas.
 
 ## Open
 
-### Status when we left off (2026-12-18)
+### Status when we left off (2026-12-20)
+
+- **F39 filed** (label-free discovery on the robot, the merged design);
+  priority not set. Next: TF39.1, how sightings are placed again live as
+  slam corrects, and the output message. Spec gained *Discover*.
+- **Merged design experiments** (`prototype-new/results.md`): H1
+  (seeing through) kept, H2 (footprint overlap) and H4 (subpixel) dropped.
+  Held-out recording `sun01`: its sheet is in the robot's frame at the start
+  of the bag, turned 162° from the map (`sun01_truth_rotated.csv`).
+- **F38 not closed:** TF38.4, .5, .6, .9, .10 open; the user decides how.
+- **Rebuild `dome_vision_ros`** if not yet done: its installed config still
+  has the temporary subpixel setting (source already put back).
+
+### Status 2026-12-18
 
 - **F38, a second recording `disc3`:** six objects on a new layout, two of
   them boxes 5 to 6 cm tall. With `disc1`'s settings unchanged all six are
@@ -15,8 +28,8 @@ commands and gotchas.
   centre). Of the five strongest unlisted objects, four are real (wire
   clutter, a column), one is nothing. A 2 cm piece of trash is under the
   4 cm floor cut. `TF38-results.md`.
-- **F38 can't close yet:** TF38.5, .6, .9, .10 not done, TF38.8's SQLite
-  store not started, no tests. The user said to leave it for later.
+- **F38 can't close yet:** TF38.5, .6, .9, .10 not done; TF38.8 done (its SQLite
+  store dropped), no tests. The user said to leave it for later.
 - **The robot jerked under the pad** because the Pi had fallen to the
   eero's 2.4 GHz band (14 to 45% ping loss there, about 3% on 5 GHz).
   Filed dome_pad I02 and dome2 I05 (two programs bypass `twist_mux`). Fix,
@@ -45,7 +58,8 @@ commands and gotchas.
   object each (the ball only by a junk sighting: it has one real viewpoint), with a gate that grows with the object's size (TF38.8), tuned on
   this one recording, and held on a second (`disc3`, all six found). The saved
   map sets aside objects on walls; the depth image's poor left band is
-  dropped. Next: the SQLite store, then the VM steps. Design: dome2's
+  dropped. TF38.8 done; its SQLite store dropped (2026-12-19), the format left
+  to the follow-on features. Next: the VM steps, TF38.5 and TF38.6. Design: dome2's
   `design-object-discovery.md`.
 - **TF33.8** Parts B and C, **TF33.9** (Pi CPU), **TF33.10** (docs).
 - **TF33.7** (fake detection producer): deferred; build only if hardware
@@ -53,9 +67,8 @@ commands and gotchas.
 
 ### Decisions pending
 
-- **The system-explainer prompt** (`.claude/algorithm.md`): adopt into the
-  j3 kit, change, or drop, once a doc written with the new version is
-  judged.
+- **The system-explainer prompt** (`.claude/algorithm.md`): accepted for
+  now (2026-12-19), kept local to this repo; not proposed for the j3 kit.
 - **Delete the abandoned `disc2` bag and map**, or keep them.
 
 - **`dome_vision` F70** (image world IDs from the semantic map): drafted,

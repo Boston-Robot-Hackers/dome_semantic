@@ -18,10 +18,10 @@ few lines go in `process/04-tasks/results/TF38-results.md`.
 | TF38.2 | The recording session | done (2026-12-18): bag `disc1`, results file |
 | TF38.3 | `prototypes/` and a reader for the recording | done but for its test (2026-12-18): `prototypes/bag_reader.py` |
 | TF38.4 | Geometric proposer | first pass 2026-12-18: all five found. Depth-border filter added. Open: a can 10 cm in front of a wall still merges with it in most frames; the noise count |
-| TF38.5 | Model timing on the VM | not done |
+| TF38.5 | Model timing: on the Pi, on the camera, in the VM on the Mac | Pi done 2026-12-19: with ONNX Runtime, MobileSAM 3.3 s a frame + 0.4 s a box, SigLIP 0.43 s a crop (8-bit); too slow per frame, fine per object. Camera done 2026-12-19: a YOLO11n-size detector runs at 16.8/s beside depth, no cost to the Pi. VM not done |
 | TF38.6 | Late labelling against the can/cup detector | not done |
 | TF38.7 | Anchoring through the posegraph | done but for its test (2026-12-18): one can is one object with the corrected path, three without |
-| TF38.8 | Association and promotion | second pass 2026-12-18: all 5 are one object each with a gate that grows with the object's size; of 25 unlisted objects 19 are real (12 things, mostly walls) and 6 are nothing; the saved map sets aside 10 of the 11 walls, and wrongly a row of two record sleeves. The 6 nothings come from the proposer (left band of the depth image, strips of floor); the ball was promoted by a junk sighting. Proposer now drops the left 60 columns: 4 nothings left, the ball not promoted (one viewpoint). SQLite store not started |
+| TF38.8 | Association and promotion | second pass 2026-12-18: all 5 are one object each with a gate that grows with the object's size; of 25 unlisted objects 19 are real (12 things, mostly walls) and 6 are nothing; the saved map sets aside 10 of the 11 walls, and wrongly a row of two record sleeves. The 6 nothings come from the proposer (left band of the depth image, strips of floor); the ball was promoted by a junk sighting. Proposer now drops the left 60 columns: 4 nothings left, the ball not promoted (one viewpoint). Held on `disc3`. **Done 2026-12-19**; the SQLite store dropped from this step |
 | TF38.9 | Test-writing pass | not done |
 | TF38.10 | The decision, and the follow-on features | not done |
 
@@ -101,13 +101,27 @@ patterns are known hazards (`dome_vision` F72).
 **Test will check**: on synthetic depth, a box on a flat floor gives one
 candidate at the right place and size, and a bare floor gives none.
 
-## TF38.5 — Model timing on the VM
+## TF38.5 — Model timing: on the Pi, on the camera, in the VM on the Mac
 
 **Description**: Load a small segmenter and a small embedding model from
 their open releases. Check their licences.
 
-**Question:** seconds per crop, crops per minute with the explorer running
-beside it, and does it run with the network unplugged?
+**Widened 2026-12-19** (the user): the VM's CPU is not the only place a
+model can run. Time them in each of three places, on the same crops from
+the recordings:
+
+- **The Pi 5** (16 GB): the segmenter on the crops of depth candidates, not
+  whole frames, and the embedder on the best crop per object.
+- **The OAK-D Lite's own accelerator:** a small detector on every frame. It
+  cannot run a large segmenter; this measures what the camera's slot gives
+  for the deferred learned proposer (design note, section 5). Needs the
+  camera free of the running stack.
+- **The Ubuntu VM on the M4 Mac mini**, on its CPU. Nothing runs on the
+  Mac natively (the user, 2026-12-19), so the Mac's GPU is out of reach.
+
+**Question:** in each place, seconds per crop (or frames per second on the
+camera), crops per minute with the explorer running beside it on the Pi,
+power on the Pi, and does it run with the network unplugged?
 
 **Test**: none; it is a measurement, recorded in the results file.
 
@@ -137,8 +151,13 @@ pose when the pose is corrected.
 ## TF38.8 — Association and promotion
 
 **Description**: Join sightings into objects on geometry, then appearance,
-and promote after sightings from two viewpoints. Store observations and
-objects in SQLite.
+and promote after sightings from two viewpoints.
+
+**Changed 2026-12-19: no store in the prototype.** SQLite was a starting
+value of the design, untested, and none of the proofs depends on how
+objects are stored. What matters is the data model: sightings kept relative
+to the robot with their time, placed through the corrected path. That works
+in `prototypes/score_objects.py`. The storage format goes to TF38.10.
 
 **Question:** does the object count on the whole recording match the
 ground-truth sheet, and are close pairs kept apart?
@@ -161,10 +180,11 @@ put the yes or no to the user.
 - **On a yes:** file the features that build it, in `dome_vision`,
   this repo, `dome_semantic_msgs` and `dome_mission`; say where the
   shared proposer lives; add the new chain to this spec and to dome2's package table;
-  propose their place in the rank file.
-- **On a no:** record which proof failed and why, and whether the fallback
-  of the design note (a native process on the Mac for the embedding) is
-  worth a try.
+  propose their place in the rank file. They choose the storage format: an
+  append-only file of sightings is the simpler option, SQLite the other
+  (design note, section 9).
+- **On a no:** record which proof failed and why. There is no native-Mac
+  fallback; the choices are the Pi, the camera, the VM, or smaller models.
 - Either way, the design note is revised to what was learned.
 
 **Test**: none; it is a decision.

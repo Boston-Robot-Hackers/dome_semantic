@@ -506,7 +506,8 @@ to the user's answers by position.
 
 ### Left in TF38.8
 
-- The object store in SQLite: not started.
+- Nothing. The object store was dropped from this step on 2026-12-19: the
+  prototype needs none, and the follow-on features choose the format.
 
 ## A second recording, `disc3` (2026-12-18)
 
@@ -592,3 +593,157 @@ Positions in the room, with the 0.17 m start shift taken off.
 - **A piece of trash 2 cm tall,** 15 cm from the photo box, was not found.
   It is under the 4 cm floor cut, so it cannot be.
 - **20 of the 25 are not checked.**
+
+## TF38.5 — Model timing, on the Pi (2026-12-19)
+
+The first of the three places (Pi, camera, the VM on the Mac). Plain PyTorch 2.16 on the
+CPU, 4 threads, in `~/venvs/f38-models` (`prototypes/requirements-models.txt`).
+Both models are Apache-2.0.
+
+- **MobileSAM** (`vit_t`): given a box, outlines the object in it. It
+  encodes the whole frame once, then outlines each box cheaply.
+- **SigLIP base** (`google/siglip-base-patch16-224`): one embedding per
+  crop, for text queries.
+
+Input: the proposer's candidates on `disc3`, one frame in 20, cut into the
+colour picture by projecting each cluster's depth pixels (1,088 crops from
+234 frames). Timed on 30 of those frames, 4 boxes a frame on average. The
+robot's base stack was running; camera and slam were not.
+
+**Question: how long per crop, and what does it cost in power? Too slow for
+every frame; fine for one crop per object.**
+
+| Step | Median | 90th percentile |
+|---|---|---|
+| MobileSAM, encoding one frame | 6.35 s | 6.53 s |
+| MobileSAM, outlining one box in it | 0.38 s | 0.41 s |
+| SigLIP, one crop | 0.89 s | 0.90 s |
+| SigLIP, in batches of 8 | 0.97 s per crop | |
+
+| Power | Idle, 10 s | During the run |
+|---|---|---|
+| Pi's own power (its PMIC's rails) | 2.7 W mean | 5.6 W mean, 9.8 W peak |
+| 5 V rail | 5.20 V mean, 5.18 min | 5.15 V mean, 5.06 min |
+| Throttled or undervoltage | none | none |
+
+- **Every frame is out of reach:** at two frames a second the proposer would
+  need MobileSAM 13 times faster.
+- **One crop per object is easy:** a run catalogues tens of objects; at
+  about 7 s for an outline and 1 s for an embedding, 50 objects take about
+  7 minutes of background work over a drive of several minutes.
+- **No network needed once downloaded:** the run was made with the model hub
+  set offline. Not tested with the network actually unplugged.
+- **PyTorch is not the limit of the hardware:** a plain matrix product runs
+  at 70 GFLOP/s on 4 threads, which would encode a frame in well under a
+  second. A quarter of the encoder's time is memory layout copies. A runtime
+  built for ARM (ONNX Runtime) may be much faster; not tried.
+- **The PMIC figure is the Pi alone,** not the robot's total of about 12 W
+  measured on the recordings; the two are not comparable.
+
+### Side check: does an outline split the can from what it merges with?
+
+Not answered. The 34 candidates near the `disc1` Fresca can's sheet position
+that were large enough to be a merge turned out, in the three looked at, to be
+the two record sleeves standing beside the can, and one strip of floor. The
+box from depth missed the can itself. On the sleeves, MobileSAM's three
+proposed outlines include each sleeve alone and both together, so it can
+split a row of objects that depth and the lidar map join. The box drawn from
+depth is offset from the picture by up to about 20 pixels, as known.
+
+### ONNX Runtime on the Pi (2026-12-19)
+
+Both models exported to ONNX (opset 17) and run with ONNX Runtime 1.32 on
+the CPU, 4 threads, as they are (fp32) and with 8-bit weights (dynamic
+quantisation). Same random input for each; *agreement* is the cosine
+between its output and PyTorch's, 1 being identical.
+
+| Model | PyTorch | ONNX Runtime fp32 | ONNX Runtime 8-bit |
+|---|---|---|---|
+| MobileSAM encoder, one frame | 5.83 s | **3.33 s**, agreement 1.0000 | 4.93 s, agreement 0.92 |
+| SigLIP, one crop | 0.80 s | 0.76 s, agreement 1.0000 | **0.43 s**, agreement 0.996 |
+
+- **MobileSAM: ONNX Runtime fp32 is 1.75 times faster.** 8-bit is slower
+  than fp32 and changes the output too much (0.92); not usable as it is.
+- **SigLIP: 8-bit nearly halves the time** and keeps the output at 0.996.
+  Whether that changes which crops rank first is TF38.6's question.
+- **Per object, with the faster of each:** about 3.7 s (encode a frame,
+  outline a box) plus 0.4 s (embed). 50 objects take about 3.5 minutes.
+- **Every frame is still out of reach:** 3.3 s a frame against the 0.5 s
+  that two frames a second would allow.
+- PyTorch's encoder time here (5.83 s) is lower than in the first run
+  (6.35 s): that run timed real frames and included the preprocessing.
+
+### On the camera's own accelerator (2026-12-19)
+
+The OAK-D Lite alone, with the robot's stack not using it. The network is
+the present can/cup detector (YOLO11n, 512 by 512), standing in for a
+one-class detector of the same size; only its inference is timed, not the
+decoding of its output. Stereo depth runs at the same time, as on the
+robot. 30 s each, after 3 s to settle.
+
+| Cameras at | Network | Depth | Camera's own CPUs | Pi's power | 5 V rail, lowest |
+|---|---|---|---|---|---|
+| 10 frames/s | **10.0 results/s**, every frame | 10.0 frames/s | 16%, 14% | 2.8 W mean | 5.16 V |
+| 30 frames/s | **16.8 results/s**, its limit | 30.0 frames/s | 53%, 45% | 2.8 W mean | 5.14 V |
+
+- **A nano-size detector runs on every frame**, with room to spare: about
+  17 a second at its limit, against the 2 a second the proposer uses.
+- **It costs the Pi nothing:** the Pi's own power stays at idle (2.8 W).
+  The camera draws from the same 5 V rail, which held above 5.14 V with no
+  throttling. The camera's own draw was not measured.
+- **This is a detector, not a segmenter:** boxes, not outlines. A
+  SAM-class model does not fit on this chip. Whether a small segmentation
+  network does, and how fast, is not measured.
+- **The stand-in has classes.** A one-class "anything on the floor" detector
+  of the same size would run at the same rate, but has to be trained first
+  (design note, section 5).
+
+### Side check, on purpose: cans in front of a wall (2026-12-19)
+
+Two still recordings of 20 s, `wall1a` and `wall1b`, made with `dm slam`
+started from this session. Three cans were placed in a row along a flat
+wall, 40 cm apart, at 0, 10 and 20 cm from it; the robot faced the wall
+with its centre about 1.5 m from it (`wall1a`), then about 1.0 m
+(`wall1b`). One frame from the middle of each was used.
+
+- **Only two cans are in view** in either recording: the 0 cm can (left)
+  and the 10 cm can (the Fresca, right of centre). The 20 cm can is out of
+  view to the right; the robot sat a little left of the middle can or turned
+  slightly, and the colour picture is only about 43° across. Gaps confirmed
+  by the user.
+- **The recordings have no `map → odom` transform**, so `bag_reader.Session`
+  refuses them; the `disc` recordings had it. Read here without the map pose,
+  which a still robot does not need. Not explained.
+
+**What depth does.**
+
+- **At 1.5 m both cans merge with the wall:** one cluster 1.7 m wide that
+  runs off the image, so it is dropped and neither can is proposed. Depth at
+  this range comes in steps of 4 to 5 cm (1.31, 1.35, 1.39, 1.44, 1.50 m).
+  The 0 cm can's front is about 7 cm from the wall, no more than the noise
+  along bare wall (5 to 6 cm); the 10 cm can's front stands out 0.14 m and
+  still joins the wall.
+- **At 1.0 m the 10 cm can is proposed alone,** 0.13 m high, 0.83 m ahead;
+  the 0 cm can is cut by the image's left edge, so this range says nothing
+  about it. A vertical seam between two wall
+  panels is proposed too, a false candidate 0.30 m tall and 4 mm wide.
+  Picture: `prototypes/out/wall1b_clusters.png`.
+
+**What colour does.** MobileSAM in its automatic mode (a 16 by 16 grid of
+prompts over the whole frame, no box from depth):
+
+- **At 1.5 m it outlines both cans apart from the wall,** the left one whole
+  and the Fresca can in three pieces (top, label band, bottom), along with the
+  baseboard, the tape, the two wall panels and the floor. Picture:
+  `prototypes/out/wall1a_sam_everything.png`.
+- **It takes about 145 s a frame on the Pi**, 16 and 19 outlines.
+
+**So:** colour separates what depth merges, but in our design colour only
+refines a box that depth proposes, and a can merged into a wall cluster
+never gets a box. To use it here, colour has to look where depth gave up:
+inside a dropped cluster, or as a proposer of its own on a faster machine.
+
+### Left in TF38.5
+
+- The Ubuntu VM on the Mac (nothing runs on the Mac natively).
+- The 20 cm can, and the 0 cm can at 1.0 m: neither was tested.

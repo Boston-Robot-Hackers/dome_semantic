@@ -29,6 +29,21 @@ depending on the object-detection stack directly.
   restarts.
 - **Publish** (later task): `SemanticTargetArray` on `/semantic/targets`, the
   contract `dome_mission` already consumes.
+- **Discover** (label-free; the merged design,
+  `process/02-doc/object-identification-merged-design.md`): find objects on
+  the floor with no list of classes, from the depth image alone.
+  - Each depth frame proposes clusters standing on the floor (the F38
+    proposer); each is placed in `map` through the robot's pose at its stamp.
+  - Sightings join by centre distance, under a gate sized by the object
+    (0.20–0.40 m); an object is promoted at 5 sightings from 2 viewpoints.
+  - An object is removed when more frames see past its place than see it
+    (H1).
+  - Objects on a long wall of the lidar map are set aside as structure.
+  - **Kept apart from Track:** no shared state, and Track's label-constrained
+    association is unchanged. Discovered objects get their own output; the
+    `SemanticTargetArray` contract does not change until objects have names.
+  - **Naming comes later** (H5), from an optional model server on the Mac
+    (native macOS, over HTTP). Discovery works without it.
 
 ## Origin
 

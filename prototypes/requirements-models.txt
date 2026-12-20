@@ -1,0 +1,15 @@
+# Model dependencies for the F38 prototypes (TF38.5), not installed by setup.py.
+# PyTorch CPU wheels:  pip install -r requirements-models.txt --extra-index-url https://download.pytorch.org/whl/cpu
+# MobileSAM weights: weights/mobile_sam.pt from the MobileSAM repository (Apache-2.0).
+torch==2.16.0
+torchvision==0.29.2
+transformers==5.27.1
+timm==1.0.32
+sentencepiece
+protobuf
+opencv-python-headless
+pillow
+mobile_sam @ git+https://github.com/ChaoningZhang/MobileSAM.git
+onnxruntime==1.32.0
+onnx
+onnxscript
