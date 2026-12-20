@@ -1,7 +1,7 @@
 #!/usr/bin/env python3
 # objects — sightings joined into objects, and the solid ones promoted
 # Author: Pito Salas and Claude Code
-# Version: 1
+# Version: 2
 # Created: 2026-12-20
 # Updated: 2026-12-20
 # Open Source Under MIT license
@@ -73,6 +73,10 @@ class TrackedObject:
     xy_sum_m: np.ndarray = field(default_factory=lambda: np.zeros(2))
     viewpoint_count: int = 0
     is_promoted: bool = False
+    # H1: depth frames that saw the object (hits), and that saw through
+    # its place (misses).
+    hit_frames: int = 0
+    miss_frames: int = 0
 
     @property
     def xy_m(self) -> np.ndarray:
@@ -169,6 +173,8 @@ class ObjectCatalogue:
             kept, absorbed = self.objects[pair[0]], self.objects.pop(pair[1])
             for sighting in absorbed.sightings:
                 kept.add(sighting)
+            kept.hit_frames += absorbed.hit_frames
+            kept.miss_frames += absorbed.miss_frames
             kept.sightings.sort(key=lambda s: s.stamp_s)
         for tracked in self.objects:
             tracked.viewpoint_count = count_viewpoints(tracked, self.tuning)

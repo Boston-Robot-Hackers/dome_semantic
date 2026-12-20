@@ -107,3 +107,81 @@ robot stands or turns in place, sightings wait:
 On `disc3` that is 1507 of 4288 candidates never placed. Offline, the
 correction is held after the last key scan, which is exact for a robot
 that has not moved: the correction only absorbs drift while driving.
+
+## TF39.3 — H1 votes as frames arrive (2026-12-20)
+
+**Built: approach A.** A depth frame waits for the next key scan like a
+sighting (`placement.HeldView`, `place_ready_views`). At each key scan the
+placed sightings join the catalogue, it is settled, and then each placed
+frame votes once on every object as it stands (`see_through.add_votes`).
+Each object keeps `hit_frames` and `miss_frames`; joined objects add
+theirs. Dropped when misses outnumber hits.
+
+**Names:** a frame is a *hit* for an object when the camera saw it there,
+a *miss* when it saw through the object's place (formerly *seen* and
+*through*; the user's choice).
+
+**A removed object can come back.** Removal is worked out from the counts,
+not a deletion: the object keeps its sightings, so its noise does not start
+a new object, and it returns if hits catch up.
+
+### Check: `prototype-new/replay_h1.py`
+
+Feeds a recording in time order through the package, against offline H1
+(every frame against each object's final place). Objects matched within
+0.15 m.
+
+| Approach | `sun01` (offline removes 5) | `disc3` (offline removes 14) |
+|---|---|---|
+| **A, votes add up** (built) | **5, all 5 shared** | 11, all shared |
+| A, settled only at the end | 5, 4 shared | 12, 11 shared |
+| **B, frames kept, objects judged again** | 5, all 5 shared | 14, 12 shared |
+
+No listed object is removed by any of them. Placing the sightings held
+after `disc3`'s last key scan changes nothing.
+
+### Why A falls short of offline on `disc3`
+
+- **An object that forms late misses earlier frames.** (-0.24, 0.14) is
+  born at 374 s: live 15 hits, 5 misses; offline 16 hits, 79 misses.
+- **Joining double counts.** Two pieces of one thing in one frame both
+  vote; the sums count that frame twice.
+- **Association differs live.** Settling at every key scan gives 117
+  objects, 53 promoted, against 114 and 55 settled once; B's remaining
+  differences come from this, so it belongs to TF39.4.
+
+### Approach B, kept as a possibility
+
+Keep the placed depth frames; for each object cache its verdicts and
+recompute them when it moves or grows by more than about 2 cm, or is
+joined. Same judgement as offline, and a false object is removed as soon
+as it is promoted. Cost: a frame is 461 kB (360 x 640), about 3.3 GB an
+hour at 2 frames a second, so it needs a cap (last N minutes, compressed,
+or half size, untested). About 100 to 150 lines. Both approaches leave the
+same counts on each object, so switching touches only `see_through.py` and
+the node's loop. Revisit after the robot runs (TF39.5, TF39.6).
+
+### How quickly objects are promoted, live
+
+Seconds from the start of the recording; the replay above.
+
+| Recording | Object | First sighted | On the map | Promoted |
+|---|---|---|---|---|
+| `sun01` | fresca can | 2 | 48 | 53 |
+| | diet coke can | 65 | 77 | 85 |
+| | big box | 122 | 132 | 132 |
+| | tape measure | 165 | 167 | 175 |
+| | little box | 95 | 96 | 123 |
+| | photo box | 72 | 77 | 221 |
+| `disc3` | red block | 141 | 146 | 162 |
+| | fresca can A | 1 | 18 | 100 |
+| | photo box | 203 | 416 | 416 |
+| | little box, fresca can B, diet coke can | | | never |
+
+- On the map a few seconds after the first sighting, except while the
+  robot stands still (the fresca can waited 46 s for slam's first key scan).
+- Promotion waits for a second viewpoint: within about 10 s for half the
+  objects, up to 2.5 minutes for the rest.
+- **Three `disc3` objects are never promoted live:** the robot stood for
+  the last 111 s, so their sightings were never placed (TF39.2's open
+  point). Offline found all six.

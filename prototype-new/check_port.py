@@ -1,7 +1,7 @@
 #!/usr/bin/env python3
 # check_port — the ported discovery chain against the prototypes, on one recording
 # Author: Pito Salas and Claude Code
-# Version: 1
+# Version: 2
 # Created: 2026-12-20
 # Updated: 2026-12-20
 # Open Source Under MIT license
@@ -40,6 +40,14 @@ from dome_semantic.discovery.placement import (
 )
 from dome_semantic.discovery.proposer import ProposerTuning, propose
 from dome_semantic.discovery.structure import StructureMap as NewStructureMap
+
+# The prototype's verdicts, by value, under their names in the package.
+NEW_VERDICT = {
+    "seen": new_see_through.Verdict.HIT,
+    "through": new_see_through.Verdict.MISS,
+    "blocked": new_see_through.Verdict.BLOCKED,
+    "unknown": new_see_through.Verdict.UNKNOWN,
+}
 
 # Positions computed two ways may differ by rounding, no more.
 SAME_M = 1e-9
@@ -188,9 +196,11 @@ def check_see_through(session: Session, cache: dict, corrected, promoted) -> Non
             new_tuning,
         )
         is_same &= [old[v] for v in old] == [
-            new[new_see_through.Verdict(v.value)] for v in old
+            new[NEW_VERDICT[v.value]] for v in old
         ]
-        dropped += new_see_through.is_seen_through(new)
+        dropped += new_see_through.is_dropped(
+            new[new_see_through.Verdict.HIT], new[new_see_through.Verdict.MISS]
+        )
     check("see-through", is_same, f"{dropped} of {len(promoted)} promoted dropped")
 
 

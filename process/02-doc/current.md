@@ -8,9 +8,12 @@ commands and gotchas.
 
 ### Status when we left off (2026-12-20)
 
-- **F39 filed** (label-free discovery on the robot, the merged design);
-  priority not set. Next: TF39.1, how sightings are placed again live as
-  slam corrects, and the output message. Spec gained *Discover*.
+- **F39** (label-free discovery on the robot), ranked first. TF39.0 to
+  TF39.3 done: placement after the next key scan, the pure chain ported to
+  `dome_semantic/discovery/`, H1 votes live (approach A, *hit*/*miss*
+  frames). Next: TF39.4, the node. Open: sightings while the robot stands
+  still are never placed; approach B for H1 kept as a possibility.
+  `TF39-results.md`.
 - **Merged design experiments** (`prototype-new/results.md`): H1
   (seeing through) kept, H2 (footprint overlap) and H4 (subpixel) dropped.
   Held-out recording `sun01`: its sheet is in the robot's frame at the start

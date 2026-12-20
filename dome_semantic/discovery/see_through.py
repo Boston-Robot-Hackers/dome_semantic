@@ -1,7 +1,7 @@
 #!/usr/bin/env python3
 # see_through — frames in which the camera sees past an object's place
 # Author: Pito Salas and Claude Code
-# Version: 1
+# Version: 2
 # Created: 2026-12-20
 # Updated: 2026-12-20
 # Open Source Under MIT license
@@ -15,10 +15,17 @@ picture as a window of pixels. Each reading in the window is put back into
 the room: *present* if above the floor cut and inside the cylinder,
 *through* if beyond its far side, *in front* if nearer than its near side.
 
-The frame is **seen** when enough of the window is present; otherwise
-**through** or **blocked** when most of it is through or in front; otherwise
-**unknown**. An object is dropped when it has more through frames than seen
-frames.
+The frame is a **hit** when enough of the window is present (the camera
+saw the object); otherwise a **miss** or **blocked** when most of it is
+through or in front; otherwise **unknown**. An object is dropped when it
+has more miss frames than hit frames.
+
+Offline every frame of a recording is counted against an object's final
+place (`count_verdicts`). Live, each frame votes once it is placed, on every
+object as it stands then (`add_votes`); the object keeps the two counts, and
+joined objects add theirs. **Removal is a verdict, not a deletion:** a
+removed object keeps its sightings and votes, so it comes back if hit
+frames catch up, and its noise does not start a new object.
 
 None of the numbers is fitted to a recording: the floor cut, range band and
 left band are the proposer's, the depth tolerance is two stereo steps at the
@@ -30,10 +37,12 @@ from enum import Enum
 
 import numpy as np
 
+from dome_semantic.discovery.objects import TrackedObject
+
 
 class Verdict(Enum):
-    SEEN = "seen"
-    THROUGH = "through"
+    HIT = "hit"
+    MISS = "miss"
     BLOCKED = "blocked"
     UNKNOWN = "unknown"
 
@@ -57,9 +66,9 @@ class SeeThroughTuning:
     # Depth may be off by this many steps before a point counts as in front
     # of or beyond the object.
     tolerance_steps: float = 2.0
-    # A frame is seen when at least this share of the window is present.
+    # A frame is a hit when at least this share of the window is present.
     min_present_share: float = 0.10
-    # A frame is through, or blocked, when at least this share of the window
+    # A frame is a miss, or blocked, when at least this share of the window
     # is through, or in front.
     min_verdict_share: float = 0.5
     # A window with fewer readings than this is unknown.
@@ -87,6 +96,13 @@ class DepthView:
     # `map`, and its inverse.
     camera_in_map: np.ndarray
     map_in_camera: np.ndarray
+
+
+def cylinder_for(tracked: TrackedObject, tuning: SeeThroughTuning) -> Cylinder:
+    """The cylinder an object is checked against: its size, with slack."""
+    return Cylinder(
+        tracked.xy_m, tracked.size_m / 2 + tuning.position_slack_m, tracked.height_m
+    )
 
 
 def window_px(cylinder: Cylinder, view: DepthView, tuning: SeeThroughTuning):
@@ -169,9 +185,9 @@ def frame_verdict(
     )
     is_in_front = depth_m < centre_depth_m - cylinder.radius_m - tolerance_m
     if is_present.mean() >= tuning.min_present_share:
-        return Verdict.SEEN
+        return Verdict.HIT
     if is_through.mean() >= tuning.min_verdict_share:
-        return Verdict.THROUGH
+        return Verdict.MISS
     if is_in_front.mean() >= tuning.min_verdict_share:
         return Verdict.BLOCKED
     return Verdict.UNKNOWN
@@ -192,6 +208,21 @@ def count_verdicts(
     return counts
 
 
-def is_seen_through(counts: dict[Verdict, int]) -> bool:
-    """Whether an object is dropped: more frames see through it than see it."""
-    return counts[Verdict.THROUGH] > counts[Verdict.SEEN]
+def add_votes(
+    objects: list[TrackedObject], view: DepthView, tuning: SeeThroughTuning
+) -> None:
+    """One frame's votes: each object in view gains a hit or a miss frame.
+
+    Blocked and unknown frames say nothing either way, and are not kept.
+    """
+    for tracked in objects:
+        verdict = frame_verdict(cylinder_for(tracked, tuning), view, tuning)
+        if verdict is Verdict.HIT:
+            tracked.hit_frames += 1
+        elif verdict is Verdict.MISS:
+            tracked.miss_frames += 1
+
+
+def is_dropped(hit_frames: int, miss_frames: int) -> bool:
+    """Whether an object is dropped: more miss frames than hit frames."""
+    return miss_frames > hit_frames

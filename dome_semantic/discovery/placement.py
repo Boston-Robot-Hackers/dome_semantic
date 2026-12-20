@@ -1,7 +1,7 @@
 #!/usr/bin/env python3
 # placement — sightings placed on the map once slam's key scans bracket them
 # Author: Pito Salas and Claude Code
-# Version: 1
+# Version: 2
 # Created: 2026-12-20
 # Updated: 2026-12-20
 # Open Source Under MIT license
@@ -14,7 +14,8 @@ is right, so each correction is known exactly there and is spread over the
 odometry between two key scans.
 
 So a sighting is held, with the robot's odometry pose at its stamp, until a
-key scan later than it arrives; then it is placed. At the start of a run
+key scan later than it arrives; then it is placed. A depth frame, for the
+see-through check, waits the same way. At the start of a run
 `map` and `odom` are one frame, so the correction there is zero.
 
 All poses are on the floor: (x_m, y_m, yaw_rad), or 4x4 matrices that take
@@ -26,6 +27,7 @@ from dataclasses import dataclass
 import numpy as np
 
 from dome_semantic.discovery.objects import Sighting
+from dome_semantic.discovery.see_through import DepthView
 
 
 def planar_matrix(x_m: float, y_m: float, yaw_rad: float) -> np.ndarray:
@@ -60,6 +62,17 @@ class HeldSighting:
     in_base_xy_m: np.ndarray
     size_m: float
     height_m: float
+
+
+@dataclass(frozen=True)
+class HeldView:
+    """A depth frame, waiting for the next key scan."""
+
+    stamp_s: float
+    base_in_odom: np.ndarray
+    # (rows, cols) uint16 millimetres, and its pinhole numbers.
+    depth_mm: np.ndarray
+    intrinsics: object
 
 
 class CorrectionTrack:
@@ -100,20 +113,24 @@ class CorrectionTrack:
         return planar_matrix(x_m, y_m, yaw_rad)
 
 
+def split_ready(held: list, track: CorrectionTrack) -> tuple[list, list]:
+    """(ready, still held): ready once a key scan is no earlier than the stamp."""
+    ready = [item for item in held if item.stamp_s <= track.last_stamp_s]
+    waiting = [item for item in held if item.stamp_s > track.last_stamp_s]
+    return ready, waiting
+
+
 def place_ready(
     held: list[HeldSighting], track: CorrectionTrack
 ) -> tuple[list[Sighting], list[HeldSighting]]:
     """Place the sightings that a key scan now follows.
 
     In: the held sightings, in any order, and the track so far.
-    Out: (placed, still held). A sighting is placed once its stamp is no
-    later than the track's last key scan.
+    Out: (placed, still held).
     """
-    placed, waiting = [], []
-    for item in held:
-        if item.stamp_s > track.last_stamp_s:
-            waiting.append(item)
-            continue
+    ready, waiting = split_ready(held, track)
+    placed = []
+    for item in ready:
         base_in_map = track.at(item.stamp_s) @ item.base_in_odom
         centre = base_in_map @ [*item.in_base_xy_m, 0.0, 1.0]
         placed.append(
@@ -123,6 +140,29 @@ def place_ready(
                 base_in_map[:2, 3],
                 item.size_m,
                 item.height_m,
+            )
+        )
+    return placed, waiting
+
+
+def place_ready_views(
+    held: list[HeldView], track: CorrectionTrack, camera_in_base: np.ndarray
+) -> tuple[list[DepthView], list[HeldView]]:
+    """Place the depth frames that a key scan now follows.
+
+    In: the held frames, the track so far, and the camera's 4x4 pose in
+    `base_footprint`. Out: (placed, still held).
+    """
+    ready, waiting = split_ready(held, track)
+    placed = []
+    for item in ready:
+        camera_in_map = track.at(item.stamp_s) @ item.base_in_odom @ camera_in_base
+        placed.append(
+            DepthView(
+                item.depth_mm,
+                item.intrinsics,
+                camera_in_map,
+                np.linalg.inv(camera_in_map),
             )
         )
     return placed, waiting
