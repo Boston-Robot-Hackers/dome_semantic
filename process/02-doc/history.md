@@ -3,6 +3,18 @@
 Completed-work log, moved out of `current.md` to keep session handoff lean.
 New entries go at the top, newest first; older entries below are in date order.
 
+## 2026-12-20 — F38 closed (open-ended object discovery: the proofs)
+
+- **Answer: yes, for geometry.** On `disc1`, `disc3` and the held-out
+  `sun01`, the depth proposer, the corrected path, the distance gate,
+  promotion and the wall test find every placed object, one object each.
+- **The merged design** set F38 beside a from-scratch proposal and tested
+  the proposal's ideas (`prototype-new/results.md`): seeing through (H1)
+  kept; footprint overlap (H2) and subpixel depth (H4) dropped.
+- **Moved to F39:** the can by the wall (TF39.10), model timing on the Mac
+  (TF39.7), late labelling (TF39.9) and the tests (TF39.11, an exception
+  the user approved: the prototypes are tested once ported).
+
 ## 2026-11-16 — F37 closed (forget weak lost targets)
 
 Moved from `current.md` on 2026-12-18.

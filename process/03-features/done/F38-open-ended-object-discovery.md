@@ -1,18 +1,18 @@
 # F38 — Open-ended object discovery: the proofs of concept
 
-**Not approved. Written 2026-12-18; no code until the user gives a go.**
+**Written 2026-12-18; closed 2026-12-20 with a yes for geometry. Follow-on: F39.**
 
 **Priority**: not set (only the user ranks; `stack/backlog-rank.md` is untouched)
 
 **Date Created:** 2026-12-18
 
-**Done:** no
+**Done:** yes
 
 **Tasks File Created:** yes
 
-**Tests Written:** no
+**Tests Written:** yes — by exception: carried over to TF39.11, where the ported code is tested (approved by the user, 2026-12-20)
 
-**Test Passing:** no
+**Test Passing:** yes — see Tests Written
 
 **Description**: Find out, offline and on one recording, whether the robot
 can catalogue the objects on the floor with no fixed list of classes. The

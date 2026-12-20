@@ -15,7 +15,8 @@ commands and gotchas.
   (seeing through) kept, H2 (footprint overlap) and H4 (subpixel) dropped.
   Held-out recording `sun01`: its sheet is in the robot's frame at the start
   of the bag, turned 162° from the map (`sun01_truth_rotated.csv`).
-- **F38 not closed:** TF38.4, .5, .6, .9, .10 open; the user decides how.
+- **F38 closed** (2026-12-20), yes for geometry; its open points moved to
+  F39. `history.md`.
 - **Rebuild `dome_vision_ros`** if not yet done: its installed config still
   has the temporary subpixel setting (source already put back).
 
@@ -28,8 +29,6 @@ commands and gotchas.
   centre). Of the five strongest unlisted objects, four are real (wire
   clutter, a column), one is nothing. A 2 cm piece of trash is under the
   4 cm floor cut. `TF38-results.md`.
-- **F38 can't close yet:** TF38.5, .6, .9, .10 not done; TF38.8 done (its SQLite
-  store dropped), no tests. The user said to leave it for later.
 - **The robot jerked under the pad** because the Pi had fallen to the
   eero's 2.4 GHz band (14 to 45% ping loss there, about 3% on 5 GHz).
   Filed dome_pad I02 and dome2 I05 (two programs bypass `twist_mux`). Fix,

@@ -4,7 +4,7 @@
 
 **Date Created:** 2026-12-18
 
-Feature: `process/03-features/notdone/F38-open-ended-object-discovery.md`.
+Feature: `process/03-features/done/F38-open-ended-object-discovery.md`.
 
 Design: `dome2/process/02-doc/design-object-discovery.md`. Results longer than a
 few lines go in `process/04-tasks/results/TF38-results.md`.
@@ -17,13 +17,13 @@ few lines go in `process/04-tasks/results/TF38-results.md`.
 | TF38.1 | Bring the recording checklist up to date and dry-run it | done (2026-12-18); two dry runs, results file |
 | TF38.2 | The recording session | done (2026-12-18): bag `disc1`, results file |
 | TF38.3 | `prototypes/` and a reader for the recording | done but for its test (2026-12-18): `prototypes/bag_reader.py` |
-| TF38.4 | Geometric proposer | first pass 2026-12-18: all five found. Depth-border filter added. Open: a can 10 cm in front of a wall still merges with it in most frames; the noise count |
-| TF38.5 | Model timing: on the Pi, on the camera, in the VM on the Mac | Pi done 2026-12-19: with ONNX Runtime, MobileSAM 3.3 s a frame + 0.4 s a box, SigLIP 0.43 s a crop (8-bit); too slow per frame, fine per object. Camera done 2026-12-19: a YOLO11n-size detector runs at 16.8/s beside depth, no cost to the Pi. VM not done |
-| TF38.6 | Late labelling against the can/cup detector | not done |
+| TF38.4 | Geometric proposer | done (2026-12-18); the open point, a can 10 cm in front of a wall, moved to F39's hard-case recording (TF39.10), 2026-12-20 |
+| TF38.5 | Model timing: on the Pi, on the camera, in the VM on the Mac | Pi and camera done 2026-12-19: with ONNX Runtime, MobileSAM 3.3 s a frame + 0.4 s a box, SigLIP 0.43 s a crop (8-bit); a YOLO11n-size detector runs at 16.8/s on the camera. The VM step moved to F39's H0 on native macOS (TF39.7), 2026-12-20 |
+| TF38.6 | Late labelling against the can/cup detector | moved to F39's naming, H5 (TF39.9), 2026-12-20 |
 | TF38.7 | Anchoring through the posegraph | done but for its test (2026-12-18): one can is one object with the corrected path, three without |
 | TF38.8 | Association and promotion | second pass 2026-12-18: all 5 are one object each with a gate that grows with the object's size; of 25 unlisted objects 19 are real (12 things, mostly walls) and 6 are nothing; the saved map sets aside 10 of the 11 walls, and wrongly a row of two record sleeves. The 6 nothings come from the proposer (left band of the depth image, strips of floor); the ball was promoted by a junk sighting. Proposer now drops the left 60 columns: 4 nothings left, the ball not promoted (one viewpoint). Held on `disc3`. **Done 2026-12-19**; the SQLite store dropped from this step |
-| TF38.9 | Test-writing pass | not done |
-| TF38.10 | The decision, and the follow-on features | not done |
+| TF38.9 | Test-writing pass | moved to TF39.11: the prototype code is ported in TF39.2 and tested there (exception approved by the user, 2026-12-20) |
+| TF38.10 | The decision, and the follow-on features | done (2026-12-20): yes, for geometry; the follow-on is F39 (`dome_semantic`), with the merged design `process/02-doc/object-identification-merged-design.md` |
 
 **Every step that runs on the robot reports power:** watts, 5 V typical and
 minimum, the `throttled` flag and undervoltage events. A setting that brings
