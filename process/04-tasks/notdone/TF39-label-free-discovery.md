@@ -10,7 +10,7 @@
 | TF39.1 | Decide how the live chain is placed and published | done (2026-12-20): place after the next key scan from slam's `/pose`; new `DiscoveredObjectArray`; proposer 51 ms a frame, one frame in five. `TF39-results.md` |
 | TF39.2 | Port the pure chain into the package | done (2026-12-20): same as the prototypes at every stage on `disc3` (`prototype-new/check_port.py`). Open: placing while the robot stands still |
 | TF39.3 | H1 votes as frames arrive | done (2026-12-20): approach A, votes add up as frames are placed; `sun01` removes the same 5 as offline. A removed object can come back. Open: approach B, frames kept and objects judged again (`TF39-results.md`) |
-| TF39.4 | The discovery node | not done |
+| TF39.4 | The discovery node | first cut run on the robot (2026-12-20), uncommitted: markers; stable object ids; telemetry in the log (10 s summary, one line per decision). No message, wall test, launch or tests yet |
 | TF39.5 | Replay `sun01` through the node | not done |
 | TF39.6 | Run it live on the robot | not done |
 | TF39.7 | H0: the Mac as model server | not done |
@@ -70,6 +70,15 @@ are the five removed offline.
 sightings, places and associates them, applies H1 and the wall test, and
 publishes the output decided in TF39.1, with RViz markers. Off by default,
 switched on from the launch.
+
+**Message:** every object with its status (candidate, promoted, dropped)
+and its counts, so the station can show each kind on its own and the stats
+with each object (F39, *Later: showing it on the station*).
+
+**Launch:** a `discovery` unit in this package's `robot.launch.py` that
+starts the node (it sets its own nice 10 and one BLAS thread). dome2 F26
+(`dm discover`) includes it, with dome_vision's detection off (dome_vision
+F74): a run uses discovery or the can/cup chain, never both (2026-12-20).
 
 **Test**: with a fake depth stream of one box in front of a fake robot, the
 node publishes one object at the box.

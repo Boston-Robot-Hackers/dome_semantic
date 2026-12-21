@@ -1,7 +1,7 @@
 #!/usr/bin/env python3
 # proposer — class-free object candidates from one depth image
 # Author: Pito Salas and Claude Code
-# Version: 1
+# Version: 2
 # Created: 2026-12-20
 # Updated: 2026-12-20
 # Open Source Under MIT license
@@ -26,6 +26,18 @@ from dataclasses import dataclass
 
 import numpy as np
 from scipy import ndimage
+
+
+@dataclass(frozen=True)
+class Intrinsics:
+    """The pinhole model of one image, in pixels. Tied to that image's size."""
+
+    # Focal length across and down the image.
+    fx_px: float
+    fy_px: float
+    # The pixel where the lens axis meets the image (column, row).
+    cx_px: float
+    cy_px: float
 
 
 @dataclass(frozen=True)

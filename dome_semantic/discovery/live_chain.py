@@ -1,0 +1,144 @@
+#!/usr/bin/env python3
+# live_chain — the label-free discovery chain, fed one frame at a time
+# Author: Pito Salas and Claude Code
+# Version: 1
+# Created: 2026-12-20
+# Updated: 2026-12-20
+"""Label-free discovery as the robot drives: proposer, placement,
+association and H1, in time order. Pure numpy, no ROS; the node feeds it.
+
+- `add_frame`: the proposer runs on the depth picture; its candidates and
+  the picture itself are held, with the robot's odometry pose.
+- `add_key_scan`: slam kept a scan. Everything held up to it is placed; the
+  sightings join the catalogue, it is settled, and then the placed pictures
+  vote on every object (H1, approach A of TF39.3).
+- `place_if_idle`: slam adds no key scans while the robot stands still, so
+  after `idle_s` without one the last correction is held up to the newest
+  frame and what waits is placed (TF39.2's open point).
+
+The catalogue's decisions, and H1's (an object dropped, or restored when
+its hits catch up), wait in the catalogue until `take_decisions`.
+
+The wall test is not applied yet.
+"""
+
+from dataclasses import dataclass, field
+
+import numpy as np
+
+from dome_semantic.discovery.objects import (
+    AssociationTuning,
+    Decision,
+    ObjectCatalogue,
+    TrackedObject,
+)
+from dome_semantic.discovery.placement import (
+    CorrectionTrack,
+    HeldSighting,
+    HeldView,
+    KeyScan,
+    place_ready,
+    place_ready_views,
+)
+from dome_semantic.discovery.proposer import ProposerTuning, propose
+from dome_semantic.discovery.see_through import (
+    SeeThroughTuning,
+    add_votes,
+    is_dropped,
+)
+
+
+@dataclass(frozen=True)
+class LiveTuning:
+    proposer: ProposerTuning = field(default_factory=ProposerTuning)
+    association: AssociationTuning = field(default_factory=AssociationTuning)
+    h1: SeeThroughTuning = field(default_factory=SeeThroughTuning)
+    # Seconds without a key scan before the last correction is held.
+    idle_s: float = 10.0
+
+
+class LiveChain:
+    """Every object found so far, kept current frame by frame."""
+
+    def __init__(self, start_s: float, camera_in_base: np.ndarray, tuning: LiveTuning):
+        """In: when the run began (correction zero), and the camera's 4x4
+        pose in `base_footprint`."""
+        self.camera_in_base = camera_in_base
+        self.tuning = tuning
+        self.track = CorrectionTrack(start_s)
+        self.catalogue = ObjectCatalogue(tuning.association)
+        self.held_sightings: list[HeldSighting] = []
+        self.held_views: list[HeldView] = []
+
+    @property
+    def objects(self) -> list[TrackedObject]:
+        return self.catalogue.objects
+
+    def add_frame(
+        self,
+        stamp_s: float,
+        base_in_odom: np.ndarray,
+        depth_mm: np.ndarray,
+        intrinsics,
+    ) -> int:
+        """Hold one depth picture and its candidates. Out: how many."""
+        found = propose(depth_mm, intrinsics, self.camera_in_base, self.tuning.proposer)
+        for candidate in found:
+            self.held_sightings.append(
+                HeldSighting(
+                    stamp_s,
+                    base_in_odom,
+                    np.array([candidate.x_m, candidate.y_m]),
+                    candidate.size_m,
+                    candidate.height_m,
+                )
+            )
+        self.held_views.append(HeldView(stamp_s, base_in_odom, depth_mm, intrinsics))
+        return len(found)
+
+    def add_key_scan(self, scan: KeyScan) -> None:
+        self.track.add(scan)
+        self.place_held()
+
+    def place_if_idle(self, now_s: float) -> bool:
+        """Hold the last correction if no key scan came for `idle_s`.
+
+        Out: whether anything was placed.
+        """
+        newest_s = max(
+            (item.stamp_s for item in [*self.held_sightings, *self.held_views]),
+            default=None,
+        )
+        is_idle = now_s - self.track.last_stamp_s >= self.tuning.idle_s
+        if newest_s is None or not is_idle or newest_s <= self.track.last_stamp_s:
+            return False
+        self.track.hold(newest_s)
+        self.place_held()
+        return True
+
+    def take_decisions(self) -> list[Decision]:
+        """The decisions made since the last call, oldest first."""
+        decisions, self.catalogue.decisions = self.catalogue.decisions, []
+        return decisions
+
+    def place_held(self) -> None:
+        """Place what the track now covers, associate it, then let it vote."""
+        # Before the joins too: a join adds the counts, and can flip a verdict.
+        was_dropped = {tracked.object_id: dropped(tracked) for tracked in self.objects}
+        placed, self.held_sightings = place_ready(self.held_sightings, self.track)
+        views, self.held_views = place_ready_views(
+            self.held_views, self.track, self.camera_in_base
+        )
+        for sighting in sorted(placed, key=lambda s: s.stamp_s):
+            self.catalogue.add(sighting)
+        self.catalogue.settle()
+        for view in views:
+            add_votes(self.catalogue.objects, view, self.tuning.h1)
+        for tracked in self.objects:
+            if dropped(tracked) != was_dropped.get(tracked.object_id, False):
+                kind = "dropped" if dropped(tracked) else "restored"
+                self.catalogue.decisions.append(Decision(kind, tracked.object_id))
+
+
+def dropped(tracked: TrackedObject) -> bool:
+    return is_dropped(tracked.hit_frames, tracked.miss_frames)

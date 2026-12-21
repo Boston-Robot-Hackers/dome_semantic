@@ -25,6 +25,7 @@ setup(
     entry_points={
         "console_scripts": [
             "semantic_map_node = dome_semantic.semantic_map_node:main",
+            "discovery_node = dome_semantic.discovery_node:main",
         ],
     },
 )

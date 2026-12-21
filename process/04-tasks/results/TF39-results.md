@@ -185,3 +185,35 @@ Seconds from the start of the recording; the replay above.
 - **Three `disc3` objects are never promoted live:** the robot stood for
   the last 111 s, so their sightings were never placed (TF39.2's open
   point). Offline found all six.
+
+## TF39.4 first cut — the node on the robot (2026-12-20)
+
+`dome_semantic/discovery_node.py` feeds `discovery/live_chain.py`
+(proposer, placement, association, H1 approach A) from `/oak/depth`,
+`/oak/depth_small/camera_info`, slam's `/pose` and TF, and publishes
+`/semantic/discovered/markers`: grey sighted, green promoted, red removed,
+the number in black at 1.2 m over green and red ones. Frames before slam's
+first key scan are skipped. **Standing still:** after 10 s without a key
+scan the last correction is held to the newest frame and what waits is
+placed (`CorrectionTrack.hold`).
+
+**Replays, `LiveChain` in time order:** `sun01` all 6 listed found, 8
+removed (a stray copy beside the diet coke can among them); `disc3` all 6
+found with the 10 s rule, the little box missed without it. Per frame 50
+ms median; up to 1.7 s when a long stop is placed at once.
+
+**Fixed while running it:**
+- `/oak/depth` is best effort: subscribe with sensor-data QoS.
+- TF on its own node and thread, as `semantic_map_node`: with
+  `spin_thread=True` a callback waiting for a transform blocked TF, and
+  about 1 frame in 6 was skipped. Afterwards none in the first minute;
+  depth arrives 150 ms after its stamp, odometry 28 ms.
+- Marker ids clashed with the DELETEALL marker: namespaces `objects`,
+  `labels`.
+- Labels: black text vanished over dark map cells, so parts of `9 3/60`
+  went missing; white plates were rejected; now the number only.
+- **The pad stuttered with the node running** (16 zero commands in 15 s,
+  gaps to 2.4 s on `/cmd_vel_pad`; `/cmd_vel` copies it exactly). Gone
+  with the node stopped: its load delayed `rosbridge`. The node now sets
+  nice 10 and one OpenBLAS thread itself (`threadpoolctl`); the user felt
+  no stutter at nice 10, not measured.

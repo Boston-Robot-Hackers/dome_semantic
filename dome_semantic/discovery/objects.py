@@ -1,7 +1,7 @@
 #!/usr/bin/env python3
 # objects — sightings joined into objects, and the solid ones promoted
 # Author: Pito Salas and Claude Code
-# Version: 2
+# Version: 3
 # Created: 2026-12-20
 # Updated: 2026-12-20
 # Open Source Under MIT license
@@ -29,6 +29,10 @@ Two sightings are different viewpoints when the robot stood at least
 `viewpoint_angle_deg` apart, seen from the object.
 
 Positions are (x, y) in metres in `map`.
+
+Every object keeps the id it was made with; a join keeps the first
+object's id. The catalogue records each decision (`Decision`) as it is
+made, for the node to report.
 """
 
 from dataclasses import dataclass, field
@@ -64,10 +68,22 @@ class Sighting:
     height_m: float
 
 
+@dataclass(frozen=True)
+class Decision:
+    """One thing the catalogue decided, for telemetry."""
+
+    # "new", "joined", "promoted"; H1 adds "dropped" and "restored".
+    kind: str
+    object_id: int
+    # For "joined": the id of the object taken in.
+    other_id: int | None = None
+
+
 @dataclass(eq=False)
 class TrackedObject:
     """A group of sightings taken to be one thing."""
 
+    object_id: int
     sightings: list[Sighting] = field(default_factory=list)
     # Sum of the sightings' positions, so the centre is cheap to keep current.
     xy_sum_m: np.ndarray = field(default_factory=lambda: np.zeros(2))
@@ -135,6 +151,8 @@ class ObjectCatalogue:
     def __init__(self, tuning: AssociationTuning):
         self.tuning = tuning
         self.objects: list[TrackedObject] = []
+        self.decisions: list[Decision] = []
+        self.next_id = 0
 
     def add(self, sighting: Sighting) -> None:
         """Join the sighting to the nearest object in gates, or start one."""
@@ -147,8 +165,10 @@ class ObjectCatalogue:
             if gates <= nearest_gates:
                 nearest, nearest_gates = tracked, gates
         if nearest is None:
-            nearest = TrackedObject()
+            nearest = TrackedObject(self.next_id)
+            self.next_id += 1
             self.objects.append(nearest)
+            self.decisions.append(Decision("new", nearest.object_id))
         nearest.add(sighting)
 
     def overlapping_pair(self) -> tuple[int, int] | None:
@@ -176,9 +196,15 @@ class ObjectCatalogue:
             kept.hit_frames += absorbed.hit_frames
             kept.miss_frames += absorbed.miss_frames
             kept.sightings.sort(key=lambda s: s.stamp_s)
+            self.decisions.append(
+                Decision("joined", kept.object_id, absorbed.object_id)
+            )
         for tracked in self.objects:
+            was_promoted = tracked.is_promoted
             tracked.viewpoint_count = count_viewpoints(tracked, self.tuning)
             tracked.is_promoted = (
                 len(tracked.sightings) >= self.tuning.min_sightings
                 and tracked.viewpoint_count >= self.tuning.min_viewpoints
             )
+            if tracked.is_promoted and not was_promoted:
+                self.decisions.append(Decision("promoted", tracked.object_id))

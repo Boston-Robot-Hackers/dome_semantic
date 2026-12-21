@@ -58,6 +58,16 @@ Follows F38, which showed the geometry works offline.
 - H2 and H4, unless new evidence reopens them.
 - Ranking: only the user changes the rank file.
 
+## Later: showing it on the station (user, 2026-12-20)
+
+- **Each kind can be turned on and off**: the real objects (promoted) and
+  the ones that are not (candidates, and those dropped by H1), separately.
+- **Each object's stats are shown with it**: for example sightings,
+  viewpoints, hit and miss frames, size, when first and last seen.
+- **So the TF39.4 message carries them**: the station reads
+  `/semantic/discovered`, not the RViz markers, and needs the status and
+  the counts for every object, not only the promoted ones.
+
 ## How to Demo
 
 **Setup**: the robot on the floor with a few objects placed and written on a

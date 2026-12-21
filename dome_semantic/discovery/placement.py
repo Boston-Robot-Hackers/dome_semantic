@@ -1,7 +1,7 @@
 #!/usr/bin/env python3
 # placement — sightings placed on the map once slam's key scans bracket them
 # Author: Pito Salas and Claude Code
-# Version: 2
+# Version: 3
 # Created: 2026-12-20
 # Updated: 2026-12-20
 # Open Source Under MIT license
@@ -103,6 +103,19 @@ class CorrectionTrack:
         yaw_rad = last_yaw_rad + np.angle(np.exp(1j * (yaw_rad - last_yaw_rad)))
         self.stamps_s.append(scan.stamp_s)
         self.corrections.append((correction[0, 3], correction[1, 3], yaw_rad))
+
+    def hold(self, stamp_s: float) -> None:
+        """Keep the last correction until `stamp_s`, with no key scan.
+
+        For a robot that stands still slam adds no key scans; the correction
+        only absorbs drift while driving, so holding it is exact there.
+        """
+        if stamp_s <= self.last_stamp_s:
+            raise ValueError(
+                f"hold to {stamp_s:.3f} is not after {self.last_stamp_s:.3f}"
+            )
+        self.stamps_s.append(stamp_s)
+        self.corrections.append(self.corrections[-1])
 
     def at(self, stamp_s: float) -> np.ndarray:
         """The 4x4 correction at `stamp_s`, interpolated between key scans."""

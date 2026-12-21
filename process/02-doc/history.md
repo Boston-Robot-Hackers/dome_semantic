@@ -3,6 +3,16 @@
 Completed-work log, moved out of `current.md` to keep session handoff lean.
 New entries go at the top, newest first; older entries below are in date order.
 
+## 2026-12-20 — F39: TF39.0 to TF39.3, and a first live node
+
+- **TF39.0–TF39.3:** the chain ported to `dome_semantic/discovery/`
+  (proposer, placement, association, H1), checked equal to the prototype;
+  H1 votes as frames arrive (approach A; approach B, re-judging, kept as a
+  possibility); verdicts renamed hit and miss.
+- **TF39.4 first cut:** `discovery_node` ran live under `dm slam`; fixes
+  found there: TF on its own node and thread, labels, nice 10 and one BLAS
+  thread. Then stable ids and telemetry. `TF39-results.md`.
+
 ## 2026-12-20 — F38 closed (open-ended object discovery: the proofs)
 
 - **Answer: yes, for geometry.** On `disc1`, `disc3` and the held-out
