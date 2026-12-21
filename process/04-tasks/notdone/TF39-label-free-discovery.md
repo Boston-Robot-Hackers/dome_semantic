@@ -11,7 +11,7 @@
 | TF39.2 | Port the pure chain into the package | done (2026-12-20): same as the prototypes at every stage on `disc3` (`prototype-new/check_port.py`). Open: placing while the robot stands still |
 | TF39.3 | H1 votes as frames arrive | done (2026-12-20): approach A, votes add up as frames are placed; `sun01` removes the same 5 as offline. A removed object can come back. Open: approach B, frames kept and objects judged again (`TF39-results.md`) |
 | TF39.4 | The discovery node | done (2026-12-21): live with markers, telemetry, the wall and unknown-space rules, `DiscoveredObjectArray` on `/semantic/discovered`, `robot.launch.py --unit discovery`; checked on the robot (message and markers agree on all 28 objects). Its test runs through `LiveChain`, not through ROS |
-| TF39.5 | Replay `sun01` through the node | not done |
+| TF39.5 | Replay `sun01` through the node | done (2026-12-21): all six placed objects found and kept; 10 others kept (16 offline); 50 to 68 ms a used frame. The standing-still placement still grows to about 900 ms at 88 objects. `sun01_truth_rotated.csv` is not in slam's `map` frame. `TF39-results.md` |
 | TF39.6 | Run it live on the robot | not done |
 | TF39.7 | H0: the Mac as model server | not done |
 | TF39.8 | H3: appearance proposes | not done |
@@ -74,6 +74,12 @@ switched on from the launch.
 **Message:** every object with its status (candidate, promoted, dropped)
 and its counts, so the station can show each kind on its own and the stats
 with each object (F39, *Later: showing it on the station*).
+
+**A dropped object may be promoted (user, 2026-12-21).** Promotion counts
+sightings and viewpoints whatever H1 says; the status shows the map's
+verdict first, then dropped, then promoted. One promoted while dropped
+shows as dropped, and as promoted once its hits catch up (#16 in
+`live1221`, #43 in `live1221b`). The code already did this.
 
 **Launch:** a `discovery` unit in this package's `robot.launch.py` that
 starts the node (it sets its own nice 10 and one BLAS thread). dome2 F26

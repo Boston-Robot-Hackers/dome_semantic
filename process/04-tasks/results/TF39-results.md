@@ -217,3 +217,52 @@ ms median; up to 1.7 s when a long stop is placed at once.
   with the node stopped: its load delayed `rosbridge`. The node now sets
   nice 10 and one OpenBLAS thread itself (`threadpoolctl`); the user felt
   no stutter at nice 10, not measured.
+
+## TF39.5 — `sun01` replayed through the node (2026-12-21)
+
+**How:** a copy of `sun01` with only `/scan`, `/odom`, `/tf` (slam's
+`map → odom` removed), `/tf_static`, `/oak/depth` and
+`/oak/depth_small/camera_info`; played at its own speed into a fresh
+`async_slam_toolbox_node` (dome_nav's `mapper_params_online_async.yaml`)
+and `discovery_node`, both in sim time, on its own local ROS domain beside
+the robot's running base stack. The last `DiscoveredObjectArray` was
+scored. Scripts were throwaway (session scratchpad), not kept.
+
+**The sheet's frame.** `sessions/sun01_truth_rotated.csv` is not in slam's
+`map` frame: it turns the sheet by 162° but reads the sheet's y as the
+map's x. In `map` the sheet is forward = x, right = −y, then turned by
+the start heading of 162°. A fit of the turn to the node's objects gives
+164° to 168° (mean 0.13 m an object), and 162° is used. The offline
+scripts work in their own frame, so they were right with the old file.
+
+**Result: all six placed objects found and kept (promoted, not ruled out).**
+
+| Object | # | Off by | Sightings | Viewpoints | Hits/misses |
+|---|---|---|---|---|---|
+| fresca can | 0 | 0.19 m | 244 | 6 | 236/10 |
+| little box | 36 | 0.12 m | 83 | 5 | 91/32 |
+| big box | 53 | 0.14 m | 30 | 4 | 49/1 |
+| diet coke can | 25 | 0.13 m | 32 | 4 | 31/4 |
+| photo box | 16 | 0.16 m | 41 | 5 | 50/14 |
+| tape measure | 52 | 0.10 m | 43 | 5 | 45/18 |
+
+| | Offline (H1 after gate) | Node |
+|---|---|---|
+| Objects | 92 | 88 |
+| Ever promoted | 43 | 41 |
+| Ruled out: wall / unknown | 16 / — | 16 / 19 |
+| Dropped by H1 | 5 | 28 (of all objects, promoted or not) |
+| Kept, not on the sheet | 16 | **10** |
+
+The offline column has no unknown-space rule, which came later
+(`live1221b`); the two rules together leave 10 extra objects, against 16.
+The fresca can's nearest object is a 3-sighting dropped fragment 0.04 m
+away; the can itself is #0, as offline (256 sightings, 0.19 m off).
+
+**Time on the Pi** (base stack running beside it): 3391 frames in, 678
+used (one in five). Per used frame 50 to 68 ms mean, 92 ms at worst.
+Placement at key scans stayed 35 to 270 ms a batch mean as objects grew
+to 88. **Placement at a standing-still hold still grows:** about 60 ms at
+3 objects, 300 ms at 54, 670 ms at 76, and **about 900 ms at 88**, each
+time the 10 s rule fired at the end of the recording. `d928c81` fixed the
+key-scan case, not this one. Not yet looked into.

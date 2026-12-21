@@ -6,70 +6,69 @@ commands and gotchas.
 
 ## Open
 
-### Status when we left off (2026-12-21, late morning, at the robot)
+### Status when we left off (2026-12-21, afternoon)
 
-- **F39 TF39.4, first live run that worked** (`live1221`, about 100 s):
-  frames 20 in 100 used at 50 to 60 ms, 25 objects, 4 promoted, 6
-  dropped. The node's log is on the pi,
-  `~/.ros/log/python3_20975_1797867451208.log`. Not yet judged against
-  what stood on the floor: the user could not tell which cylinder had
-  which number.
-- **In hand:** markers made paler and more see-through (`c870232`,
-  pushed). On the pi: pull, `colcon build --packages-select
-  dome_semantic`, restart only `discovery_node` (slam and the camera stay
-  up), drive again, and say what is on the floor so the log can be read
-  against it.
-- **Three findings from the log, none acted on:**
-  - Only 5 key scans came; the 10 s standing-still rule did most of the
-    placing. If the robot was turning or creeping then, those sightings
-    were placed with an old correction.
-  - Placement time grew from about 120 ms to 789 ms a batch as objects
-    accumulated. Guess, not measured: `size_m` is a median over all
-    sightings, recomputed on every comparison.
-  - Object #16 was promoted while dropped (2 hits, 30 misses). Whether a
-    dropped object may be promoted needs a rule.
-- **The first try failed for want of odometry:** gendrv (the ESP32) was
-  not up, so there was no `odom` frame, slam published no `map`, and
-  Nav2's planner failed to activate. Restarting `dome-base`, or pulsing
-  the ESP32's reset line over `/dev/esp32` with the base stopped, brought
-  it back (which of the two, not recorded).
-- **Then TF39.4 proper**, unchanged: the wall test in the live chain, the
-  message (every object with status and counts), the launch unit, tests.
-- **Explainers (`process/06-algorithms/`)**: the guide
-  (`.claude/algorithm.md`) took the user's feedback: defined terms
-  capitalized, American spelling, every data structure a table with each
-  field's kind, code font for code names, "Tunable constants", every
-  stated reason checked with a worked example. All four docs regenerated
-  under it and checked against `0ad70bb`; the user has not read them yet.
-  A can/cup-tracker explainer was proposed and put off.
+- **TF39.4 is done.** `discovery_node` runs live with markers, telemetry,
+  the wall rule and the unknown-space rule; it publishes
+  `DiscoveredObjectArray` on `/semantic/discovered` (every object with its
+  status and counts); `robot.launch.py --unit discovery` starts it. On the
+  robot the message and the markers agreed on all 28 objects. The node was
+  split (`discovery_messages`, `discovery.telemetry`), and tests cover the
+  chain through `LiveChain`, not yet through ROS.
+- **Three live runs, written up in `process/07-runs/`:**
+  - `live1221`: the first that worked; not judged against the floor.
+  - `live1221b`: before the map rules. 19 promoted: the three real
+    objects, a pillar, and walls. The wall test, run offline on its map,
+    removed the walls but kept 31, 32, 39 just behind the wall line; that
+    gave the unknown-space rule.
+  - `live1221c`: both rules on, about 4 minutes. 84 objects, 9 kept.
+    Every placed object was kept; also kept: the pillar, two that may be a
+    heater, and #30, which is nothing yet strong (19 sightings, 3
+    viewpoints, 0 misses), not explained.
+- **Placement slowing as objects pile up: fixed** (`d928c81`, after
+  `live1221c`, where a batch reached 1.2 s at 84 objects). Not yet
+  measured live since the fix.
+- **A dropped object may be promoted (user, 2026-12-21).** The code
+  already allowed it: the status shows the map's verdict, then dropped,
+  then promoted. Recorded in TF39.4.
+- **Nav2's `controller_server` lost its heartbeat** and Nav2 shut down
+  again at 10:57:18 (second time; after discovery had stopped). Not filed.
+- **Explainers (`process/06-algorithms/`)**: regenerated under
+  `.claude/algorithm.md`; the user has not read them yet. A can/cup-tracker
+  explainer was proposed and put off.
 - **Commands for the user:** each alone on a line, with `# pi` or `# vm`.
 - **Run, until dome2 F26 (`dm discover`):** `bl dome2 explore.launch.py
   --map_name <new> --explorer False --goals person`; `bl dome_vision_ros
-  robot.launch.py --detection false`; check slam is active; `ros2 run
-  dome_semantic discovery_node`. Rebuild `dome_vision_ros dome_semantic`
-  first.
+  robot.launch.py --detection false`; check slam is active; `bl
+  dome_semantic robot.launch.py --unit discovery`. Rebuild
+  `dome_vision_ros dome_semantic` first.
 - **One chain per run (user, 2026-12-20):** discovery or can/cup, never
-  both. Filed dome_vision F74 (detection off switch, built) and dome2 F26
-  (`dm discover`, not built).
-- **The pad stutter is not discovery:** `/joy` dropouts were logged at
-  20:30 before discovery started (dome_pad I02).
+  both.
+- **The pad stutter is not discovery:** the pad's brief releases jerk the
+  robot (`7988c11`, dome_pad I02).
 
 ### Next
 
-**Approved to start: TF39.4 only.** The order across DOME packages is
+**Nothing approved to start.** The order across DOME packages is
 dome2's `stack/backlog-rank.md`; `make -C ~/ros2_ws/src/dome2 backlog`.
 
-**Approved**
+**Done today:** TF39.5, `sun01` replayed through the node: all six placed
+objects found and kept, 10 others kept (16 offline), 50 to 68 ms a used
+frame (`TF39-results.md`). Found: the standing-still placement still grows
+to about 900 ms at 88 objects; `sun01_truth_rotated.csv` is not in
+slam's `map` frame.
 
-- **TF39.4**, in progress: see the status above.
+**Waiting on the user:** pruning `prototype-new/` as TF39.5 says.
 
 **Ready, not approved**
 
-- **TF33.8** Parts B and C, **TF33.9** (Pi CPU), **TF33.10** (docs).
+- **TF39.6** (the live demo), **TF33.8** Parts B and C, **TF33.9** (Pi
+  CPU), **TF33.10** (docs).
 
 **Waiting on something**
 
-- **dome2 F26** `dm discover`: waits on TF39.4's launch unit.
+- **dome2 F26** `dm discover`: TF39.4's launch unit now exists; F26 can go
+  ahead in dome2.
 - **TF33.7** (fake detection producer): deferred; only if hardware stays
   unavailable. Its design was never committed.
 
@@ -118,8 +117,8 @@ dome2's `stack/backlog-rank.md`; `make -C ~/ros2_ws/src/dome2 backlog`.
 - **`dome_pad`** I02 (pad commands arrive late on 2.4 GHz, robot jerks).
   Fix for the user at the robot: pin the 5 GHz access point's `bssid`
   (`f0:21:e0:5f:c2:86`) in netplan.
-- **`dome_nav`**: Nav2's controller_server lost its heartbeat (4 s) at
-  20:44 on 2026-12-20 and Nav2 shut down; seen once, not filed.
+- **`dome_nav`**: Nav2's controller_server lost its heartbeat (4 s) and
+  Nav2 shut down: 20:44 on 2026-12-20 and 10:57 on 2026-12-21. Not filed.
 
 ### Loose ends elsewhere
 
