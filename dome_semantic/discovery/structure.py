@@ -1,9 +1,9 @@
 #!/usr/bin/env python3
-# structure — the lidar map, asked whether a spot is on a wall
+# structure — the lidar map, asked whether a spot is on a wall or unmapped
 # Author: Pito Salas and Claude Code
-# Version: 1
+# Version: 2
 # Created: 2026-12-20
-# Updated: 2026-12-20
+# Updated: 2026-12-21
 # Open Source Under MIT license
 """Label-free discovery, step 4: telling walls from free-standing things.
 
@@ -16,6 +16,12 @@ differs is size. Occupied cells that touch, corners included, form pieces,
 and a piece at least `min_structure_m` long is structure. The map breaks
 one wall into several pieces, so a short piece of wall passes for an
 object.
+
+A spot in a cell the lidar has never seen (unknown) is ruled out too: the
+lidar scans above the low things discovery looks for, so the floor under a
+real object maps as free, while a spot in unknown space lies behind a wall
+or past the map's edge (live run `live1221b`: walls 31, 32 and 39). A spot
+off the grid counts as unknown.
 
 Positions are (x, y) in metres in `map`.
 """
@@ -36,20 +42,32 @@ class StructureTuning:
     min_structure_m: float = 0.40
 
 
+# An occupancy grid's value at or above which a cell is occupied, as
+# `map_saver`'s default `occupied_thresh` (0.65); below 0 is unknown.
+OCCUPIED_AT = 65
+
+
 class StructureMap:
     """The occupied cells of an occupancy grid, grouped into pieces."""
 
     def __init__(
-        self, is_occupied: np.ndarray, cell_m: float, origin_xy_m: tuple[float, float]
+        self,
+        is_occupied: np.ndarray,
+        is_unknown: np.ndarray,
+        cell_m: float,
+        origin_xy_m: tuple[float, float],
     ):
         """In:
         is_occupied  (rows, cols) bool, row 0 at the origin's y, as in a
                      `nav_msgs/OccupancyGrid`; column 0 at the origin's x.
+        is_unknown   (rows, cols) bool, the same cells: never seen.
         cell_m       the side of one cell.
         origin_xy_m  the map position of cell (0, 0)'s corner.
         """
         pieces, _ = ndimage.label(is_occupied, structure=np.ones((3, 3)))
         rows, cols = np.nonzero(is_occupied)
+        self.is_unknown = is_unknown
+        self.origin_xy_m = np.array(origin_xy_m)
         self.cell_m = cell_m
         self.centre_xy_m = np.column_stack(
             [
@@ -68,6 +86,29 @@ class StructureMap:
         )
         piece = pieces[rows, cols]
         self.piece_length_m = cell_m * longest_cells[piece - 1]
+
+    @classmethod
+    def from_grid(
+        cls, values: np.ndarray, cell_m: float, origin_xy_m: tuple[float, float]
+    ) -> "StructureMap":
+        """From an occupancy grid's values, (rows, cols): -1 unknown, 0 to 100."""
+        return cls(values >= OCCUPIED_AT, values < 0, cell_m, origin_xy_m)
+
+    def is_unmapped(self, map_xy_m: np.ndarray) -> bool:
+        """Whether a spot's cell is unknown, or off the grid."""
+        col, row = np.floor((map_xy_m - self.origin_xy_m) / self.cell_m).astype(int)
+        rows, cols = self.is_unknown.shape
+        if not (0 <= row < rows and 0 <= col < cols):
+            return True
+        return bool(self.is_unknown[row, col])
+
+    def verdict(self, map_xy_m: np.ndarray, tuning: StructureTuning) -> str | None:
+        """Out: "unknown" or "wall" when the map rules the spot out, else None."""
+        if self.is_unmapped(map_xy_m):
+            return "unknown"
+        if self.is_structure(map_xy_m, tuning):
+            return "wall"
+        return None
 
     def is_structure(self, map_xy_m: np.ndarray, tuning: StructureTuning) -> bool:
         """Whether a spot is within reach of a long enough piece."""

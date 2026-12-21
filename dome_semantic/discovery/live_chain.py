@@ -1,9 +1,9 @@
 #!/usr/bin/env python3
 # live_chain — the label-free discovery chain, fed one frame at a time
 # Author: Pito Salas and Claude Code
-# Version: 1
+# Version: 2
 # Created: 2026-12-20
-# Updated: 2026-12-20
+# Updated: 2026-12-21
 """Label-free discovery as the robot drives: proposer, placement,
 association and H1, in time order. Pure numpy, no ROS; the node feeds it.
 
@@ -16,10 +16,15 @@ association and H1, in time order. Pure numpy, no ROS; the node feeds it.
   after `idle_s` without one the last correction is held up to the newest
   frame and what waits is placed (TF39.2's open point).
 
-The catalogue's decisions, and H1's (an object dropped, or restored when
-its hits catch up), wait in the catalogue until `take_decisions`.
+- `set_map`: slam's newest occupancy grid. Every object is judged
+  against it, and again after each placement, since an object moves as
+  sightings join it and the map grows: one on a wall or in unknown space
+  is ruled out (`structure.StructureMap.verdict`), and cleared if a later
+  map or position no longer rules it out.
 
-The wall test is not applied yet.
+The catalogue's decisions, H1's (an object dropped, or restored when its
+hits catch up) and the map's ("wall", "unknown", "cleared") wait in the
+catalogue until `take_decisions`.
 """
 
 from dataclasses import dataclass, field
@@ -46,6 +51,7 @@ from dome_semantic.discovery.see_through import (
     add_votes,
     is_dropped,
 )
+from dome_semantic.discovery.structure import StructureMap, StructureTuning
 
 
 @dataclass(frozen=True)
@@ -53,6 +59,7 @@ class LiveTuning:
     proposer: ProposerTuning = field(default_factory=ProposerTuning)
     association: AssociationTuning = field(default_factory=AssociationTuning)
     h1: SeeThroughTuning = field(default_factory=SeeThroughTuning)
+    structure: StructureTuning = field(default_factory=StructureTuning)
     # Seconds without a key scan before the last correction is held.
     idle_s: float = 10.0
 
@@ -69,6 +76,7 @@ class LiveChain:
         self.catalogue = ObjectCatalogue(tuning.association)
         self.held_sightings: list[HeldSighting] = []
         self.held_views: list[HeldView] = []
+        self.structure_map: StructureMap | None = None
 
     @property
     def objects(self) -> list[TrackedObject]:
@@ -116,6 +124,21 @@ class LiveChain:
         self.place_held()
         return True
 
+    def set_map(self, structure_map: StructureMap) -> None:
+        self.structure_map = structure_map
+        self.judge_structure()
+
+    def judge_structure(self) -> None:
+        """Rule out, or clear, each object by the map; record each change."""
+        if self.structure_map is None:
+            return
+        for tracked in self.objects:
+            verdict = self.structure_map.verdict(tracked.xy_m, self.tuning.structure)
+            if verdict != tracked.structure:
+                tracked.structure = verdict
+                kind = verdict or "cleared"
+                self.catalogue.decisions.append(Decision(kind, tracked.object_id))
+
     def take_decisions(self) -> list[Decision]:
         """The decisions made since the last call, oldest first."""
         decisions, self.catalogue.decisions = self.catalogue.decisions, []
@@ -138,6 +161,7 @@ class LiveChain:
             if dropped(tracked) != was_dropped.get(tracked.object_id, False):
                 kind = "dropped" if dropped(tracked) else "restored"
                 self.catalogue.decisions.append(Decision(kind, tracked.object_id))
+        self.judge_structure()
 
 
 def dropped(tracked: TrackedObject) -> bool:

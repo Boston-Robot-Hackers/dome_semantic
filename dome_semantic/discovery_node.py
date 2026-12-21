@@ -1,30 +1,32 @@
 #!/usr/bin/env python3
 # discovery_node — label-free object discovery live, shown as RViz markers
 # Author: Pito Salas and Claude Code
-# Version: 2
+# Version: 3
 # Created: 2026-12-20
 # Updated: 2026-12-21
 """A first, rough cut of F39's discovery node (part of TF39.4).
 
 Feeds `discovery.live_chain.LiveChain` from the robot and draws what it
 finds on `/semantic/discovered/markers` in `map`:
-- grey: sighted, not promoted; green: promoted; red: removed by H1.
-- over each promoted or removed object, its id and hit/miss frames
+- grey: sighted, not promoted; green: promoted; red: removed by H1;
+  orange: ruled out by slam's map (on a wall, or in unknown space).
+- over each promoted, removed or ruled-out object, its id and hit/miss frames
   ("12 30/4") in black, at 1.2 m. Ids stay with an object for the run.
 
 Telemetry, in the log: every 10 s one summary line (frames in, used, and
 why the rest were not; key scans; placements; decisions; timings; what is
 held; the catalogue's size), and one line per decision as it is made: an
-object new, joined, promoted, dropped by H1, or restored. A warning comes
+object new, joined, promoted, dropped by H1, restored, ruled out by the map
+("wall", "unknown"), or cleared. A warning comes
 once when depth frames arrive without the camera info.
 
 Inputs: `/oak/depth` (16UC1 mm), `/oak/depth_small/camera_info` (the full
 picture's pinhole numbers are scaled up from it, as `prototypes/bag_reader`
-does), slam's `/pose` (one message per key scan), and TF (`odom ->
+does), slam's `/pose` (one message per key scan) and `/map`, and TF (`odom ->
 base_footprint`, `base_footprint -> camera_link`).
 
 Frames before slam's first key scan are skipped: the correction before it
-is not known when the node starts after slam. Not yet here: the wall test,
+is not known when the node starts after slam. Not yet here:
 `DiscoveredObjectArray`, launch integration, tests.
 """
 
@@ -37,10 +39,16 @@ import numpy as np
 import rclpy
 import tf2_ros
 from geometry_msgs.msg import PoseWithCovarianceStamped
+from nav_msgs.msg import OccupancyGrid
 from rclpy.duration import Duration
 from rclpy.executors import ExternalShutdownException, SingleThreadedExecutor
 from rclpy.node import Node
-from rclpy.qos import qos_profile_sensor_data
+from rclpy.qos import (
+    DurabilityPolicy,
+    QoSProfile,
+    ReliabilityPolicy,
+    qos_profile_sensor_data,
+)
 from rclpy.time import Time
 from scipy.spatial.transform import Rotation
 from sensor_msgs.msg import CameraInfo, Image
@@ -53,11 +61,19 @@ from dome_semantic.discovery.live_chain import LiveChain, LiveTuning
 from dome_semantic.discovery.objects import Decision, TrackedObject
 from dome_semantic.discovery.placement import KeyScan, planar_matrix
 from dome_semantic.discovery.proposer import Intrinsics
+from dome_semantic.discovery.structure import StructureMap
 
 DEPTH_TOPIC = "/oak/depth"
 SMALL_INFO_TOPIC = "/oak/depth_small/camera_info"
 KEY_SCAN_TOPIC = "/pose"
+MAP_TOPIC = "/map"
 MARKER_TOPIC = "/semantic/discovered/markers"
+# slam latches its map: a late subscriber still gets the last one.
+MAP_QOS = QoSProfile(
+    depth=1,
+    durability=DurabilityPolicy.TRANSIENT_LOCAL,
+    reliability=ReliabilityPolicy.RELIABLE,
+)
 # odometry TF lags the camera by up to about 150 ms.
 TF_WAIT = Duration(seconds=0.3)
 # Above anything the proposer keeps (1 m), so no cylinder hides a label.
@@ -66,6 +82,7 @@ LABEL_HEIGHT_M = 1.2
 GREY = ColorRGBA(r=0.8, g=0.8, b=0.8, a=0.25)
 GREEN = ColorRGBA(r=0.6, g=0.9, b=0.6, a=0.35)
 RED = ColorRGBA(r=1.0, g=0.6, b=0.6, a=0.35)
+ORANGE = ColorRGBA(r=1.0, g=0.75, b=0.4, a=0.35)
 BLACK = ColorRGBA(r=0.0, g=0.0, b=0.0, a=1.0)
 TEXT_HEIGHT_M = 0.12
 # Below the stack: at normal priority this node delayed rosbridge, and with
@@ -132,6 +149,15 @@ def label_marker(tracked, header) -> Marker:
     return label
 
 
+def object_colour(tracked: TrackedObject) -> ColorRGBA:
+    """The map's verdict first, then H1's, then promotion."""
+    if tracked.structure is not None:
+        return ORANGE
+    if see_through.is_dropped(tracked.hit_frames, tracked.miss_frames):
+        return RED
+    return GREEN if tracked.is_promoted else GREY
+
+
 def decision_line(decision: Decision, tracked: TrackedObject | None) -> str:
     """One decision and, if the object still exists, where it is and its counts."""
     line = f"decision: {decision.kind} #{decision.object_id}"
@@ -145,6 +171,18 @@ def decision_line(decision: Decision, tracked: TrackedObject | None) -> str:
         f"sightings={len(tracked.sightings)} viewpoints={tracked.viewpoint_count} "
         f"hits/misses={tracked.hit_frames}/{tracked.miss_frames}"
     )
+
+
+DECISION_KINDS = (
+    "new",
+    "joined",
+    "promoted",
+    "dropped",
+    "restored",
+    "wall",
+    "unknown",
+    "cleared",
+)
 
 
 def report_line(counts: Counter, timings_ms: dict, chain: LiveChain | None) -> str:
@@ -168,11 +206,11 @@ def report_line(counts: Counter, timings_ms: dict, chain: LiveChain | None) -> s
         for name, values in sorted(timings_ms.items())
     )
     decided = " ".join(
-        f"{kind}={counts[f'decision_{kind}']}"
-        for kind in ("new", "joined", "promoted", "dropped", "restored")
+        f"{kind}={counts[f'decision_{kind}']}" for kind in DECISION_KINDS
     )
     line = (
-        f"{frames} | proposed={counts['proposed']} | {scans} | {placed} | "
+        f"{frames} | proposed={counts['proposed']} | {scans} | "
+        f"maps={counts['map_in']} | {placed} | "
         f"decisions {decided} | markers={counts['markers']} | "
         f"max/mean {times or 'none'}"
     )
@@ -184,10 +222,12 @@ def report_line(counts: Counter, timings_ms: dict, chain: LiveChain | None) -> s
         see_through.is_dropped(tracked.hit_frames, tracked.miss_frames)
         for tracked in objects
     )
+    ruled_out = Counter(tracked.structure for tracked in objects)
     return (
         f"{line} | held sightings={len(chain.held_sightings)} "
         f"views={len(chain.held_views)} | objects={len(objects)} "
-        f"promoted={promoted} dropped={dropped}"
+        f"promoted={promoted} dropped={dropped} wall={ruled_out['wall']} "
+        f"unknown={ruled_out['unknown']}"
     )
 
 
@@ -209,6 +249,7 @@ class DiscoveryNode(Node):
         threading.Thread(target=self.spin_tf, daemon=True).start()
         self.small_info: CameraInfo | None = None
         self.chain: LiveChain | None = None
+        self.structure_map: StructureMap | None = None
         self.frame_count = 0
         self.counts: Counter = Counter()
         self.timings_ms: dict[str, list[float]] = {}
@@ -226,6 +267,7 @@ class DiscoveryNode(Node):
         self.create_subscription(
             PoseWithCovarianceStamped, KEY_SCAN_TOPIC, self.take_key_scan, 10
         )
+        self.create_subscription(OccupancyGrid, MAP_TOPIC, self.take_map, MAP_QOS)
         self.get_logger().info("waiting for slam's first key scan on /pose")
 
     def spin_tf(self) -> None:
@@ -321,6 +363,8 @@ class DiscoveryNode(Node):
             self.get_logger().warning(f"no camera pose yet: {error}")
             return False
         self.chain = LiveChain(start_s, full_matrix(found.transform), self.tuning)
+        if self.structure_map is not None:
+            self.chain.set_map(self.structure_map)
         self.get_logger().info("first key scan: discovery started")
         return True
 
@@ -345,6 +389,26 @@ class DiscoveryNode(Node):
         held_before, started_s = self.held_counts(), time.monotonic()
         self.chain.add_key_scan(scan)
         self.count_placement("key", held_before, started_s)
+        self.publish_markers()
+
+    def take_map(self, grid: OccupancyGrid) -> None:
+        """Judge every object against slam's newest map."""
+        self.counts["map_in"] += 1
+        origin = grid.info.origin
+        if abs(origin.orientation.z) > 1e-6 or abs(origin.orientation.x) > 1e-6:
+            raise ValueError(f"{MAP_TOPIC}'s origin is rotated; expected none")
+        started_s = time.monotonic()
+        values = np.array(grid.data, dtype=np.int8).reshape(
+            grid.info.height, grid.info.width
+        )
+        self.structure_map = StructureMap.from_grid(
+            values, grid.info.resolution, (origin.position.x, origin.position.y)
+        )
+        if self.chain is None:
+            return
+        self.chain.set_map(self.structure_map)
+        self.time_ms("map", started_s)
+        self.log_decisions()
         self.publish_markers()
 
     def take_depth(self, depth: Image) -> None:
@@ -388,8 +452,7 @@ class DiscoveryNode(Node):
         array = MarkerArray(markers=[Marker(action=Marker.DELETEALL)])
         stamp = self.get_clock().now().to_msg()
         for tracked in self.chain.objects:
-            is_dropped = see_through.is_dropped(tracked.hit_frames, tracked.miss_frames)
-            colour = RED if is_dropped else GREEN if tracked.is_promoted else GREY
+            colour = object_colour(tracked)
             body = Marker(
                 ns="objects", type=Marker.CYLINDER, id=tracked.object_id, color=colour
             )
@@ -400,7 +463,7 @@ class DiscoveryNode(Node):
             body.scale.x = body.scale.y = max(tracked.size_m, 0.05)
             body.scale.z = max(tracked.height_m, 0.02)
             array.markers.append(body)
-            if tracked.is_promoted or is_dropped:
+            if colour is not GREY:
                 array.markers.append(label_marker(tracked, body.header))
         self.markers.publish(array)
         self.counts["markers"] += 1

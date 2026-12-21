@@ -1,9 +1,9 @@
 #!/usr/bin/env python3
 # check_port — the ported discovery chain against the prototypes, on one recording
 # Author: Pito Salas and Claude Code
-# Version: 2
+# Version: 3
 # Created: 2026-12-20
-# Updated: 2026-12-20
+# Updated: 2026-12-21
 # Open Source Under MIT license
 """TF39.2's check: `dome_semantic.discovery` gives what the prototypes give.
 
@@ -165,13 +165,20 @@ def check_association(old_sightings, new_sightings):
     return [(a, b) for a, b in pairs if b.is_promoted]
 
 
+# The grey `map_saver` writes for a cell never seen.
+UNKNOWN_PGM = 205
+
+
 def ported_walls(map_yaml: Path) -> NewStructureMap:
     """The ported map, built from the same `.pgm` the prototype reads."""
     saved = yaml.safe_load(map_yaml.read_text())
     cells = cv2.imread(str(map_yaml.parent / saved["image"]), cv2.IMREAD_GRAYSCALE)
     # A `.pgm` has its top row at the far end of map y; a grid starts at the origin.
     is_occupied = np.flipud(cells < 255 * (1 - saved["occupied_thresh"]))
-    return NewStructureMap(is_occupied, saved["resolution"], tuple(saved["origin"][:2]))
+    is_unknown = np.flipud(cells == UNKNOWN_PGM)
+    return NewStructureMap(
+        is_occupied, is_unknown, saved["resolution"], tuple(saved["origin"][:2])
+    )
 
 
 def check_walls(map_yaml: Path, promoted) -> None:

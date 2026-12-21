@@ -1,7 +1,7 @@
 #!/usr/bin/env python3
 # objects — sightings joined into objects, and the solid ones promoted
 # Author: Pito Salas and Claude Code
-# Version: 4
+# Version: 5
 # Created: 2026-12-20
 # Updated: 2026-12-21
 # Open Source Under MIT license
@@ -73,7 +73,8 @@ class Sighting:
 class Decision:
     """One thing the catalogue decided, for telemetry."""
 
-    # "new", "joined", "promoted"; H1 adds "dropped" and "restored".
+    # "new", "joined", "promoted"; H1 adds "dropped" and "restored"; the
+    # map adds "wall", "unknown", and "cleared" when it no longer rules one out.
     kind: str
     object_id: int
     # For "joined": the id of the object taken in.
@@ -94,6 +95,8 @@ class TrackedObject:
     # its place (misses).
     hit_frames: int = 0
     miss_frames: int = 0
+    # "wall" or "unknown" while the lidar map rules the object out.
+    structure: str | None = None
 
     @property
     def xy_m(self) -> np.ndarray:

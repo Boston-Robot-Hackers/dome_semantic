@@ -10,7 +10,7 @@
 | TF39.1 | Decide how the live chain is placed and published | done (2026-12-20): place after the next key scan from slam's `/pose`; new `DiscoveredObjectArray`; proposer 51 ms a frame, one frame in five. `TF39-results.md` |
 | TF39.2 | Port the pure chain into the package | done (2026-12-20): same as the prototypes at every stage on `disc3` (`prototype-new/check_port.py`). Open: placing while the robot stands still |
 | TF39.3 | H1 votes as frames arrive | done (2026-12-20): approach A, votes add up as frames are placed; `sun01` removes the same 5 as offline. A removed object can come back. Open: approach B, frames kept and objects judged again (`TF39-results.md`) |
-| TF39.4 | The discovery node | first cut run on the robot (2026-12-20), uncommitted: markers; stable object ids; telemetry in the log (10 s summary, one line per decision). No message, wall test, launch or tests yet |
+| TF39.4 | The discovery node | first cut live (2026-12-20/21): markers, stable ids, telemetry. Wall test wired in (2026-12-21), plus a new rule: an object in unknown space is ruled out (user). On `live1221b` they leave 3 real objects and a pillar. No message, launch or tests yet |
 | TF39.5 | Replay `sun01` through the node | not done |
 | TF39.6 | Run it live on the robot | not done |
 | TF39.7 | H0: the Mac as model server | not done |
