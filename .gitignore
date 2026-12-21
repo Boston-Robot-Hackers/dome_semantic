@@ -5,3 +5,5 @@ __pycache__/
 papers/
 # macOS Finder metadata: never useful in the repo
 .DS_Store
+# Prototypes (prototypes/proto-*): local only, never on GitHub
+prototypes/
