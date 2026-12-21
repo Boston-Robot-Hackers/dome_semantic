@@ -266,3 +266,21 @@ to 88. **Placement at a standing-still hold still grows:** about 60 ms at
 3 objects, 300 ms at 54, 670 ms at 76, and **about 900 ms at 88**, each
 time the 10 s rule fired at the end of the recording. `d928c81` fixed the
 key-scan case, not this one. Not yet looked into.
+
+## TF39.7 — The Mac's model server, checked on the Pi (2026-12-21)
+
+**Not the H0 measurement:** that needs the Mac. This run only shows that
+the whole path works: `mac_models` on the Pi's CPU (`--device cpu`, a 4 by
+4 grid, the `f38-models` venv), `time_h0.py` reading `disc3` over
+localhost, two frames.
+
+| Endpoint | Model's time, two frames |
+|---|---|
+| `/segment` | 17.9 s and 18.4 s (2 and 3 outlines) |
+| `/describe` | 5.6 s and 3.0 s (2 and 3 crops) |
+| `/nearest_word` | 8.6 s the first time (15 words embedded), then under 1 ms |
+
+- **The round trip adds under 10 ms** on localhost.
+- **`/name` without `--vlm`** answers 500 and the client keeps the server
+  counted as present.
+- The `mlx-vlm` path is untested: it runs only on macOS.

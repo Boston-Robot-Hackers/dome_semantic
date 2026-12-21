@@ -13,7 +13,7 @@
 | TF39.4 | The discovery node | done (2026-12-21): live with markers, telemetry, the wall and unknown-space rules, `DiscoveredObjectArray` on `/semantic/discovered`, `robot.launch.py --unit discovery`; checked on the robot (message and markers agree on all 28 objects). Its test runs through `LiveChain`, not through ROS |
 | TF39.5 | Replay `sun01` through the node | done (2026-12-21): all six placed objects found and kept; 10 others kept (16 offline); 50 to 68 ms a used frame. The standing-still placement still grows to about 900 ms at 88 objects. `sun01_truth_rotated.csv` is not in slam's `map` frame. `TF39-results.md` |
 | TF39.6 | Run it live on the robot | not done |
-| TF39.7 | H0: the Mac as model server | not done |
+| TF39.7 | H0: the Mac as model server | in progress (2026-12-21): server, client, fake-server tests and `time_h0.py` written (`dome_semantic/model_service/`); whole path checked on the Pi's CPU. Waiting on the Mac: install, start the server, time `disc3` |
 | TF39.8 | H3: appearance proposes | not done |
 | TF39.9 | H5: naming, with size and a verdict | not done |
 | TF39.10 | The hard-case held-out recording | not done |
@@ -121,6 +121,69 @@ frames and crops. Its pass rule is the merged design's.
 
 **Test**: the client against a fake server: requests, timeouts, and the
 robot carrying on when the Mac does not answer.
+
+### Design (2026-12-21)
+
+**Transport.** Plain HTTP and JSON over the LAN, standard library only at
+both ends (`http.server` on the Mac, `urllib` on the Pi). Pictures travel as
+the camera's own JPEG, base64 in the JSON; the Pi never decodes or
+re-encodes them. No session: the server keeps only its loaded models and a
+memo of word embeddings.
+
+**Endpoints.** Every reply carries `server_s`, the time spent in the model.
+
+| Endpoint | Request | Reply |
+|---|---|---|
+| `GET /health` | | `models`: the name of each model loaded |
+| `POST /segment` | `image` | `outlines`: each a `box` (x0, y0, x1, y1 pixels), `area_px`, `score`, `mask` (the box's pixels, one bit each, base64) |
+| `POST /describe` | `image`, `boxes` (none: the whole picture) | `embeddings`, one unit vector per box |
+| `POST /nearest_word` | `embeddings`, `words`, `top_k` | `matches`: per embedding, the `top_k` words with their scores |
+| `POST /name` | `image`, `box`, `size_m` (width, depth, height) | `name`, `description`, `is_one_object`, `raw_text` |
+
+A request that cannot be read gets 400; a model that fails gets 500; both
+with an `error` text.
+
+**Models.**
+
+- *Segment:* MobileSAM in its automatic mode (a 16 by 16 grid of prompts,
+  as in TF38.5's whole-frame run, 145 s a frame on the Pi), on the Mac's
+  GPU (PyTorch `mps`).
+- *Describe and nearest word:* SigLIP base (`siglip-base-patch16-224`),
+  the same model as TF38.5, so embeddings match F38's. Words are embedded
+  as "a photo of a {word}"; the score is the cosine.
+- *Name:* a local vision-language model through `mlx-vlm`, asked for JSON
+  with the measured size in the prompt. **Which model is the user's
+  choice**; the default is Qwen2.5-VL 3B, 4-bit. Mac only until the cloud
+  question (merged design, decision 3) is answered.
+
+**Where the code lives.** `dome_semantic/model_service/`:
+
+- `wire.py`: the shapes above, and packing pictures and masks. Shared by
+  both ends.
+- `client.py`: the robot's client. No ROS.
+- `server.py`: the HTTP server. It takes any object with the four model
+  methods, so the tests run it on the Pi with fake models.
+- `mac_models.py` and `requirements-mac.txt`: the real models. Imported only
+  on the Mac.
+- `time_h0.py`: the timing run, on the Pi against the Mac.
+
+**When the Mac does not answer.** Each call has a timeout (default 2 s).
+A refused connection, a timeout or an unreadable reply raises
+`ModelServerUnavailable`, and the client marks the Mac absent: for the
+next `retry_after_s` (default 30 s) every call raises at once, with no
+request. So a missing Mac costs the robot one timeout every 30 s, not one
+per call. An error reply (400, 500) raises `ModelServerError`, of which
+`ModelServerUnavailable` is a kind, and does not mark the Mac absent. The
+callers (H3, H5) catch `ModelServerError` and carry on with the existing
+pipeline alone, calling from a worker thread, never from the frame loop.
+
+**Timing on `disc3`.** `time_h0.py` reads `/oak/image/compressed` from
+`~/.dome/bags/disc3`, one frame in 20. For each: the whole frame to
+`/segment`; its eight largest outlines as crops to `/describe`, in one
+request; those embeddings to `/nearest_word` against a short word list.
+`/name` is timed in H5, where its prompt is settled. It prints the median and 90th percentile of
+`server_s` and the round trip per endpoint, and writes every call to a CSV.
+**Pass (merged design, H0): `/segment`'s median about 1 s or less.**
 
 ## TF39.8 — H3: appearance proposes
 
