@@ -1,13 +1,15 @@
 #!/usr/bin/env python3
 # discovery_node — label-free object discovery live, shown as RViz markers
 # Author: Pito Salas and Claude Code
-# Version: 3
+# Version: 4
 # Created: 2026-12-20
 # Updated: 2026-12-21
 """A first, rough cut of F39's discovery node (part of TF39.4).
 
-Feeds `discovery.live_chain.LiveChain` from the robot and draws what it
-finds on `/semantic/discovered/markers` in `map`:
+Feeds `discovery.live_chain.LiveChain` from the robot and publishes every
+object it holds, with its status and counts, as a `DiscoveredObjectArray`
+on `/semantic/discovered`, after each placement and each new map. It also
+draws them on `/semantic/discovered/markers` in `map`:
 - grey: sighted, not promoted; green: promoted; red: removed by H1;
   orange: ruled out by slam's map (on a wall, or in unknown space).
 - over each promoted, removed or ruled-out object, its id and hit/miss frames
@@ -26,8 +28,8 @@ does), slam's `/pose` (one message per key scan) and `/map`, and TF (`odom ->
 base_footprint`, `base_footprint -> camera_link`).
 
 Frames before slam's first key scan are skipped: the correction before it
-is not known when the node starts after slam. Not yet here:
-`DiscoveredObjectArray`, launch integration, tests.
+is not known when the node starts after slam. Not yet here: launch
+integration, tests.
 """
 
 import os
@@ -38,7 +40,8 @@ from collections import Counter
 import numpy as np
 import rclpy
 import tf2_ros
-from geometry_msgs.msg import PoseWithCovarianceStamped
+from dome_semantic_msgs.msg import DiscoveredObject, DiscoveredObjectArray
+from geometry_msgs.msg import Point, PoseWithCovarianceStamped
 from nav_msgs.msg import OccupancyGrid
 from rclpy.duration import Duration
 from rclpy.executors import ExternalShutdownException, SingleThreadedExecutor
@@ -57,7 +60,7 @@ from threadpoolctl import threadpool_limits
 from visualization_msgs.msg import Marker, MarkerArray
 
 from dome_semantic.discovery import see_through
-from dome_semantic.discovery.live_chain import LiveChain, LiveTuning
+from dome_semantic.discovery.live_chain import LiveChain, LiveTuning, status_of
 from dome_semantic.discovery.objects import Decision, TrackedObject
 from dome_semantic.discovery.placement import KeyScan, planar_matrix
 from dome_semantic.discovery.proposer import Intrinsics
@@ -67,7 +70,9 @@ DEPTH_TOPIC = "/oak/depth"
 SMALL_INFO_TOPIC = "/oak/depth_small/camera_info"
 KEY_SCAN_TOPIC = "/pose"
 MAP_TOPIC = "/map"
+OBJECTS_TOPIC = "/semantic/discovered"
 MARKER_TOPIC = "/semantic/discovered/markers"
+SCHEMA_VERSION = 1
 # slam latches its map: a late subscriber still gets the last one.
 MAP_QOS = QoSProfile(
     depth=1,
@@ -149,13 +154,45 @@ def label_marker(tracked, header) -> Marker:
     return label
 
 
-def object_colour(tracked: TrackedObject) -> ColorRGBA:
-    """The map's verdict first, then H1's, then promotion."""
-    if tracked.structure is not None:
-        return ORANGE
-    if see_through.is_dropped(tracked.hit_frames, tracked.miss_frames):
-        return RED
-    return GREEN if tracked.is_promoted else GREY
+STATUS_COLOUR = {
+    "wall": ORANGE,
+    "unknown": ORANGE,
+    "dropped": RED,
+    "promoted": GREEN,
+    "candidate": GREY,
+}
+STATUS_CODE = {
+    "wall": DiscoveredObject.STATUS_WALL,
+    "unknown": DiscoveredObject.STATUS_UNKNOWN,
+    "dropped": DiscoveredObject.STATUS_DROPPED,
+    "promoted": DiscoveredObject.STATUS_PROMOTED,
+    "candidate": DiscoveredObject.STATUS_CANDIDATE,
+}
+
+
+def time_msg(seconds: float):
+    return Time(nanoseconds=round(seconds * 1e9)).to_msg()
+
+
+def object_message(tracked: TrackedObject) -> DiscoveredObject:
+    """One object as sent. Sightings are kept in time order (placed in order,
+    re-sorted after a join), so the first and last are the first and last
+    seen."""
+    x_m, y_m = map(float, tracked.xy_m)
+    return DiscoveredObject(
+        schema_version=SCHEMA_VERSION,
+        status=STATUS_CODE[status_of(tracked)],
+        object_id=tracked.object_id,
+        center=Point(x=x_m, y=y_m),
+        size_m=tracked.size_m,
+        height_m=tracked.height_m,
+        sighting_count=len(tracked.sightings),
+        viewpoint_count=tracked.viewpoint_count,
+        hit_frames=tracked.hit_frames,
+        miss_frames=tracked.miss_frames,
+        first_seen=time_msg(tracked.sightings[0].stamp_s),
+        last_seen=time_msg(tracked.sightings[-1].stamp_s),
+    )
 
 
 def decision_line(decision: Decision, tracked: TrackedObject | None) -> str:
@@ -257,6 +294,7 @@ class DiscoveryNode(Node):
         self.has_warned_no_info = False
         self.create_timer(REPORT_PERIOD_S, self.report)
         self.markers = self.create_publisher(MarkerArray, MARKER_TOPIC, 1)
+        self.objects = self.create_publisher(DiscoveredObjectArray, OBJECTS_TOPIC, 1)
         self.create_subscription(
             CameraInfo, SMALL_INFO_TOPIC, self.take_info, qos_profile_sensor_data
         )
@@ -389,7 +427,7 @@ class DiscoveryNode(Node):
         held_before, started_s = self.held_counts(), time.monotonic()
         self.chain.add_key_scan(scan)
         self.count_placement("key", held_before, started_s)
-        self.publish_markers()
+        self.publish_state()
 
     def take_map(self, grid: OccupancyGrid) -> None:
         """Judge every object against slam's newest map."""
@@ -409,7 +447,7 @@ class DiscoveryNode(Node):
         self.chain.set_map(self.structure_map)
         self.time_ms("map", started_s)
         self.log_decisions()
-        self.publish_markers()
+        self.publish_state()
 
     def take_depth(self, depth: Image) -> None:
         self.frame_count += 1
@@ -446,13 +484,22 @@ class DiscoveryNode(Node):
         held_before, started_s = self.held_counts(), time.monotonic()
         if self.chain.place_if_idle(frame_s):
             self.count_placement("idle", held_before, started_s)
-            self.publish_markers()
+            self.publish_state()
 
-    def publish_markers(self) -> None:
-        array = MarkerArray(markers=[Marker(action=Marker.DELETEALL)])
+    def publish_state(self) -> None:
+        """Every object, as the message and as markers."""
         stamp = self.get_clock().now().to_msg()
+        found = DiscoveredObjectArray(
+            objects=[object_message(tracked) for tracked in self.chain.objects]
+        )
+        found.header.frame_id, found.header.stamp = "map", stamp
+        self.objects.publish(found)
+        self.publish_markers(stamp)
+
+    def publish_markers(self, stamp) -> None:
+        array = MarkerArray(markers=[Marker(action=Marker.DELETEALL)])
         for tracked in self.chain.objects:
-            colour = object_colour(tracked)
+            colour = STATUS_COLOUR[status_of(tracked)]
             body = Marker(
                 ns="objects", type=Marker.CYLINDER, id=tracked.object_id, color=colour
             )

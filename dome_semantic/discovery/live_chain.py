@@ -1,7 +1,7 @@
 #!/usr/bin/env python3
 # live_chain — the label-free discovery chain, fed one frame at a time
 # Author: Pito Salas and Claude Code
-# Version: 2
+# Version: 3
 # Created: 2026-12-20
 # Updated: 2026-12-21
 """Label-free discovery as the robot drives: proposer, placement,
@@ -166,3 +166,14 @@ class LiveChain:
 
 def dropped(tracked: TrackedObject) -> bool:
     return is_dropped(tracked.hit_frames, tracked.miss_frames)
+
+
+def status_of(tracked: TrackedObject) -> str:
+    """What an object is taken to be now: the map's verdict first, then H1's,
+    then promotion. Out: "wall", "unknown", "dropped", "promoted" or
+    "candidate"."""
+    if tracked.structure is not None:
+        return tracked.structure
+    if dropped(tracked):
+        return "dropped"
+    return "promoted" if tracked.is_promoted else "candidate"
