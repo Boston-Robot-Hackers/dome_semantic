@@ -1,7 +1,7 @@
 #!/usr/bin/env python3
 # discovery_node — label-free object discovery live, shown as RViz markers
 # Author: Pito Salas and Claude Code
-# Version: 4
+# Version: 5
 # Created: 2026-12-20
 # Updated: 2026-12-21
 """A first, rough cut of F39's discovery node (part of TF39.4).
@@ -9,18 +9,12 @@
 Feeds `discovery.live_chain.LiveChain` from the robot and publishes every
 object it holds, with its status and counts, as a `DiscoveredObjectArray`
 on `/semantic/discovered`, after each placement and each new map. It also
-draws them on `/semantic/discovered/markers` in `map`:
-- grey: sighted, not promoted; green: promoted; red: removed by H1;
-  orange: ruled out by slam's map (on a wall, or in unknown space).
-- over each promoted, removed or ruled-out object, its id and hit/miss frames
-  ("12 30/4") in black, at 1.2 m. Ids stay with an object for the run.
+draws them on `/semantic/discovered/markers` in `map`, coloured by status
+(`discovery_messages`). Ids stay with an object for the run.
 
-Telemetry, in the log: every 10 s one summary line (frames in, used, and
-why the rest were not; key scans; placements; decisions; timings; what is
-held; the catalogue's size), and one line per decision as it is made: an
-object new, joined, promoted, dropped by H1, restored, ruled out by the map
-("wall", "unknown"), or cleared. A warning comes
-once when depth frames arrive without the camera info.
+Telemetry, in the log (`discovery.telemetry`): every 10 s one summary
+line, and one line per decision as it is made. A warning comes once when
+depth frames arrive without the camera info.
 
 Inputs: `/oak/depth` (16UC1 mm), `/oak/depth_small/camera_info` (the full
 picture's pinhole numbers are scaled up from it, as `prototypes/bag_reader`
@@ -28,8 +22,8 @@ does), slam's `/pose` (one message per key scan) and `/map`, and TF (`odom ->
 base_footprint`, `base_footprint -> camera_link`).
 
 Frames before slam's first key scan are skipped: the correction before it
-is not known when the node starts after slam. Not yet here: launch
-integration, tests.
+is not known when the node starts after slam. Started by `robot.launch.py
+--unit discovery`.
 """
 
 import os
@@ -40,8 +34,8 @@ from collections import Counter
 import numpy as np
 import rclpy
 import tf2_ros
-from dome_semantic_msgs.msg import DiscoveredObject, DiscoveredObjectArray
-from geometry_msgs.msg import Point, PoseWithCovarianceStamped
+from dome_semantic_msgs.msg import DiscoveredObjectArray
+from geometry_msgs.msg import PoseWithCovarianceStamped
 from nav_msgs.msg import OccupancyGrid
 from rclpy.duration import Duration
 from rclpy.executors import ExternalShutdownException, SingleThreadedExecutor
@@ -53,18 +47,22 @@ from rclpy.qos import (
     qos_profile_sensor_data,
 )
 from rclpy.time import Time
-from scipy.spatial.transform import Rotation
 from sensor_msgs.msg import CameraInfo, Image
-from std_msgs.msg import ColorRGBA
 from threadpoolctl import threadpool_limits
 from visualization_msgs.msg import Marker, MarkerArray
 
-from dome_semantic.discovery import see_through
-from dome_semantic.discovery.live_chain import LiveChain, LiveTuning, status_of
-from dome_semantic.discovery.objects import Decision, TrackedObject
+from dome_semantic.discovery.live_chain import LiveChain, LiveTuning
 from dome_semantic.discovery.placement import KeyScan, planar_matrix
-from dome_semantic.discovery.proposer import Intrinsics
 from dome_semantic.discovery.structure import StructureMap
+from dome_semantic.discovery.telemetry import decision_line, report_line
+from dome_semantic.discovery_messages import (
+    depth_intrinsics,
+    floor_pose,
+    full_matrix,
+    object_markers,
+    object_message,
+    stamp_s,
+)
 
 DEPTH_TOPIC = "/oak/depth"
 SMALL_INFO_TOPIC = "/oak/depth_small/camera_info"
@@ -72,7 +70,6 @@ KEY_SCAN_TOPIC = "/pose"
 MAP_TOPIC = "/map"
 OBJECTS_TOPIC = "/semantic/discovered"
 MARKER_TOPIC = "/semantic/discovered/markers"
-SCHEMA_VERSION = 1
 # slam latches its map: a late subscriber still gets the last one.
 MAP_QOS = QoSProfile(
     depth=1,
@@ -81,191 +78,12 @@ MAP_QOS = QoSProfile(
 )
 # odometry TF lags the camera by up to about 150 ms.
 TF_WAIT = Duration(seconds=0.3)
-# Above anything the proposer keeps (1 m), so no cylinder hides a label.
-LABEL_HEIGHT_M = 1.2
-# Pale and mostly see-through, so the black labels read against them.
-GREY = ColorRGBA(r=0.8, g=0.8, b=0.8, a=0.25)
-GREEN = ColorRGBA(r=0.6, g=0.9, b=0.6, a=0.35)
-RED = ColorRGBA(r=1.0, g=0.6, b=0.6, a=0.35)
-ORANGE = ColorRGBA(r=1.0, g=0.75, b=0.4, a=0.35)
-BLACK = ColorRGBA(r=0.0, g=0.0, b=0.0, a=1.0)
-TEXT_HEIGHT_M = 0.12
 # Below the stack: at normal priority this node delayed rosbridge, and with
 # it the pad's /joy, enough for the robot to stutter.
 NICENESS = 10
 REPORT_PERIOD_S = 10.0
 # Frames arriving this long with no camera info is a stall worth a warning.
 NO_INFO_WARN_S = 5.0
-
-
-def stamp_s(header) -> float:
-    return header.stamp.sec + header.stamp.nanosec * 1e-9
-
-
-def floor_pose(position, quaternion) -> tuple[float, float, float]:
-    """(x_m, y_m, yaw_rad) on the floor, from a position and a quaternion."""
-    yaw_rad = Rotation.from_quat(
-        [quaternion.x, quaternion.y, quaternion.z, quaternion.w]
-    ).as_euler("xyz")[2]
-    return position.x, position.y, float(yaw_rad)
-
-
-def full_matrix(transform) -> np.ndarray:
-    """A TF transform as a 4x4 matrix, in 3D."""
-    rotation = transform.rotation
-    matrix = np.eye(4)
-    matrix[:3, :3] = Rotation.from_quat(
-        [rotation.x, rotation.y, rotation.z, rotation.w]
-    ).as_matrix()
-    matrix[:3, 3] = [
-        transform.translation.x,
-        transform.translation.y,
-        transform.translation.z,
-    ]
-    return matrix
-
-
-def depth_intrinsics(small_info: CameraInfo, depth_width_px: int) -> Intrinsics:
-    """The full depth picture's pinhole numbers, from the reduced one's.
-
-    The reduced picture keeps each block's centre pixel, so the centre is
-    scaled and then shifted by (factor - 1) / 2 (`reduce_intrinsics` in
-    dome_vision, undone).
-    """
-    factor = depth_width_px / small_info.width
-    block_centre_px = (factor - 1) / 2
-    return Intrinsics(
-        small_info.k[0] * factor,
-        small_info.k[4] * factor,
-        small_info.k[2] * factor + block_centre_px,
-        small_info.k[5] * factor + block_centre_px,
-    )
-
-
-def label_marker(tracked, header) -> Marker:
-    """The object's id and its hit/miss frames, in black, above everything."""
-    label = Marker(ns="labels", type=Marker.TEXT_VIEW_FACING, id=tracked.object_id)
-    label.header, label.color = header, BLACK
-    label.text = f"{tracked.object_id} {tracked.hit_frames}/{tracked.miss_frames}"
-    label.pose.position.x, label.pose.position.y = map(float, tracked.xy_m)
-    label.pose.position.z = LABEL_HEIGHT_M
-    label.pose.orientation.w = 1.0
-    label.scale.z = TEXT_HEIGHT_M
-    return label
-
-
-STATUS_COLOUR = {
-    "wall": ORANGE,
-    "unknown": ORANGE,
-    "dropped": RED,
-    "promoted": GREEN,
-    "candidate": GREY,
-}
-STATUS_CODE = {
-    "wall": DiscoveredObject.STATUS_WALL,
-    "unknown": DiscoveredObject.STATUS_UNKNOWN,
-    "dropped": DiscoveredObject.STATUS_DROPPED,
-    "promoted": DiscoveredObject.STATUS_PROMOTED,
-    "candidate": DiscoveredObject.STATUS_CANDIDATE,
-}
-
-
-def time_msg(seconds: float):
-    return Time(nanoseconds=round(seconds * 1e9)).to_msg()
-
-
-def object_message(tracked: TrackedObject) -> DiscoveredObject:
-    """One object as sent. Sightings are kept in time order (placed in order,
-    re-sorted after a join), so the first and last are the first and last
-    seen."""
-    x_m, y_m = map(float, tracked.xy_m)
-    return DiscoveredObject(
-        schema_version=SCHEMA_VERSION,
-        status=STATUS_CODE[status_of(tracked)],
-        object_id=tracked.object_id,
-        center=Point(x=x_m, y=y_m),
-        size_m=tracked.size_m,
-        height_m=tracked.height_m,
-        sighting_count=len(tracked.sightings),
-        viewpoint_count=tracked.viewpoint_count,
-        hit_frames=tracked.hit_frames,
-        miss_frames=tracked.miss_frames,
-        first_seen=time_msg(tracked.sightings[0].stamp_s),
-        last_seen=time_msg(tracked.sightings[-1].stamp_s),
-    )
-
-
-def decision_line(decision: Decision, tracked: TrackedObject | None) -> str:
-    """One decision and, if the object still exists, where it is and its counts."""
-    line = f"decision: {decision.kind} #{decision.object_id}"
-    if decision.other_id is not None:
-        line += f" took in #{decision.other_id}"
-    if tracked is None:
-        return f"{line} (since joined into another)"
-    x_m, y_m = tracked.xy_m
-    return (
-        f"{line} at ({x_m:.2f}, {y_m:.2f}) size={tracked.size_m:.2f} m "
-        f"sightings={len(tracked.sightings)} viewpoints={tracked.viewpoint_count} "
-        f"hits/misses={tracked.hit_frames}/{tracked.miss_frames}"
-    )
-
-
-DECISION_KINDS = (
-    "new",
-    "joined",
-    "promoted",
-    "dropped",
-    "restored",
-    "wall",
-    "unknown",
-    "cleared",
-)
-
-
-def report_line(counts: Counter, timings_ms: dict, chain: LiveChain | None) -> str:
-    """One summary of a report period: what came in, what was used, what is held,
-    and the catalogue. Counts are for the period; held and objects are now."""
-    frames = (
-        f"frames in={counts['frame_in']} used={counts['frame_used']} "
-        f"thinned={counts['frame_thinned']} no_chain={counts['frame_no_chain']} "
-        f"no_info={counts['frame_no_info']} no_tf={counts['frame_no_tf']}"
-    )
-    scans = (
-        f"scans in={counts['scan_in']} added={counts['scan_added']} "
-        f"no_tf={counts['scan_no_tf']} stale={counts['scan_stale']}"
-    )
-    placed = (
-        f"placed key={counts['place_key']} idle={counts['place_idle']} "
-        f"sightings={counts['placed_sightings']} views={counts['placed_views']}"
-    )
-    times = " ".join(
-        f"{name}_ms={max(values):.0f}/{sum(values) / len(values):.0f}"
-        for name, values in sorted(timings_ms.items())
-    )
-    decided = " ".join(
-        f"{kind}={counts[f'decision_{kind}']}" for kind in DECISION_KINDS
-    )
-    line = (
-        f"{frames} | proposed={counts['proposed']} | {scans} | "
-        f"maps={counts['map_in']} | {placed} | "
-        f"decisions {decided} | markers={counts['markers']} | "
-        f"max/mean {times or 'none'}"
-    )
-    if chain is None:
-        return f"{line} | no chain yet"
-    objects = chain.objects
-    promoted = sum(tracked.is_promoted for tracked in objects)
-    dropped = sum(
-        see_through.is_dropped(tracked.hit_frames, tracked.miss_frames)
-        for tracked in objects
-    )
-    ruled_out = Counter(tracked.structure for tracked in objects)
-    return (
-        f"{line} | held sightings={len(chain.held_sightings)} "
-        f"views={len(chain.held_views)} | objects={len(objects)} "
-        f"promoted={promoted} dropped={dropped} wall={ruled_out['wall']} "
-        f"unknown={ruled_out['unknown']}"
-    )
 
 
 class DiscoveryNode(Node):
@@ -499,19 +317,7 @@ class DiscoveryNode(Node):
     def publish_markers(self, stamp) -> None:
         array = MarkerArray(markers=[Marker(action=Marker.DELETEALL)])
         for tracked in self.chain.objects:
-            colour = STATUS_COLOUR[status_of(tracked)]
-            body = Marker(
-                ns="objects", type=Marker.CYLINDER, id=tracked.object_id, color=colour
-            )
-            body.header.frame_id, body.header.stamp = "map", stamp
-            body.pose.position.x, body.pose.position.y = map(float, tracked.xy_m)
-            body.pose.position.z = tracked.height_m / 2
-            body.pose.orientation.w = 1.0
-            body.scale.x = body.scale.y = max(tracked.size_m, 0.05)
-            body.scale.z = max(tracked.height_m, 0.02)
-            array.markers.append(body)
-            if colour is not GREY:
-                array.markers.append(label_marker(tracked, body.header))
+            array.markers.extend(object_markers(tracked, stamp))
         self.markers.publish(array)
         self.counts["markers"] += 1
 
