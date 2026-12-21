@@ -3,3 +3,5 @@ __pycache__/
 
 # Reference papers (PDFs, ~110 MB): local only, never on GitHub
 papers/
+# macOS Finder metadata: never useful in the repo
+.DS_Store
