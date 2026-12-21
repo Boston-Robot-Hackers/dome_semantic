@@ -6,22 +6,43 @@ commands and gotchas.
 
 ## Open
 
-### Status when we left off (2026-12-20, evening)
+### Status when we left off (2026-12-21, late morning, at the robot)
 
-- **F39 TF39.4 first cut, committed at this checkpoint:** `discovery_node`
-  with markers, stable object ids (labels `id hits/misses`), and telemetry
-  in its log: a 10 s summary (frames used and why the rest were not, key
-  scans, placements, decisions, timings, catalogue) and one line per
-  decision (new, joined, promoted, dropped, restored). Replay of `sun01`:
-  98 new, 8 joined, 44 promoted, 36 dropped, 9 restored.
-- **Why the last live run showed nothing:** my hand commands left out
-  `--low_obstacles True`, so nothing read `/oak/depth_small` and
-  dome_vision sent no `/oak/depth_small/camera_info`; every frame was
-  skipped silently. Fixed in dome_vision (TF74.4). Not yet rerun.
-- **Next:** rerun live with the commands below, read the node's log
-  (`~/.ros/log/python3_<pid>_*.log`), then TF39.4 proper: the message
-  (every object with status and counts, for the station: F39 *Later*),
-  wall test, launch unit, tests.
+- **F39 TF39.4, first live run that worked** (`live1221`, about 100 s):
+  frames 20 in 100 used at 50 to 60 ms, 25 objects, 4 promoted, 6
+  dropped. The node's log is on the pi,
+  `~/.ros/log/python3_20975_1797867451208.log`. Not yet judged against
+  what stood on the floor: the user could not tell which cylinder had
+  which number.
+- **In hand:** markers made paler and more see-through (`c870232`,
+  pushed). On the pi: pull, `colcon build --packages-select
+  dome_semantic`, restart only `discovery_node` (slam and the camera stay
+  up), drive again, and say what is on the floor so the log can be read
+  against it.
+- **Three findings from the log, none acted on:**
+  - Only 5 key scans came; the 10 s standing-still rule did most of the
+    placing. If the robot was turning or creeping then, those sightings
+    were placed with an old correction.
+  - Placement time grew from about 120 ms to 789 ms a batch as objects
+    accumulated. Guess, not measured: `size_m` is a median over all
+    sightings, recomputed on every comparison.
+  - Object #16 was promoted while dropped (2 hits, 30 misses). Whether a
+    dropped object may be promoted needs a rule.
+- **The first try failed for want of odometry:** gendrv (the ESP32) was
+  not up, so there was no `odom` frame, slam published no `map`, and
+  Nav2's planner failed to activate. Restarting `dome-base`, or pulsing
+  the ESP32's reset line over `/dev/esp32` with the base stopped, brought
+  it back (which of the two, not recorded).
+- **Then TF39.4 proper**, unchanged: the wall test in the live chain, the
+  message (every object with status and counts), the launch unit, tests.
+- **Explainers (`process/06-algorithms/`)**: the guide
+  (`.claude/algorithm.md`) took the user's feedback: defined terms
+  capitalized, American spelling, every data structure a table with each
+  field's kind, code font for code names, "Tunable constants", every
+  stated reason checked with a worked example. All four docs regenerated
+  under it and checked against `0ad70bb`; the user has not read them yet.
+  A can/cup-tracker explainer was proposed and put off.
+- **Commands for the user:** each alone on a line, with `# pi` or `# vm`.
 - **Run, until dome2 F26 (`dm discover`):** `bl dome2 explore.launch.py
   --map_name <new> --explorer False --goals person`; `bl dome_vision_ros
   robot.launch.py --detection false`; check slam is active; `ros2 run
