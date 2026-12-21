@@ -1,9 +1,9 @@
 #!/usr/bin/env python3
 # objects — sightings joined into objects, and the solid ones promoted
 # Author: Pito Salas and Claude Code
-# Version: 3
+# Version: 4
 # Created: 2026-12-20
-# Updated: 2026-12-20
+# Updated: 2026-12-21
 # Open Source Under MIT license
 """Label-free discovery, step 3: which sightings are the same thing.
 
@@ -21,8 +21,9 @@ Pure numpy, no ROS; ported from F38's `prototypes/associate.py`, same numbers.
 The gate is the object's own size, held between `gate_m` and `max_gate_m`:
 a fixed small gate splits a 0.3 m box seen from different sides, and the
 upper limit keeps a wall from taking in what stands beside it. "Nearest" is
-measured in gates, so a small object next to a large one is not outbid by
-distance alone.
+measured in gates: each distance is divided by that object's gate, so
+closeness is judged against the object's size. Of a large object and a
+small one at similar distances, the large one takes the sighting.
 
 Two sightings are different viewpoints when the robot stood at least
 `viewpoint_distance_m` apart, or looked from directions at least

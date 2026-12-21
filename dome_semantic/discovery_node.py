@@ -1,9 +1,9 @@
 #!/usr/bin/env python3
 # discovery_node — label-free object discovery live, shown as RViz markers
 # Author: Pito Salas and Claude Code
-# Version: 1
+# Version: 2
 # Created: 2026-12-20
-# Updated: 2026-12-20
+# Updated: 2026-12-21
 """A first, rough cut of F39's discovery node (part of TF39.4).
 
 Feeds `discovery.live_chain.LiveChain` from the robot and draws what it
@@ -62,9 +62,10 @@ MARKER_TOPIC = "/semantic/discovered/markers"
 TF_WAIT = Duration(seconds=0.3)
 # Above anything the proposer keeps (1 m), so no cylinder hides a label.
 LABEL_HEIGHT_M = 1.2
-GREY = ColorRGBA(r=0.6, g=0.6, b=0.6, a=0.5)
-GREEN = ColorRGBA(r=0.1, g=0.8, b=0.2, a=0.9)
-RED = ColorRGBA(r=0.9, g=0.1, b=0.1, a=0.9)
+# Pale and mostly see-through, so the black labels read against them.
+GREY = ColorRGBA(r=0.8, g=0.8, b=0.8, a=0.25)
+GREEN = ColorRGBA(r=0.6, g=0.9, b=0.6, a=0.35)
+RED = ColorRGBA(r=1.0, g=0.6, b=0.6, a=0.35)
 BLACK = ColorRGBA(r=0.0, g=0.0, b=0.0, a=1.0)
 TEXT_HEIGHT_M = 0.12
 # Below the stack: at normal priority this node delayed rosbridge, and with

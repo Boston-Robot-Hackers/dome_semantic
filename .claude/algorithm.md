@@ -44,14 +44,16 @@ and anything the code already records.
    The assumptions matter most: they are where interlocking parts break.
 3. **One section per stage**, in the order the data flows, each with:
    * **The idea**, in a paragraph.
-   * **The data structures**, with a diagram if necessary. Remove unneeded
-     detail. What is input and what is output.
+   * **The data structures**, each as a table (see *How to write it*),
+     with a diagram if necessary. Remove unneeded detail. What is input and
+     what is output.
    * **The specific algorithms**, without unnecessary detail, as Python not
      meant to run. Each function's docstring gives one line on what it
      does, then its inputs and outputs, one per line, each explained.
-   * **What it depends on**: only the thresholds that decide the outcome,
+   * **Tunable constants**: only the constants that decide the outcome,
      each with its value and how it was chosen (measured, fitted to one run,
-     a guess).
+     a guess). The section and the table's first column both carry this
+     name; not every constant is a threshold.
    * **What it gets wrong on its own**, with the reason.
 4. **Results**, optional: measured outcomes of the whole chain, each with
    the run it came from.
@@ -74,6 +76,23 @@ and anything the code already records.
   a small diagram, simplified, with real values from a run where possible; a
   schematic is labelled as one. Made-up function names in pseudocode are
   fine; made-up data is not.
+* **One format for every data structure: a table.** One row per field,
+  with columns *Field*, *Kind*, *Unit* and *Holds*. *Kind* says whether
+  the field is a scalar, a pair, a list (of what), an array (with its
+  shape) or a boolean. A structure is never described in a sentence in one
+  place and a table in another. Real values from a run follow the table.
+* **Capitalize every defined term.** A noun that names something this doc
+  or another explainer defines (a data structure, a stage, a term such as
+  Sighting, Catalog, Proposer or Gate) is capitalized wherever it appears:
+  title, headings, tables, captions and running prose. The lowercase word
+  keeps its ordinary meaning: an object is a physical thing in the room,
+  an Object an entry in the Catalog. States and verbs (promoted, dropped,
+  joined) stay lowercase.
+* **Code font for every name from the code.** A variable, field, function
+  or class name is set in backticks every time it appears in the prose,
+  not only the first.
+* **American spelling** in prose: catalog, center, neighbor, meter. A name
+  from the code keeps the code's spelling.
 * **Name each input for what it is** (an image, a list of points, a pose),
   never with an umbrella word such as "observations" or "data". When two
   inputs differ in kind, say so.
@@ -105,6 +124,10 @@ and anything the code already records.
   measurement is proposed in the plan and run only once the user agrees.
 * A real bug found while writing is reported to the user, not written into
   the doc.
+* Every stated reason ("so that", "because") is checked with a worked
+  example in real numbers before it is written. A reason is never copied
+  from a code comment: comments go wrong too. If the example contradicts
+  the comment, the comment is reported to the user.
 
 # Form
 
