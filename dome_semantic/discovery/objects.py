@@ -1,7 +1,7 @@
 #!/usr/bin/env python3
 # objects — sightings joined into objects, and the solid ones promoted
 # Author: Pito Salas and Claude Code
-# Version: 5
+# Version: 6
 # Created: 2026-12-20
 # Updated: 2026-12-21
 # Open Source Under MIT license
@@ -36,6 +36,7 @@ object's id. The catalogue records each decision (`Decision`) as it is
 made, for the node to report.
 """
 
+import math
 from dataclasses import dataclass, field
 
 import numpy as np
@@ -97,6 +98,12 @@ class TrackedObject:
     miss_frames: int = 0
     # "wall" or "unknown" while the lidar map rules the object out.
     structure: str | None = None
+    # Medians kept until a sighting is added: every gate comparison asks for
+    # the size, and recomputing it made placement grow with the catalogue.
+    cached_size_m: float | None = None
+    cached_height_m: float | None = None
+    # Sightings added since `settle` last counted the viewpoints.
+    has_new_sightings: bool = False
 
     @property
     def xy_m(self) -> np.ndarray:
@@ -106,42 +113,47 @@ class TrackedObject:
     @property
     def size_m(self) -> float:
         """The median of the sightings' sizes: robust to a few merged ones."""
-        return float(np.median([s.size_m for s in self.sightings]))
+        if self.cached_size_m is None:
+            self.cached_size_m = float(np.median([s.size_m for s in self.sightings]))
+        return self.cached_size_m
 
     @property
     def height_m(self) -> float:
-        return float(np.median([s.height_m for s in self.sightings]))
+        if self.cached_height_m is None:
+            self.cached_height_m = float(
+                np.median([s.height_m for s in self.sightings])
+            )
+        return self.cached_height_m
 
     def add(self, sighting: Sighting) -> None:
         self.sightings.append(sighting)
         self.xy_sum_m = self.xy_sum_m + sighting.map_xy_m
+        self.cached_size_m = self.cached_height_m = None
+        self.has_new_sightings = True
 
 
 def count_viewpoints(tracked: TrackedObject, tuning: AssociationTuning) -> int:
     """How many different viewpoints an object was seen from, at least 1.
 
     Each sighting is a new viewpoint only if it differs, by distance or by
-    direction, from every viewpoint kept so far.
+    direction, from every viewpoint kept so far. Bearings are computed at
+    once; the comparisons use plain floats, which numpy scalars made slow.
     """
-    kept_xy_m = []
-    kept_bearing_rad = []
-    for sighting in tracked.sightings:
-        to_robot = sighting.robot_xy_m - tracked.xy_m
-        bearing_rad = np.arctan2(to_robot[1], to_robot[0])
-        is_new = True
-        for xy_m, kept_rad in zip(kept_xy_m, kept_bearing_rad, strict=True):
-            turn_rad = abs((bearing_rad - kept_rad + np.pi) % (2 * np.pi) - np.pi)
-            is_far = np.linalg.norm(sighting.robot_xy_m - xy_m) >= (
-                tuning.viewpoint_distance_m
-            )
-            is_turned = np.degrees(turn_rad) >= tuning.viewpoint_angle_deg
-            if not (is_far or is_turned):
-                is_new = False
-                break
+    robot_xy_m = np.array([sighting.robot_xy_m for sighting in tracked.sightings])
+    to_robot = robot_xy_m - tracked.xy_m
+    bearings_rad = np.arctan2(to_robot[:, 1], to_robot[:, 0]).tolist()
+    min_turn_rad = math.radians(tuning.viewpoint_angle_deg)
+    kept: list[tuple[float, float, float]] = []
+    for (x_m, y_m), bearing_rad in zip(robot_xy_m.tolist(), bearings_rad, strict=True):
+        is_new = all(
+            math.hypot(x_m - kept_x_m, y_m - kept_y_m) >= tuning.viewpoint_distance_m
+            or abs((bearing_rad - kept_rad + math.pi) % (2 * math.pi) - math.pi)
+            >= min_turn_rad
+            for kept_x_m, kept_y_m, kept_rad in kept
+        )
         if is_new:
-            kept_xy_m.append(sighting.robot_xy_m)
-            kept_bearing_rad.append(bearing_rad)
-    return len(kept_xy_m)
+            kept.append((x_m, y_m, bearing_rad))
+    return len(kept)
 
 
 def gate_for(tracked: TrackedObject, tuning: AssociationTuning) -> float:
@@ -191,7 +203,8 @@ class ObjectCatalogue:
         """Join overlapping objects, then mark which are promoted.
 
         Joining moves a centre and can change a size, so the search starts
-        again after each join.
+        again after each join. Only objects with new sightings are counted
+        again: viewpoints and promotion depend on nothing else.
         """
         while (pair := self.overlapping_pair()) is not None:
             kept, absorbed = self.objects[pair[0]], self.objects.pop(pair[1])
@@ -204,6 +217,9 @@ class ObjectCatalogue:
                 Decision("joined", kept.object_id, absorbed.object_id)
             )
         for tracked in self.objects:
+            if not tracked.has_new_sightings:
+                continue
+            tracked.has_new_sightings = False
             was_promoted = tracked.is_promoted
             tracked.viewpoint_count = count_viewpoints(tracked, self.tuning)
             tracked.is_promoted = (
