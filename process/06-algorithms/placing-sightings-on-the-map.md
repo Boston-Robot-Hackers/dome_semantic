@@ -366,18 +366,6 @@ Key Scan are not held at all (results file).
   odometry at the wrong moment, the placement error is the robot's
   motion over that offset; the stage cannot detect it.
 
-## Results
-
-| Check | Recording | Outcome | Source |
-|---|---|---|---|
-| The stage against the offline prototype, same inputs | `disc3` | 2,781 Sightings placed, identical to the prototype (largest difference 0 m); 1,507 held back after the last Key Scan. Run before `place_if_idle` existed | port check, re-run |
-| Inputs left held at the end, the chain run in time order | `sun01` | 162 Held Sightings and 87 Held Depth Frames. Run before `place_if_idle` existed | live replay, re-run |
-| Key Scan poses as the SLAM system reports them during the run against the saved pose graph | `sun01` | all 46 Key Scans equal in stamp, position and heading | results file |
-
-The prototype comparison checks the arithmetic, not the accuracy: neither
-version has been compared with the true positions of the sheet objects
-through placement alone.
-
 ## References
 
 [1] W. Meeussen, *REP 105: Coordinate Frames for Mobile Platforms*, ROS

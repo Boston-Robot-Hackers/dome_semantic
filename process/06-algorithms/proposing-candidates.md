@@ -265,18 +265,6 @@ Candidates as the package on every frame of `disc3`.*
 - **Thin vertical features can pass.** A seam between two wall panels,
   4 mm wide, was proposed as a Candidate 0.30 m tall (results file).
 
-## Results
-
-A *sheet object* is a physical object laid out and measured for the
-recording.
-
-| Check | Recording | Outcome | Source |
-|---|---|---|---|
-| Sheet objects found, frames in view between 0.5 and 2 m | `disc1` | 46 to 96 % per sheet object; misses include objects hidden by others, which are not modeled. Measured before the depth-border filter and the left band | results file |
-| False Candidates per frame | `disc1` | 5.1 before the depth-border filter, 3.9 after; most were real things not on the sheet | results file |
-| The package against the prototype | `disc3` | the same 4,288 Candidates over 1,009 frames | port check, re-run |
-| Cost on the robot's computer | `sun01` | 51 ms a frame, about 2 Candidates a frame | results file |
-
 ## References
 
 [1] A. Rosenfeld and J. L. Pfaltz, "Sequential operations in digital

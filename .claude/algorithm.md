@@ -36,9 +36,8 @@ and anything the code already records.
    * the inputs and outputs, at a high level: what each one is, which stage
      or system produces each input, and which consumes each output.
 
-   Literature references where the method follows known work. Results and
-   limitations do not belong here: they go in the stage sections and in
-   Results.
+   Literature references where the method follows known work. Limitations do not
+   belong here: they go in the stage sections.
 2. **The chain.** A diagram of the stages, then a table with one row per
    stage: its inputs, its outputs, and what it assumes about its inputs.
    The assumptions matter most: they are where interlocking parts break.
@@ -55,10 +54,13 @@ and anything the code already records.
      a guess). The section and the table's first column both carry this
      name; not every constant is a threshold.
    * **What it gets wrong on its own**, with the reason.
-4. **Results**, optional: measured outcomes of the whole chain, each with
-   the run it came from.
-5. **Where it lives.** A table at the very end: stage, file, function.
+4. **Where it lives.** A table at the very end: stage, file, function.
    This is the only place file names appear.
+
+There is no Results section. An explainer describes the algorithms; how
+well the chain did on a run is not part of it. A measurement appears only
+where it explains a choice: how a Tunable constant was set, or why a
+stage gets something wrong.
 
 # How to write it
 

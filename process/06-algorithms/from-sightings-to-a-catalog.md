@@ -608,56 +608,6 @@ None of the numbers was fitted to a recording (from the code):
   19 Sightings from 3 Viewpoints, 27 Hits and no Misses, and the user
   found nothing there. Not explained (results file).
 
-## Results
-
-The three recordings in the table are from the offline prototype, which
-gives the same Objects and votes as the package on `disc3` (port check,
-re-run for the Placement doc), unless marked. A *sheet object* is a
-physical object laid out and measured for the recording. On these
-recordings stage 2 applied the wall rule alone, once, to the promoted
-Objects at the end of the run; the unknown rule has not been run on them.
-
-| Recording | Association and Promotion | Wall rule | Hit and Miss Votes |
-|---|---|---|---|
-| `disc1` | 4 of 5 sheet objects promoted, one Object each; the fifth, the ball, seen from one Viewpoint | 10 of 11 Objects on walls marked; 2 record sleeves marked wrongly; no sheet object marked | 4 of 4 promoted sheet objects kept; 3 of 4 "nothing there" dropped; the knocked-over can dropped |
-| `disc3` | 6 of 6 sheet objects, one Object each, all promoted, 0.04 to 0.09 m from their place once the start offset is removed | 24 of the 49 unlisted promoted Objects marked | 6 of 6 sheet objects kept; 14 Objects dropped: 12 rightly, 1 a person walking through, 1 a real chair caster |
-| `sun01`, held out | 6 of 6 sheet objects found; 43 Objects promoted | 17 of 43 marked, the big box among them (package, earlier version of this doc) | 6 of 6 kept; 5 dropped, all rightly; the votes cast batch by batch drop the same 5 (package, earlier version of this doc) |
-
-On `disc3`, the port check drops 13 Objects, not 14: it associates only
-the 2,781 Sightings before the last Key Scan, against 4,288 for the result
-above.
-
-`live1221c` is the one run of the whole chain as the robot drives, with
-both Map Rulings: about four minutes, driven by hand, no sheet (results
-file). At the end the Catalog holds 84 Objects, 32 of them promoted at
-some time; 19 are ruled "wall", 15 "unknown", and 27 are dropped. Nine
-are kept. Every physical object the user placed is among the nine: two
-soda cans, a wood box, a photo box and a red block. Of the other four,
-one sits on a pillar, two may be a heater, and one (Object 30) is
-nothing.
-
-![The Catalog on live1221c](img/catalog-live1221c.png)
-
-*The Catalog at the end of `live1221c`, on the Occupancy Grid of that
-moment. Black cells are occupied, white free, gray never seen; grid lines
-are 1 m apart and the green triangle is the robot's start. Each circle is
-an Object, drawn at its `size_m`, with its `object_id` beside it. Green:
-kept. Orange: ruled "wall". Purple: ruled "unknown"; most lie in the gray
-beyond the right-hand wall. Red: dropped by the votes. Gray circles:
-Objects with at least three Sightings that were never promoted.*
-
-![The Catalog on sun01](img/catalog-sun01.png)
-
-*The Catalog at the end of `sun01`, as the package built it with the wall
-rule alone, with Sightings and Depth Frames fed in time order. Dark
-squares: occupied cells of the Occupancy Grid. Blue crosses: the six sheet
-objects, turned 162° to the map by the robot's heading at the start of the
-recording. Green circles: promoted Objects kept, drawn at their measured
-size. Orange squares: promoted Objects marked as on a wall, among them the
-big box. Red crosses: promoted Objects dropped by the votes; none is a
-sheet object, and all five were judged rightly dropped from the camera's
-pictures (results file). Gray dots: Objects never promoted.*
-
 ## References
 
 [1] Y. Bar-Shalom and T. E. Fortmann, *Tracking and Data Association*,
