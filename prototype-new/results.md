@@ -128,7 +128,7 @@ same way; the marks land on them.
 
 ## H2: overlapping footprints join sightings (2026-12-19)
 
-`footprints.py`, run by `run_h2.py` (it reuses `run_h1.py`'s cache):
+`footprints.py`, run by `run_h2.py` (it reuses `run_h1.py`'s cache). H2 was dropped, and both scripts were removed on 2026-12-21; `git show be6721f:prototype-new/run_h2.py` (and `footprints.py`) brings them back:
 
 ```
 PYTHONPATH=../prototypes:$PYTHONPATH python3 run_h2.py ~/.dome/bags/disc3 \

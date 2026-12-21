@@ -91,6 +91,14 @@ at the end with the offline result.
 **Test**: none written; a measurement. All six placed objects found, the
 counts close to the offline ones, and the time per frame on the Pi.
 
+**Afterwards, prune `prototype-new/`:** once this replay agrees with the
+offline result, `replay_h1.py` (TF39.3's check) is replaced, and the port
+check `check_port.py` can go with what only it uses: `run_h1.py`,
+`see_through.py`, and `prototypes/`' `proposer.py`, `associate.py` and
+`structure_map.py` (the package's tests cover the chain). Keep
+`bag_reader.py`, `posegraph_reader.py`, the scorers and the answer sheets
+for TF39.10, and `explain_object.py` and `object_photos.py`.
+
 ## TF39.6 — Run it live on the robot
 
 **Description**: The demo of F39: objects placed and on a sheet, the robot
