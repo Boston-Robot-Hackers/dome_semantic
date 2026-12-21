@@ -1,9 +1,9 @@
 #!/usr/bin/env python3
 # test_robot_launch — robot.launch.py wiring, checked against a fake BetterLaunch
 # Author: Pito Salas and Claude Code
-# Version: 1
+# Version: 2
 # Created: 2026-11-18
-# Updated: 2026-11-18
+# Updated: 2026-12-21
 # Open Source Under MIT license
 
 """Runs the launch function against a fake BetterLaunch, so no process starts.
@@ -95,3 +95,15 @@ def test_static_map_odom_publishes_identity_map_to_odom():
         "--child-frame-id",
         "odom",
     ]
+
+
+def test_unknown_unit_is_rejected():
+    with pytest.raises(ValueError):
+        launched_nodes(unit="cups", map_name="kitchen")
+
+
+def test_discovery_unit_starts_only_discovery_without_a_map_name():
+    fake_bl = MagicMock()
+    load_launch_function(fake_bl)(unit="discovery")
+    started = [call.args[:2] for call in fake_bl.return_value.node.call_args_list]
+    assert started == [("dome_semantic", "discovery_node")]
