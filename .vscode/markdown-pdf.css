@@ -1,6 +1,6 @@
 /* canary: delete once confirmed */
 body::before { content: "CUSTOM CSS LOADED"; display: block; background: magenta; color: white; padding: 4px; }
-pre.hljs { outline: 4px solid lime !important; }
+
 pre.hljs { background: #f6f8fa !important; color: #24292e !important; }
 
 .hljs-keyword  { color: #d73a49 !important; }
@@ -11,3 +11,9 @@ pre.hljs { background: #f6f8fa !important; color: #24292e !important; }
 .hljs-built_in { color: #e30926 !important; }
 
 :not(pre) > code { background: #eef1f4 !important; color: #c7254e !important; padding: 1px 4px; border-radius: 3px; }
+
+/* Compact tables: a rule under the header and nothing between rows. */
+table { border-collapse: collapse; font-size: 0.9em; line-height: 1.25; }
+table th, table td { border: none !important; padding: 2px 8px !important; vertical-align: top; }
+table thead th { border-bottom: 1px solid #888 !important; text-align: left; }
+table tbody tr + tr > td { border-top: none !important; }

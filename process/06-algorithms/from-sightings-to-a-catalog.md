@@ -1,11 +1,11 @@
 ---
-system: "Sightings and Depth Frames placed in the map frame, and the lidar Occupancy Grid, go in; a Catalog of Objects comes out, each with its center, size, promotion, whether it is on a wall, and its Hit and Miss counts"
+system: "Sightings and Depth Frames placed in the map frame, and the lidar Occupancy Grid, go in; a Catalog of Objects comes out, each with its center, size, promotion, its Map Ruling (on a wall, in unknown space, or neither), and its Hit and Miss counts"
 touches:
   - dome_semantic/discovery/objects.py
   - dome_semantic/discovery/structure.py
   - dome_semantic/discovery/see_through.py
   - dome_semantic/discovery/live_chain.py
-checked: "0ad70bb"
+checked: "e7ce993"
 ---
 
 # From Sightings to a Catalog
@@ -24,20 +24,20 @@ that the object is not there.
 gating [1]: a Sighting joins the nearest Object whose center lies within
 that Object's *Gate*, a radius equal to the Object's size, held between
 0.20 and 0.40 m. An Object is promoted once it has been seen from two
-distinct *Viewpoints*. Each promoted Object is compared with the lidar
-*Occupancy Grid* [2] to flag those that lie on a long occupied segment, a
-wall. Finally, every *Depth Frame* votes on each Object in view: a *Hit*
-when the camera sees something at the Object's place, a *Miss* when it
-sees past it. This is the free-space evidence used in occupancy mapping
-[2] and in change detection between visits [3]. An Object with more Misses
-than Hits is dropped.
+distinct *Viewpoints*. Each Object is compared with the lidar *Occupancy
+Grid* [2] and ruled out when it lies on a long occupied segment, a wall,
+or in a cell the lidar has never seen. Finally, every *Depth Frame* votes
+on each Object in view: a *Hit* when the camera sees something at the
+Object's place, a *Miss* when it sees past it. This is the free-space
+evidence used in occupancy mapping [2] and in change detection between
+visits [3]. An Object with more Misses than Hits is dropped.
 
 **Inputs and outputs.** The inputs are Sightings and Depth Frames, both
 produced by the Placement stage, and the Occupancy Grid maintained by the
 SLAM system. The output is the *Catalog*: the list of Objects, each with
-a center, size, height, Viewpoint count, promotion, wall flag, and Hit and
-Miss counts. The Catalog is intended for the mission layer, which does not
-yet consume it.
+a center, size, height, Viewpoint count, promotion, Map Ruling, and Hit
+and Miss counts. The Catalog is intended for the mission layer, which does
+not yet consume it.
 
 ## The chain
 
@@ -45,7 +45,7 @@ yet consume it.
 flowchart LR
     S[Sightings] --> A[1 · Association and Promotion]
     A --> C[(Catalog)]
-    G[Occupancy Grid] --> W[2 · Wall Check]
+    G[Occupancy Grid] --> W[2 · Map Check]
     C --> W
     V[Depth Frames] --> H[3 · Hit and Miss Votes]
     C --> H
@@ -59,7 +59,7 @@ Objects; neither reads the other's result.
 | Stage | Inputs | Outputs | Assumes about its inputs |
 |---|---|---|---|
 | 1. Association and Promotion | Sightings, in time order | the Catalog: Objects, each with a center, size, Viewpoint count and promotion | the Sightings of one physical object scatter by less than its Gate, 0.20 to 0.40 m; two physical objects stand further apart than the smaller one's Gate |
-| 2. Wall Check | each promoted Object's center; the Occupancy Grid | whether the Object lies on a wall | walls appear in the Occupancy Grid as occupied Pieces at least 0.40 m long; no free-standing object does |
+| 2. Map Check | every Object's center; the Occupancy Grid | each Object's Map Ruling: on a wall, in unknown space, or neither | walls appear in the Occupancy Grid as occupied Pieces at least 0.40 m long; no free-standing object does; the lidar has seen the cell every physical object stands in |
 | 3. Hit and Miss Votes | Depth Frames; every Object, as it stands when the Depth Frame is placed | Hit and Miss counts per Object; dropped when Misses outnumber Hits | the Object's center and size from stage 1 cover where the physical object stands, to within 0.05 m; the physical object did not move |
 
 The assumption of stage 3 on stage 1 is the tightest: a center placed
@@ -112,6 +112,7 @@ physical object:
 | `height_m` | scalar | m | the median of its Sightings' `height_m` |
 | `viewpoint_count` | scalar | count | how many Viewpoints it was seen from, at least 1 |
 | `is_promoted` | boolean | none | whether it counts as real |
+| `structure` | scalar | none | stage 2's Map Ruling: "wall", "unknown", or missing when the Occupancy Grid does not rule the Object out, or none has arrived |
 | `hit_frames` | scalar | count | stage 3's Hits, 0 until a Depth Frame votes |
 | `miss_frames` | scalar | count | stage 3's Misses, 0 until a Depth Frame votes |
 
@@ -124,6 +125,10 @@ The **Catalog** (`ObjectCatalogue`) is the output:
 | Field | Kind | Unit | Holds |
 |---|---|---|---|
 | `objects` | list of Object | none | every Object so far; one is never deleted, only joined to another |
+
+Promotion, the Map Ruling and dropping are three independent marks. An
+Object is *kept* when it is promoted, has no Map Ruling and is not
+dropped.
 
 Real values from `sun01`, at the end of the run:
 
@@ -181,7 +186,7 @@ def settle(catalog):
         keep, drop = pair                  # keep: the older Object
         keep.take_sightings_and_votes_of(drop)
         catalog.objects.remove(drop)       # sizes changed: search again
-    for obj in catalog.objects:
+    for obj in objects_with_sightings_gained_since_last_settle(catalog):
         obj.viewpoint_count = count_viewpoints(obj)
         obj.is_promoted = (len(obj.sightings) >= 5
                            and obj.viewpoint_count >= 2)
@@ -219,11 +224,14 @@ The joining test in `settle` uses the smaller Gate of the pair: with the
 larger one, a can joined the end of a wall 0.3 m behind it (measured on
 `disc1`, results file).
 
-The Placement stage releases Sightings in batches, one after each scan the
-SLAM system keeps (a *Key Scan*). The Sightings of a batch are added in
-time order and the Catalog is then settled once. The same order holds
-when a recording is replayed and when the robot drives (read from the
-code).
+An Object that gained no Sightings, by `add` or by a join, keeps its
+`viewpoint_count` and `is_promoted`: both depend only on its Sightings
+(read from the code).
+
+The Placement stage releases Sightings in batches. The Sightings of a
+batch are added in time order and the Catalog is then settled once. The
+same order holds when a recording is replayed and when the robot drives
+(read from the code).
 
 ### Tunable constants
 
@@ -256,19 +264,32 @@ The three Gate choices were then held unchanged on `disc3` and `sun01`
 - **An Object seen from one place is never promoted**, however often: the
   6 cm ball on `disc1`, 24 Sightings from one Viewpoint (results file).
   Conversely, three junk Sightings once gave it a false second Viewpoint.
-- **Promotion can be lost.** `is_promoted` is recomputed on every
-  `settle`, and `viewpoint_count` depends on bearings from the current
-  `xy_m` (read from the code; not observed).
+- **Promotion can be lost.** `is_promoted` is recomputed whenever the
+  Object gains Sightings, and `viewpoint_count` depends on bearings from
+  the current `xy_m`, which those Sightings move (read from the code; not
+  observed).
 
-## Stage 2: the Wall Check
+## Stage 2: the Map Check
 
 ### The idea
 
 The Proposer reports walls as readily as free-standing objects, and the
 lidar map already holds the walls. "Is this spot occupied" is not the
-test: the lidar sees a box too. What distinguishes a wall is length.
+test: the lidar can see a box too. What distinguishes a wall is length.
 Occupied cells that touch form a *Piece*; an Object that lies near a long
-Piece is on a wall. The result is a flag on the Object, not a removal.
+Piece is on a wall.
+
+The map gives a second test. The lidar sweeps the floor the camera looks
+at, so the cell a physical object stands in has been seen: it is free or
+occupied (inferred; measured for nine Objects below). An Object whose
+center lies in a cell the lidar has never seen, or off the grid, has been
+placed behind a wall or past the map's edge.
+
+The result is the Object's *Map Ruling*: "wall", "unknown", or none. It is
+a mark, not a removal, and it is not final. An Object's center moves as
+Sightings join it and the map grows, so every Object is judged again after
+each batch and whenever a new Occupancy Grid arrives, and a Map Ruling
+that no longer holds is cleared.
 
 ### The data structures
 
@@ -276,15 +297,23 @@ The **Occupancy Grid** is the input, from the SLAM system:
 
 | Field | Kind | Unit | Holds |
 |---|---|---|---|
-| `is_occupied` | array (rows, cols) of boolean | none | whether each square cell is occupied |
+| `values` | array (rows, cols) | none | for each square cell, −1 when the lidar has never seen it, otherwise 0 to 100; a cell is occupied at 65 or more |
 | `cell_m` | scalar | m | the side of one cell; 0.05 on these recordings |
-| `origin_xy_m` | pair (x, y) | m | the map position of the corner of cell (0, 0) |
+| `origin_xy_m` | pair (x, y) | m | the map position of the corner of cell (0, 0); rows run along y, columns along x |
+
+Until the first Occupancy Grid arrives, no Object has a Map Ruling.
+
+Real values from `live1221c`, at the end of the run: 145 × 252 cells, of
+which 1,007 are occupied, 11,141 free and 24,392 never seen (counted on
+the run's saved map for this doc).
 
 From it the stage builds, once per Occupancy Grid, the **Piece table**
-(`StructureMap`), with one entry per occupied cell, N in all:
+(`StructureMap`). The last two fields have one entry per occupied cell,
+N in all:
 
 | Field | Kind | Unit | Holds |
 |---|---|---|---|
+| `is_unknown` | array (rows, cols) of boolean | none | whether the lidar has never seen each cell |
 | `centre_xy_m` | array (N, 2) | m | the center of each occupied cell in the map frame |
 | `piece_length_m` | array (N,) | m | for each occupied cell, the longer side of the bounding box of its Piece |
 
@@ -295,37 +324,75 @@ Pieces are 8-connected: cells that touch at a corner belong together.
 ```python
 def build(grid):
     """
-    Group the occupied cells into Pieces and measure each Piece.
+    Mark the unseen cells; group the occupied cells into Pieces.
 
     Inputs:
         grid            the Occupancy Grid
     Outputs:
+        is_unknown      whether each cell was never seen
         centre_xy_m     center of each occupied cell, m
         piece_length_m  longer bounding-box side of each cell's Piece, m
     """
-    pieces = connected_components(grid.is_occupied, neighbors=8)
+    is_unknown = grid.values < 0
+    is_occupied = grid.values >= 65
+    pieces = connected_components(is_occupied, neighbors=8)
     for cell in occupied cells:
         centre_xy_m[cell] = grid.origin_xy_m + (cell.index + 0.5) * grid.cell_m
         box = bounding_box(pieces[cell])
         piece_length_m[cell] = grid.cell_m * max(box.rows, box.cols)
+
+def is_unmapped(xy_m):
+    """
+    Whether a position lies in a cell the lidar has never seen.
+
+    Inputs:
+        xy_m      a position in the map frame
+    Outputs:
+        unmapped  True when the cell holding xy_m is unknown, or xy_m is
+                  off the grid
+    """
+    col, row = floor((xy_m - grid.origin_xy_m) / grid.cell_m)
+    return off_grid(row, col) or is_unknown[row, col]
 
 def is_on_wall(xy_m):
     """
     Whether a position lies on a long occupied Piece.
 
     Inputs:
-        xy_m     an Object's center in the map frame
+        xy_m     a position in the map frame
     Outputs:
         on_wall  True when the nearest occupied cell is within reach and
-                 its Piece is long enough to be a wall
+                 its Piece is long enough to be a wall; False when no
+                 cell is occupied
     """
     nearest = argmin(distance(centre_xy_m, xy_m))
     return (distance(centre_xy_m[nearest], xy_m) <= 0.15
             and piece_length_m[nearest] >= 0.40)
+
+def judge(catalog):
+    """
+    Give every Object its Map Ruling from the newest Occupancy Grid.
+
+    Inputs:
+        catalog  the Catalog: every Object, promoted or not
+    Outputs:
+        none     each obj.structure is "unknown", "wall" or None
+    """
+    for obj in catalog.objects:
+        if is_unmapped(obj.xy_m):   obj.structure = "unknown"
+        elif is_on_wall(obj.xy_m):  obj.structure = "wall"
+        else:                       obj.structure = None
 ```
 
-The Wall Check runs on a finished recording. It is not yet applied while
-the robot drives (read from the code).
+The unknown test comes first, so the two Map Rulings never overlap: an
+Object in a never-seen cell within reach of a wall is "unknown".
+
+On `live1221c` the centers of all nine kept Objects lie in free cells
+(measured on the run's saved map for this doc). The four the user named
+as placed objects (two cans and two boxes, 0.09 to 0.18 m in size) have
+their nearest occupied cell 0.19 to 0.71 m away: the lidar did not record
+them at all. The likely reason is that its scan plane passes above them
+(inferred, not measured).
 
 ### Tunable constants
 
@@ -333,6 +400,7 @@ the robot drives (read from the code).
 |---|---|---|
 | `reach_m`, how near the nearest occupied cell must be | 0.15 m | fitted to `disc1` |
 | `min_structure_m`, the shortest Piece that counts as a wall | 0.40 m | fitted to `disc1`, where the box's Piece was 0.25 m and the shortest wall Piece marked 0.45 m: a thin margin (results file) |
+| `OCCUPIED_AT`, the grid value from which a cell is occupied | 65 | the default of the tool that saves the SLAM system's maps; not tuned |
 
 ### What it gets wrong on its own
 
@@ -340,14 +408,26 @@ the robot drives (read from the code).
   sleeves side by side on `disc1` made a Piece 0.65 m long and were marked
   (results file).
 - **A sheet object can be marked.** On `sun01` the 0.31 m big box is
-  marked as on a wall (run of the package chain for this doc; see the
-  figure). Why its Piece reaches 0.40 m has not been traced.
-- **A wall broken into short Pieces passes as a free-standing object.**
-  The Occupancy Grid breaks walls; one wall on `disc1` lay on a Piece of a
-  single cell.
+  marked as on a wall (run of the package chain for an earlier version of
+  this doc; see the second figure). Why its Piece reaches 0.40 m has not
+  been traced.
+- **Short structure passes as a free-standing object.** The Occupancy
+  Grid breaks walls; one wall on `disc1` lay on a Piece of a single cell.
+  On `live1221c` Object 52 is kept 0.10 m from a Piece 0.25 m long, and
+  the user names one of Objects 52 and 69 as sitting on a pillar (results
+  file; distances measured for this doc).
+- **The margin is one cell.** Object 68 on `live1221c` is within reach,
+  0.14 m from a Piece 0.35 m long: one more 0.05 m cell in that Piece
+  would rule it "wall" (measured for this doc).
 - **Only the nearest cell counts.** An Object nearer a short fragment than
   a long wall is not marked, even if the wall is within reach (read from
   the code).
+- **An Object ahead of the map is "unknown" for a while.** If the camera
+  places an Object before the lidar map covers its cell, the Map Ruling
+  stands until a later Occupancy Grid clears it (read from the code; not
+  observed).
+- **A Map Ruling stops nothing.** A ruled-out Object still takes
+  Sightings, is promoted and is voted on (read from the code).
 
 ## Stage 3: Hit and Miss Votes
 
@@ -486,10 +566,12 @@ needs only a tenth of the Window present because a thin physical object
 fills little of its Window.
 
 The Placement stage releases Depth Frames in the same batches as
-Sightings. After the Catalog is settled, every Depth Frame of the batch
-votes on every Object. Offline, every Depth Frame of a recording is
-instead counted against each Object's final place; on `sun01` both remove
-the same five Objects (run of the package chain for this doc).
+Sightings. Within a batch the order is fixed: the Sightings are added, the
+Catalog is settled, every Depth Frame of the batch votes on every Object,
+and stage 2 then judges every Object (read from the code). Offline, every
+Depth Frame of a recording is instead counted against each Object's final
+place; on `sun01` both remove the same five Objects (run of the package
+chain for an earlier version of this doc).
 
 ### Tunable constants
 
@@ -522,35 +604,59 @@ None of the numbers was fitted to a recording (from the code):
   drives, a Depth Frame votes on the Object as it stands when the Depth
   Frame is placed, before later Sightings have settled its `xy_m` and
   `size_m` (read from the code).
+- **A false Object can collect only Hits.** Object 30 on `live1221c` has
+  19 Sightings from 3 Viewpoints, 27 Hits and no Misses, and the user
+  found nothing there. Not explained (results file).
 
 ## Results
 
-All from the offline prototype, which gives the same Objects and votes as
-the package on `disc3` (port check, re-run for the Placement doc), unless
-marked. A *sheet object* is a physical object laid out and measured for
-the recording.
+The three recordings in the table are from the offline prototype, which
+gives the same Objects and votes as the package on `disc3` (port check,
+re-run for the Placement doc), unless marked. A *sheet object* is a
+physical object laid out and measured for the recording. On these
+recordings stage 2 applied the wall rule alone, once, to the promoted
+Objects at the end of the run; the unknown rule has not been run on them.
 
-| Recording | Association and Promotion | Wall Check | Hit and Miss Votes |
+| Recording | Association and Promotion | Wall rule | Hit and Miss Votes |
 |---|---|---|---|
 | `disc1` | 4 of 5 sheet objects promoted, one Object each; the fifth, the ball, seen from one Viewpoint | 10 of 11 Objects on walls marked; 2 record sleeves marked wrongly; no sheet object marked | 4 of 4 promoted sheet objects kept; 3 of 4 "nothing there" dropped; the knocked-over can dropped |
 | `disc3` | 6 of 6 sheet objects, one Object each, all promoted, 0.04 to 0.09 m from their place once the start offset is removed | 24 of the 49 unlisted promoted Objects marked | 6 of 6 sheet objects kept; 14 Objects dropped: 12 rightly, 1 a person walking through, 1 a real chair caster |
-| `sun01`, held out | 6 of 6 sheet objects found; 43 Objects promoted | 17 of 43 marked, the big box among them (package, this doc) | 6 of 6 kept; 5 dropped, all rightly; the votes cast batch by batch drop the same 5 (package, this doc) |
+| `sun01`, held out | 6 of 6 sheet objects found; 43 Objects promoted | 17 of 43 marked, the big box among them (package, earlier version of this doc) | 6 of 6 kept; 5 dropped, all rightly; the votes cast batch by batch drop the same 5 (package, earlier version of this doc) |
 
 On `disc3`, the port check drops 13 Objects, not 14: it associates only
 the 2,781 Sightings before the last Key Scan, against 4,288 for the result
 above.
 
+`live1221c` is the one run of the whole chain as the robot drives, with
+both Map Rulings: about four minutes, driven by hand, no sheet (results
+file). At the end the Catalog holds 84 Objects, 32 of them promoted at
+some time; 19 are ruled "wall", 15 "unknown", and 27 are dropped. Nine
+are kept. Every physical object the user placed is among the nine: two
+soda cans, a wood box, a photo box and a red block. Of the other four,
+one sits on a pillar, two may be a heater, and one (Object 30) is
+nothing.
+
+![The Catalog on live1221c](img/catalog-live1221c.png)
+
+*The Catalog at the end of `live1221c`, on the Occupancy Grid of that
+moment. Black cells are occupied, white free, gray never seen; grid lines
+are 1 m apart and the green triangle is the robot's start. Each circle is
+an Object, drawn at its `size_m`, with its `object_id` beside it. Green:
+kept. Orange: ruled "wall". Purple: ruled "unknown"; most lie in the gray
+beyond the right-hand wall. Red: dropped by the votes. Gray circles:
+Objects with at least three Sightings that were never promoted.*
+
 ![The Catalog on sun01](img/catalog-sun01.png)
 
-*The Catalog at the end of `sun01`, as the package builds it, with
-Sightings and Depth Frames fed in time order. Dark squares: occupied cells
-of the Occupancy Grid. Blue crosses: the six sheet objects, turned 162° to
-the map by the robot's heading at the start of the recording. Green
-circles: promoted Objects kept, drawn at their measured size. Orange
-squares: promoted Objects marked as on a wall, among them the big box. Red
-crosses: promoted Objects dropped by the votes; none is a sheet object,
-and all five were judged rightly dropped from the camera's pictures
-(results file). Gray dots: Objects never promoted.*
+*The Catalog at the end of `sun01`, as the package built it with the wall
+rule alone, with Sightings and Depth Frames fed in time order. Dark
+squares: occupied cells of the Occupancy Grid. Blue crosses: the six sheet
+objects, turned 162° to the map by the robot's heading at the start of the
+recording. Green circles: promoted Objects kept, drawn at their measured
+size. Orange squares: promoted Objects marked as on a wall, among them the
+big box. Red crosses: promoted Objects dropped by the votes; none is a
+sheet object, and all five were judged rightly dropped from the camera's
+pictures (results file). Gray dots: Objects never promoted.*
 
 ## References
 
@@ -570,6 +676,7 @@ Building and maintaining long term spatial models in a dynamic world,"
 | Stage | File | Function or class |
 |---|---|---|
 | 1. Association and Promotion | `dome_semantic/discovery/objects.py` | `Sighting`, `TrackedObject`, `gate_for`, `ObjectCatalogue.add`, `ObjectCatalogue.settle`, `count_viewpoints` |
-| 2. Wall Check | `dome_semantic/discovery/structure.py` | `StructureMap`, `StructureMap.is_structure` |
+| 2. Map Check | `dome_semantic/discovery/structure.py` | `StructureMap`, `StructureMap.from_grid`, `StructureMap.is_unmapped`, `StructureMap.is_structure`, `StructureMap.verdict` |
+| 2. Map Check, when it runs | `dome_semantic/discovery/live_chain.py` | `LiveChain.set_map`, `LiveChain.judge_structure` |
 | 3. Hit and Miss Votes | `dome_semantic/discovery/see_through.py` | `Cylinder`, `DepthView`, `window_px`, `frame_verdict`, `add_votes`, `is_dropped` |
-| The order of the batches, all stages | `dome_semantic/discovery/live_chain.py` | `LiveChain.place_held` |
+| The order within a batch, all stages | `dome_semantic/discovery/live_chain.py` | `LiveChain.place_held` |

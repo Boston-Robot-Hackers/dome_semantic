@@ -139,6 +139,12 @@ and anything the code already records.
   real data for anything spatial, a table for numeric grids. Never a
   fixed-width text diagram.
 * Short paragraphs, one idea each. Tables for anything enumerable.
+* **Compact tables.** A table is set tight: a rule under the header row
+  and no line between the rows, with little padding. The PDF takes this
+  from `.vscode/markdown-pdf.css`; do not undo it with HTML or inline
+  styles in the doc. Keep each cell to a phrase, so a row stays one or
+  two lines high; a cell that needs a sentence or more belongs in the
+  prose under the table.
 * The writing rules of `.claude/process.md` apply.
 
 # The file
