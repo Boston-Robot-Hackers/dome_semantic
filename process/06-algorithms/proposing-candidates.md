@@ -1,7 +1,7 @@
 ---
 system: "One Depth Image and the camera's fixed pose on the robot go in; Candidates standing on the floor, relative to the robot, come out"
-touches:
-  - dome_semantic/discovery/proposer.py
+version: 5
+date: 2026-12-22
 checked: "0ad70bb"
 ---
 

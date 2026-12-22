@@ -1,8 +1,7 @@
 ---
 system: "Candidates and Depth Images relative to the robot, with the robot's odometry pose, and the SLAM system's Key Scans go in; Sightings and Depth Frames placed in the map frame come out"
-touches:
-  - dome_semantic/discovery/placement.py
-  - dome_semantic/discovery/live_chain.py
+version: 3
+date: 2026-12-21
 checked: "0ad70bb"
 ---
 

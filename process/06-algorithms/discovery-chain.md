@@ -1,6 +1,7 @@
 ---
 system: "Depth Images, the robot's odometry, the SLAM system's Key Scans and the lidar Occupancy Grid go in; a Catalog of the Objects standing on the floor comes out, with no fixed list of classes"
-touches: []
+version: 2
+date: 2026-12-21
 checked: "0ad70bb"
 ---
 

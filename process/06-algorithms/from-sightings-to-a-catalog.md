@@ -1,10 +1,7 @@
 ---
 system: "Sightings and Depth Frames placed in the map frame, and the lidar Occupancy Grid, go in; a Catalog of Objects comes out, each with its center, size, promotion, its Map Ruling (on a wall, in unknown space, or neither), and its Hit and Miss counts"
-touches:
-  - dome_semantic/discovery/objects.py
-  - dome_semantic/discovery/structure.py
-  - dome_semantic/discovery/see_through.py
-  - dome_semantic/discovery/live_chain.py
+version: 3
+date: 2026-12-21
 checked: "e7ce993"
 ---
 
