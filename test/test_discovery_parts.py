@@ -1,7 +1,7 @@
 #!/usr/bin/env python3
 # test_discovery_parts — the map verdict, the saved medians, and the message
 # Author: Pito Salas and Claude Code
-# Version: 3
+# Version: 4
 # Created: 2026-12-21
 # Updated: 2026-12-22
 """Unit tests for the pieces of label-free discovery changed in TF39.4:
@@ -62,6 +62,29 @@ def test_size_follows_new_sightings():
     tracked.add(sighting(1.0, [1.0, 0.0], [0.0, 0.0], 0.3))
     tracked.add(sighting(2.0, [1.0, 0.0], [0.0, 0.0], 0.3))
     assert tracked.size_m == 0.3
+
+
+def can_joined_by_a_wall(can_sightings: int) -> TrackedObject:
+    """A 0.12 m can 0.2 m from MAP's wall, and four 0.32 m sightings on it."""
+    tracked = TrackedObject(0)
+    for k in range(can_sightings):
+        at_can = np.array([0.45, 0.45])
+        tracked.add(Sighting(k, at_can, np.zeros(2), 0.1, 0.12))
+    for k in range(4):
+        on_wall = np.array([0.45, 0.25])
+        tracked.add(Sighting(10 + k, on_wall, np.zeros(2), 0.3, 0.32))
+    return tracked
+
+
+def test_a_neighbour_of_another_height_does_not_pull_an_object_onto_the_wall():
+    tracked = can_joined_by_a_wall(can_sightings=5)
+    assert verdict(*tracked.xy_m) == "wall"
+    assert verdict(*tracked.usual_height_xy_m(5)) is None
+
+
+def test_too_few_sightings_of_the_usual_height_leave_the_centre_as_it_is():
+    tracked = can_joined_by_a_wall(can_sightings=5)
+    assert tracked.usual_height_xy_m(6).tolist() == tracked.xy_m.tolist()
 
 
 def test_settle_promotes_when_a_second_viewpoint_arrives():

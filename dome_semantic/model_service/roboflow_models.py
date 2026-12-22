@@ -1,7 +1,7 @@
 #!/usr/bin/env python3
 # roboflow_models — Roboflow's hosted models behind the model server
 # Author: Pito Salas and Claude Code
-# Version: 1
+# Version: 2
 # Created: 2026-12-22
 # Updated: 2026-12-22
 # Open Source Under MIT license
@@ -28,8 +28,9 @@ is sent, never the frame around it.
   pointed at. Answered with 500.
 
 CLIP takes about 8 s to answer after some minutes unused, longer than the
-client waits. So it is called once before serving. If it goes cold later,
-the first call times out, which wakes it for the client's next try.
+client waits, and Qwen3-VL has also been seen to take too long. So each is
+called once before serving, Qwen3-VL with a blank picture. If one goes cold
+later, the first call times out, which wakes it for the client's next try.
 """
 
 import argparse
@@ -126,13 +127,7 @@ class RoboflowModels:
         self, jpeg: bytes, box: wire.Box, size_m: tuple[float, float, float]
     ) -> wire.Naming:
         """A name for the box's object; `size_m` is not used (see the module)."""
-        body = {
-            "image": image_field(crop(decode_rgb(jpeg), box)),
-            "model_id": NAMING_MODEL,
-            "prompt": NAME_PROMPT,
-            "max_new_tokens": MAX_NAME_TOKENS,
-        }
-        raw_text = self.ask("/infer/lmm", body, "response")
+        raw_text = self.ask_for_name(crop(decode_rgb(jpeg), box))
         fields = json_answer(raw_text)
         if "name" not in fields or "description" not in fields:
             raise ModelReplyError(f"no name or description in {raw_text!r}")
@@ -142,6 +137,21 @@ class RoboflowModels:
             is_one_object=None,
             raw_text=raw_text,
         )
+
+    def ask_for_name(self, picture: Image.Image) -> str:
+        """The naming model's answer, as it wrote it."""
+        body = {
+            "image": image_field(picture),
+            "model_id": NAMING_MODEL,
+            "prompt": NAME_PROMPT,
+            "max_new_tokens": MAX_NAME_TOKENS,
+        }
+        return self.ask("/infer/lmm", body, "response")
+
+    def wake(self) -> None:
+        """Call each model once. What they answer does not matter."""
+        self.embed_words(["object"])
+        self.ask_for_name(Image.new("RGB", (96, 96), "white"))
 
     def ask(self, path: str, body: dict, field: str):
         """One request to Roboflow; the named field of its JSON reply.
@@ -181,8 +191,8 @@ def main() -> None:
         parser.error(f"set {KEY_VARIABLE} to the Roboflow API key")
     logging.basicConfig(level=logging.INFO, format="%(asctime)s %(message)s")
     models = RoboflowModels(api_key)
-    logger.info("waking CLIP")
-    models.embed_words(["object"])
+    logger.info("waking the models")
+    models.wake()
     http_server = server.make_server(models, args.host, args.port)
     logger.info("serving %s on %s:%d", models.names, args.host, args.port)
     http_server.serve_forever()

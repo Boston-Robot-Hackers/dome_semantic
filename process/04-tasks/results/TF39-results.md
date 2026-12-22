@@ -416,11 +416,11 @@ crops of Roboflow's sample picture:
   CLIP's nearest word agreed on each.
 - **The Mac's prompt misleads this model:** it mentions a robot, and a man
   carrying a dog was named "robot". The prompt used here does not.
-- **Not yet run on `disc3` crops with this prompt,** pending the terms.
+- **On `disc3` crops:** see TF39.9, below.
 
-## TF39.9 — Naming, built offline (2026-12-22)
+## TF39.9 — Naming (2026-12-22)
 
-No picture was sent anywhere. Colour and depth frames carry the same stamp
+Colour and depth frames carry the same stamp
 and the colour one arrives first (`disc3`, `sun01`), so each candidate is
 cut out of its own frame's colour picture, placed by its own position in
 that frame; the map plays no part (`discovery/crops.py`). The square is tight around the
@@ -437,14 +437,59 @@ fix those.
 
 **`disc3` through the package, as live** (`prototypes/proto-4/replay_crops.py`,
 local only; one frame in five, the standing-still rule on, the saved map
-judging the objects): 15 objects promoted at the end, 12 with a crop to send.
-Five of the six listed objects are among them and plain to see: Fresca can A,
+judging the objects), before the wall fix below: 15 objects promoted at the
+end, 12 with a crop to send. Five of the six listed objects are among them and plain to see: Fresca can A,
 little box, red block, Diet Coke can, photo box. **Fresca can B is not among
-the 15**; not yet looked into. The rest are furniture and wall. Cropping takes
+the 15**: ruled out as a wall (below). The rest are furniture and wall. Cropping takes
 5 ms a frame (median), 13 ms at worst; 2,097 crops, 22 MB, were held at the end.
-Pictures: `process/07-runs/disc3-crops/crops.png`.
+Pictures, from after the fix: `process/07-runs/disc3-crops/crops.png`.
 
 **The node, against a fake camera and a fake model server** on a ROS domain
 of its own: one box, one promoted object, one request, and the name on
 `/semantic/discovered` 1.5 s after promotion. It found one bug the unit tests
 had missed (rclpy refuses a built-in as a callback), now fixed and tested.
+
+**Why Fresca can B was lost.** It was found (object 63: 119 sightings, 149
+hits, 2 misses) and then ruled out as "wall". It stood about 0.2 m from the
+end of the standing record covers, and association joined the two: 55
+sightings are the can's height, the other 64 mostly the covers (median 0.32 m
+tall). They pulled the centre to 0.13 m from the covers' cells, inside the
+0.15 m reach; the can's own sightings centre 0.19 m away.
+
+**Fixed:** the map judges an object where the sightings whose height is
+within 30% of the object's are centred, if there are at least 5 of them
+(`TrackedObject.usual_height_xy_m`); otherwise at its centre, as before. The
+merge itself stays, and so does the published position. Both recordings
+replayed as above, old rule against new, over promoted objects not dropped:
+
+| | Objects | Verdicts changed |
+|---|---|---|
+| `disc3` | 42 | 4: can B (63) kept; 28, a stretch by a wall, now kept; 38, not a listed object, now ruled out; 18 "unknown" to "wall", out either way |
+| `sun01` | 36 | none |
+
+`disc3` ends with 16 objects, 14 with a crop, all six listed ones among them.
+Judging 118 objects takes 11 ms.
+
+**Real names, one photo an object** (the 12 from before the fix; the user
+agreed to send them): 0.21 to 0.29 s each.
+
+| # | What it is | Name |
+|---|---|---|
+| 0 | Fresca can A | can |
+| 41 | Diet Coke can | can |
+| 57 | photo box | box |
+| 25 | little box | block |
+| 40 | red block, brick pattern | **wall** |
+| 132 | pile on a shelf | box |
+| 47, 105, 45, 90 | furniture, background | desk, shoji screen, shelves, cables |
+| 33 | edge of a black box, chair behind | chair; the description adds a person who is not there |
+| 8 | dark corner | **tool**, invented |
+
+The model always names something, so a name is no evidence of an object.
+
+**Cold start.** On the first try the first photo passed the client's 2 s
+limit, and the 30 s absence window then refused the other 11; seconds later
+all 12 were answered. `RoboflowModels.wake` now calls the naming model too,
+with a blank picture, before serving. Run for real, CLIP took 12.2 s and the
+naming model 0.8 s, so this time it was not cold: how long a cold one takes
+is still not measured.

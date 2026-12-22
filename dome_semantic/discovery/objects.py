@@ -1,7 +1,7 @@
 #!/usr/bin/env python3
 # objects — sightings joined into objects, and the solid ones promoted
 # Author: Pito Salas and Claude Code
-# Version: 7
+# Version: 8
 # Created: 2026-12-20
 # Updated: 2026-12-22
 # Open Source Under MIT license
@@ -42,6 +42,14 @@ from dataclasses import dataclass, field
 import numpy as np
 
 from dome_semantic.discovery.crops import ObjectCrop
+
+# A sighting's height or width agrees with the object's usual one when it is
+# within this share of it.
+SIZE_SLACK = 0.3
+
+
+def agrees(value_m: float, usual_m: float) -> bool:
+    return abs(value_m - usual_m) <= SIZE_SLACK * usual_m
 
 
 @dataclass(frozen=True)
@@ -128,6 +136,21 @@ class TrackedObject:
                 np.median([s.height_m for s in self.sightings])
             )
         return self.cached_height_m
+
+    def usual_height_xy_m(self, min_sightings: int) -> np.ndarray:
+        """The centre of the sightings whose height agrees with the object's.
+
+        Sightings of a taller or lower neighbour, joined by mistake, are left
+        out. With fewer than `min_sightings` that agree, it is `xy_m`.
+        """
+        agreeing_xy_m = [
+            sighting.map_xy_m
+            for sighting in self.sightings
+            if agrees(sighting.height_m, self.height_m)
+        ]
+        if len(agreeing_xy_m) < min_sightings:
+            return self.xy_m
+        return np.mean(agreeing_xy_m, axis=0)
 
     def add(self, sighting: Sighting) -> None:
         self.sightings.append(sighting)

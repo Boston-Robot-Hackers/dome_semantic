@@ -38,7 +38,8 @@ depending on the object-detection stack directly.
     (0.20–0.40 m); an object is promoted at 5 sightings from 2 viewpoints.
   - An object is removed when more frames see past its place than see it
     (H1).
-  - Objects on a long wall of the lidar map are set aside as structure.
+  - Objects on a long wall of the lidar map are set aside as structure,
+    judged where the sightings of the object's usual height are.
   - **Kept apart from Track:** no shared state, and Track's label-constrained
     association is unchanged. Discovered objects get their own output; the
     `SemanticTargetArray` contract does not change until objects have names.

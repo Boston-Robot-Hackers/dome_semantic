@@ -1,7 +1,7 @@
 #!/usr/bin/env python3
 # live_chain — the label-free discovery chain, fed one frame at a time
 # Author: Pito Salas and Claude Code
-# Version: 4
+# Version: 5
 # Created: 2026-12-20
 # Updated: 2026-12-22
 """Label-free discovery as the robot drives: proposer, placement,
@@ -136,11 +136,19 @@ class LiveChain:
         self.judge_structure()
 
     def judge_structure(self) -> None:
-        """Rule out, or clear, each object by the map; record each change."""
+        """Rule out, or clear, each object by the map; record each change.
+
+        Judged where the sightings of the object's usual height are: a can
+        joined by sightings of what stood 0.2 m away, against the wall, was
+        pulled within reach of the wall (`disc3`, the second Fresca can).
+        """
         if self.structure_map is None:
             return
         for tracked in self.objects:
-            verdict = self.structure_map.verdict(tracked.xy_m, self.tuning.structure)
+            place_xy_m = tracked.usual_height_xy_m(
+                self.tuning.association.min_sightings
+            )
+            verdict = self.structure_map.verdict(place_xy_m, self.tuning.structure)
             if verdict != tracked.structure:
                 tracked.structure = verdict
                 kind = verdict or "cleared"

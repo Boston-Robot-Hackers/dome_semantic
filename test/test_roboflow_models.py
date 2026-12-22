@@ -1,7 +1,7 @@
 #!/usr/bin/env python3
 # test_roboflow_models — the Roboflow models against a fake Roboflow
 # Author: Pito Salas and Claude Code
-# Version: 1
+# Version: 2
 # Created: 2026-12-22
 # Updated: 2026-12-22
 # Open Source Under MIT license
@@ -161,6 +161,16 @@ def test_roboflow_unreachable_is_a_model_error():
     models = RoboflowModels("test-key", "http://127.0.0.1:1")
     with pytest.raises(ModelReplyError):
         models.embed_words(["can"])
+
+
+def test_waking_calls_both_models_whatever_the_answer(models, roboflow):
+    roboflow.word_vectors["a photo of a object"] = [1, 0]
+    roboflow.answer = "The picture is blank."
+    models.wake()
+    assert [path for path, _, _ in roboflow.requests] == [
+        "/clip/embed_text",
+        "/infer/lmm",
+    ]
 
 
 def test_whole_frames_are_refused_without_sending_them(client, roboflow):

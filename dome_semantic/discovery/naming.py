@@ -1,7 +1,7 @@
 #!/usr/bin/env python3
 # naming — asks the model server for a name for each promoted object
 # Author: Pito Salas and Claude Code
-# Version: 1
+# Version: 2
 # Created: 2026-12-22
 # Updated: 2026-12-22
 # Open Source Under MIT license
@@ -28,16 +28,13 @@ import numpy as np
 
 from dome_semantic.discovery.crops import ObjectCrop
 from dome_semantic.discovery.live_chain import status_of
-from dome_semantic.discovery.objects import TrackedObject
+from dome_semantic.discovery.objects import TrackedObject, agrees
 from dome_semantic.model_service.client import (
     ModelClient,
     ModelServerError,
     ModelServerUnavailable,
 )
 from dome_semantic.model_service.wire import Naming
-
-# A crop counts when its height and width are within this share of the usual.
-SIZE_SLACK = 0.3
 
 
 @dataclass(frozen=True)
@@ -47,10 +44,6 @@ class NamingResult:
     object_id: int
     naming: Naming | None
     error: ModelServerError | None
-
-
-def agrees(value_m: float, usual_m: float) -> bool:
-    return abs(value_m - usual_m) <= SIZE_SLACK * usual_m
 
 
 def best_crop(tracked: TrackedObject) -> ObjectCrop | None:

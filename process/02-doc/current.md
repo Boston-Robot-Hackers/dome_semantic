@@ -8,27 +8,23 @@ commands and gotchas.
 
 ### Status when we left off (2026-12-22)
 
-- **Nothing from 2026-12-22 is committed.** It is all on disk, on `main`;
-  the suite passes (188) and ruff is clean. **First thing next session:**
-  the user was asked whether to commit and push, then start TF39.9; no
-  answer yet. New files: `model_service/model_common.py`,
-  `model_service/roboflow_models.py`, `test/test_roboflow_models.py`. Also
-  uncommitted, from before that work: F41/TF41 moved to `deferred/`, F40's
-  priority, two `.vscode/` files.
+- **Not pushed:** the 2026-12-22 commits, here and in `dome_semantic_msgs`.
 - **Roboflow is the host for naming (user, 2026-12-22); TF39.7.** The
   server does describe, nearest word and name on the robot's localhost, the
   client unchanged; about 0.3 s a call on Roboflow's sample picture. Start
   it with `python3 -m dome_semantic.model_service.roboflow_models`; the key
   is `ROBOFLOW_API_KEY`, set in `~/.bashrc`. Whole frames are
   not offered. Numbers and terms: `TF39-results.md`.
-- **TF39.9 is built and tested offline** (202 tests; no picture sent). Off
-  unless `--unit discovery --model_server_url http://127.0.0.1:8765`, with
-  `roboflow_models` started first. **Left:** the user judges
-  `process/07-runs/disc3-crops/crops.png`, then real names. The new `name`
-  and `description` fields are in `dome_semantic_msgs`, a repo of its own.
-- **Waiting on the user, before more pictures of the house are sent:**
-  which Roboflow plan it is, and whether its data use setting is off. Also
-  revoke the key pasted in chat on 2026-12-22, if still active.
+- **TF39.9 works on `disc3`:** 12 photos named by Roboflow, about 0.3 s
+  each; four of the five listed objects among them well enough. One photo
+  an object for now (user, 2026-12-22); several, taken from different
+  directions and voted on, is the idea for later. Off unless `--unit
+  discovery --model_server_url http://127.0.0.1:8765`, with
+  `roboflow_models` started first. **Left:** a live run with names.
+- **A live run may send its photos to Roboflow** (user, 2026-12-22). The
+  plan is Research; the data use setting's state is not known.
+- **Waiting on the user:** revoke the key pasted in chat on 2026-12-22, if
+  still active.
 - **Standing-still slowdown: diagnosed, fix waiting on the user's go.** 75
   to 90% of a placement is H1's votes, each turning an object's whole pixel
   patch into points. Sampling at most 1,500 pixels a patch (offline,
@@ -49,7 +45,7 @@ commands and gotchas.
 
 ### Next
 
-**Approved and started: TF39.9** (user, 2026-12-22), offline, no pictures sent. The order across
+**In progress: TF39.9** (user, 2026-12-22); a live run is left. The order across
 DOME packages is dome2's `stack/backlog-rank.md`; `make -C
 ~/ros2_ws/src/dome2 backlog`.
 
