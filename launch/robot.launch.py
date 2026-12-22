@@ -1,15 +1,17 @@
 #!/usr/bin/env python3
 # robot.launch.py — dome_semantic on the physical robot: one unit per launch
 # Author: Pito Salas and Claude Code
-# Version: 2
+# Version: 3
 # Created: 2026-11-18
-# Updated: 2026-12-21
+# Updated: 2026-12-22
 # Open Source Under MIT license
 #
 # Usage:
 #   bl dome_semantic robot.launch.py --map_name <name>
 #   bl dome_semantic robot.launch.py --map_name <name> --static_map_odom true
 #   bl dome_semantic robot.launch.py --unit discovery
+#   bl dome_semantic robot.launch.py --unit discovery \
+#       --model_server_url http://127.0.0.1:8765
 """Start one of dome_semantic's units: `semantic_map` or `discovery`.
 
 - `semantic_map` (the default): `semantic_map_node`, which keeps the
@@ -36,6 +38,7 @@ def robot_launch(
     map_name: str = "",
     publish_every_n: int = 5,
     static_map_odom: bool = False,
+    model_server_url: str = "",
 ):
     """Start one unit, plus an identity map→odom TF if asked.
 
@@ -47,6 +50,9 @@ def robot_launch(
 
     publish_every_n is passed to semantic_map_node as its param of the same
     name. "discovery" saves nothing, so it takes neither.
+
+    model_server_url is for "discovery": the model server that names the
+    objects, started separately. Empty, no picture is sent anywhere.
 
     static_map_odom also starts an identity `map→odom` static transform, the
     no-SLAM setup for bench checks. Never combine it with SLAM: both would
@@ -70,7 +76,12 @@ def robot_launch(
         )
 
     if unit == "discovery":
-        bl.node("dome_semantic", "discovery_node", name="discovery_node")
+        bl.node(
+            "dome_semantic",
+            "discovery_node",
+            name="discovery_node",
+            params={"model_server_url": model_server_url},
+        )
         return
 
     bl.node(

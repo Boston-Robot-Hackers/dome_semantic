@@ -21,11 +21,11 @@ commands and gotchas.
   it with `python3 -m dome_semantic.model_service.roboflow_models`; the key
   is `ROBOFLOW_API_KEY`, set in `~/.bashrc`. Whole frames are
   not offered. Numbers and terms: `TF39-results.md`.
-- **Next, TF39.9:** the node sends one good crop of each promoted object
-  and publishes its name. Crop only from a frame that sighted the object,
-  by a sighting whose height agrees with the object's; the working example
-  is `prototypes/proto-4/name_disc3.py` (local only). It can be built and
-  tested without sending any picture.
+- **TF39.9 is built and tested offline** (202 tests; no picture sent). Off
+  unless `--unit discovery --model_server_url http://127.0.0.1:8765`, with
+  `roboflow_models` started first. **Left:** the user judges
+  `process/07-runs/disc3-crops/crops.png`, then real names. The new `name`
+  and `description` fields are in `dome_semantic_msgs`, a repo of its own.
 - **Waiting on the user, before more pictures of the house are sent:**
   which Roboflow plan it is, and whether its data use setting is off. Also
   revoke the key pasted in chat on 2026-12-22, if still active.

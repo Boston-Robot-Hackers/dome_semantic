@@ -1,9 +1,9 @@
 #!/usr/bin/env python3
 # objects — sightings joined into objects, and the solid ones promoted
 # Author: Pito Salas and Claude Code
-# Version: 6
+# Version: 7
 # Created: 2026-12-20
-# Updated: 2026-12-21
+# Updated: 2026-12-22
 # Open Source Under MIT license
 """Label-free discovery, step 3: which sightings are the same thing.
 
@@ -41,6 +41,8 @@ from dataclasses import dataclass, field
 
 import numpy as np
 
+from dome_semantic.discovery.crops import ObjectCrop
+
 
 @dataclass(frozen=True)
 class AssociationTuning:
@@ -68,6 +70,8 @@ class Sighting:
     # The candidate's largest dimension and its height.
     size_m: float
     height_m: float
+    # Its picture, when naming is on and the colour picture shows it whole.
+    crop: ObjectCrop | None = None
 
 
 @dataclass(frozen=True)

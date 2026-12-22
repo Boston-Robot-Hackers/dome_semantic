@@ -42,8 +42,8 @@ depending on the object-detection stack directly.
   - **Kept apart from Track:** no shared state, and Track's label-constrained
     association is unchanged. Discovered objects get their own output; the
     `SemanticTargetArray` contract does not change until objects have names.
-  - **Naming comes later** (H5), from an optional model server over
-    HTTP: Roboflow's hosted models, reached from the robot. Outlining whole
+  - **Naming** (H5) is off by default: it comes from an optional model
+    server over HTTP: Roboflow's hosted models, reached from the robot. Outlining whole
     frames is not offered. Discovery works without the server.
 
 ## Origin

@@ -1,7 +1,7 @@
 #!/usr/bin/env python3
 # test_discovery_parts — the map verdict, the saved medians, and the message
 # Author: Pito Salas and Claude Code
-# Version: 2
+# Version: 3
 # Created: 2026-12-21
 # Updated: 2026-12-22
 """Unit tests for the pieces of label-free discovery changed in TF39.4:
@@ -20,6 +20,7 @@ from dome_semantic.discovery.objects import (
 )
 from dome_semantic.discovery.structure import StructureMap, StructureTuning
 from dome_semantic.discovery_messages import object_markers, object_message, time_msg
+from dome_semantic.model_service.wire import Naming
 
 # 1 m square at 10 cm, origin (0, 0): a 0.6 m wall along row 2, a 0.2 m
 # stub at row 7, and an unknown cell at (5, 5).
@@ -102,6 +103,16 @@ def test_object_message_carries_status_place_and_times():
     assert (message.first_seen.sec, message.last_seen.sec) == (10, 11)
     tracked.structure = "wall"
     assert object_message(tracked).status == DiscoveredObject.STATUS_WALL
+
+
+def test_a_name_goes_out_with_the_object_and_its_label():
+    tracked = promoted_object()
+    can = Naming("can", "A soda can.", None, "")
+    message = object_message(tracked, can)
+    assert (message.name, message.description) == ("can", "A soda can.")
+    assert object_message(tracked).name == ""
+    _, label = object_markers(tracked, time_msg(0.0), can)
+    assert "can" in label.text.split()
 
 
 def test_only_non_candidates_get_a_label():

@@ -1,9 +1,9 @@
 #!/usr/bin/env python3
 # placement — sightings placed on the map once slam's key scans bracket them
 # Author: Pito Salas and Claude Code
-# Version: 3
+# Version: 4
 # Created: 2026-12-20
-# Updated: 2026-12-20
+# Updated: 2026-12-22
 # Open Source Under MIT license
 """Label-free discovery, step 2: where on the map a sighting is.
 
@@ -26,6 +26,7 @@ from dataclasses import dataclass
 
 import numpy as np
 
+from dome_semantic.discovery.crops import ObjectCrop
 from dome_semantic.discovery.objects import Sighting
 from dome_semantic.discovery.see_through import DepthView
 
@@ -62,6 +63,7 @@ class HeldSighting:
     in_base_xy_m: np.ndarray
     size_m: float
     height_m: float
+    crop: ObjectCrop | None = None
 
 
 @dataclass(frozen=True)
@@ -153,6 +155,7 @@ def place_ready(
                 base_in_map[:2, 3],
                 item.size_m,
                 item.height_m,
+                item.crop,
             )
         )
     return placed, waiting

@@ -1,7 +1,7 @@
 #!/usr/bin/env python3
 # discovery_node — label-free object discovery live, shown as RViz markers
 # Author: Pito Salas and Claude Code
-# Version: 6
+# Version: 7
 # Created: 2026-12-20
 # Updated: 2026-12-22
 """A first, rough cut of F39's discovery node (part of TF39.4).
@@ -16,6 +16,12 @@ Telemetry, in the log (`discovery.telemetry`): every 10 s one summary
 line, and one line per decision as it is made. A warning comes once when
 depth frames arrive without the camera info.
 
+Naming is off unless the `model_server_url` param is set, since it sends
+pictures of the house to a hosted model. With it, the colour picture
+(`/oak/image/compressed`, `/oak/camera_info`) is read too, each promoted
+object's best crop goes to that server (`discovery.naming`), and the name is
+published with the object.
+
 Inputs: `/oak/depth` (16UC1 mm), `/oak/depth_small/camera_info` (the full
 picture's pinhole numbers are scaled up from it, as `prototypes/bag_reader`
 does), slam's `/pose` (one message per key scan) and `/map`, and TF (`odom ->
@@ -29,7 +35,7 @@ is not known when the node starts after slam. Started by `robot.launch.py
 import os
 import threading
 import time
-from collections import Counter
+from collections import Counter, deque
 
 import numpy as np
 import rclpy
@@ -47,15 +53,22 @@ from rclpy.qos import (
     qos_profile_sensor_data,
 )
 from rclpy.time import Time
-from sensor_msgs.msg import CameraInfo, Image
+from sensor_msgs.msg import CameraInfo, CompressedImage, Image
 from threadpoolctl import threadpool_limits
 from visualization_msgs.msg import Marker, MarkerArray
 
+from dome_semantic.discovery.crops import ColourFrame
 from dome_semantic.discovery.live_chain import LiveChain, LiveTuning
+from dome_semantic.discovery.naming import ObjectNamer
 from dome_semantic.discovery.placement import KeyScan, planar_matrix
 from dome_semantic.discovery.structure import StructureMap
-from dome_semantic.discovery.telemetry import decision_line, report_line
+from dome_semantic.discovery.telemetry import (
+    decision_line,
+    naming_line,
+    report_line,
+)
 from dome_semantic.discovery_messages import (
+    colour_intrinsics,
     depth_intrinsics,
     floor_pose,
     full_matrix,
@@ -63,9 +76,12 @@ from dome_semantic.discovery_messages import (
     object_message,
     stamp_s,
 )
+from dome_semantic.model_service.client import ModelClient
 
 DEPTH_TOPIC = "/oak/depth"
 SMALL_INFO_TOPIC = "/oak/depth_small/camera_info"
+COLOUR_TOPIC = "/oak/image/compressed"
+COLOUR_INFO_TOPIC = "/oak/camera_info"
 KEY_SCAN_TOPIC = "/pose"
 MAP_TOPIC = "/map"
 OBJECTS_TOPIC = "/semantic/discovered"
@@ -84,6 +100,9 @@ NICENESS = 10
 REPORT_PERIOD_S = 10.0
 # Frames arriving this long with no camera info is a stall worth a warning.
 NO_INFO_WARN_S = 5.0
+NAMING_PERIOD_S = 1.0
+# Colour pictures kept until their depth frame comes, which is just after.
+COLOUR_FRAMES_KEPT = 15
 
 
 class DiscoveryNode(Node):
@@ -124,7 +143,59 @@ class DiscoveryNode(Node):
             PoseWithCovarianceStamped, KEY_SCAN_TOPIC, self.take_key_scan, 10
         )
         self.create_subscription(OccupancyGrid, MAP_TOPIC, self.take_map, MAP_QOS)
+        self.colour_info: CameraInfo | None = None
+        self.colour_pictures: deque[CompressedImage] = deque(maxlen=COLOUR_FRAMES_KEPT)
+        self.namer: ObjectNamer | None = None
+        server_url = self.declare_parameter("model_server_url", "").value
+        if server_url:
+            self.start_naming(server_url)
         self.get_logger().info("waiting for slam's first key scan on /pose")
+
+    def start_naming(self, server_url: str) -> None:
+        self.namer = ObjectNamer(ModelClient(server_url))
+        self.create_subscription(
+            CameraInfo,
+            COLOUR_INFO_TOPIC,
+            self.take_colour_info,
+            qos_profile_sensor_data,
+        )
+        self.create_subscription(
+            CompressedImage,
+            COLOUR_TOPIC,
+            self.take_colour,
+            qos_profile_sensor_data,
+        )
+        self.create_timer(NAMING_PERIOD_S, self.update_names)
+        self.get_logger().info(f"naming on: crops go to {server_url}")
+
+    def take_colour_info(self, info: CameraInfo) -> None:
+        self.colour_info = info
+
+    def take_colour(self, picture: CompressedImage) -> None:
+        self.colour_pictures.append(picture)
+
+    def update_names(self) -> None:
+        """Take the names that have come, and ask for the ones missing."""
+        if self.chain is None:
+            return
+        results = self.namer.update(self.chain.objects)
+        for result in results:
+            self.get_logger().info(naming_line(result))
+        if any(result.naming is not None for result in results):
+            self.publish_state()
+
+    def colour_frame(self, stamp) -> ColourFrame | None:
+        """The colour picture with a depth frame's stamp; the camera gives both
+        the same one. None with naming off, or when it did not come."""
+        if self.namer is None:
+            return None
+        picture = next(
+            (p for p in self.colour_pictures if p.header.stamp == stamp), None
+        )
+        if picture is None or self.colour_info is None:
+            self.counts["frame_no_colour"] += 1
+            return None
+        return ColourFrame(bytes(picture.data), colour_intrinsics(self.colour_info))
 
     def spin_tf(self) -> None:
         """Deliver TF; daemon and never joined, as in semantic_map_node."""
@@ -134,6 +205,8 @@ class DiscoveryNode(Node):
             pass
 
     def destroy_node(self) -> None:
+        if self.namer is not None:
+            self.namer.close()
         self.tf_executor.shutdown()
         self.tf_node.destroy_node()
         super().destroy_node()
@@ -296,6 +369,7 @@ class DiscoveryNode(Node):
             planar_matrix(*odom_pose),
             depth_mm,
             depth_intrinsics(self.small_info, depth.width),
+            self.colour_frame(depth.header.stamp),
         )
         self.time_ms("frame", started_s)
         self.counts["frame_used"] += 1
@@ -308,16 +382,24 @@ class DiscoveryNode(Node):
         """Every object, as the message and as markers."""
         stamp = self.get_clock().now().to_msg()
         found = DiscoveredObjectArray(
-            objects=[object_message(tracked) for tracked in self.chain.objects]
+            objects=[
+                object_message(tracked, self.naming_of(tracked))
+                for tracked in self.chain.objects
+            ]
         )
         found.header.frame_id, found.header.stamp = "map", stamp
         self.objects.publish(found)
         self.publish_markers(stamp)
 
+    def naming_of(self, tracked):
+        return None if self.namer is None else self.namer.names.get(tracked.object_id)
+
     def publish_markers(self, stamp) -> None:
         array = MarkerArray(markers=[Marker(action=Marker.DELETEALL)])
         for tracked in self.chain.objects:
-            array.markers.extend(object_markers(tracked, stamp))
+            array.markers.extend(
+                object_markers(tracked, stamp, self.naming_of(tracked))
+            )
         self.markers.publish(array)
         self.counts["markers"] += 1
 

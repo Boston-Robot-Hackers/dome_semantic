@@ -417,3 +417,34 @@ crops of Roboflow's sample picture:
 - **The Mac's prompt misleads this model:** it mentions a robot, and a man
   carrying a dog was named "robot". The prompt used here does not.
 - **Not yet run on `disc3` crops with this prompt,** pending the terms.
+
+## TF39.9 — Naming, built offline (2026-12-22)
+
+No picture was sent anywhere. Colour and depth frames carry the same stamp
+and the colour one arrives first (`disc3`, `sun01`), so each candidate is
+cut out of its own frame's colour picture, placed by its own position in
+that frame; the map plays no part (`discovery/crops.py`). The square is tight around the
+box measured for the candidate. An object's best crop is the sharpest, inside
+that box, of those whose height and width are within 30% of the object's
+usual ones (`discovery/naming.py`). Each promoted object is asked about
+once, on a worker thread, and keeps its name for the run.
+
+**The first version's crops were poor (the user, 2026-12-22).** A cylinder
+as wide as the object's largest side, plus slack and a 40% margin, made a can
+a fifth of its picture; sharpness over the whole square favoured busy
+backgrounds; and slivers of big things were chosen. The three changes above
+fix those.
+
+**`disc3` through the package, as live** (`prototypes/proto-4/replay_crops.py`,
+local only; one frame in five, the standing-still rule on, the saved map
+judging the objects): 15 objects promoted at the end, 12 with a crop to send.
+Five of the six listed objects are among them and plain to see: Fresca can A,
+little box, red block, Diet Coke can, photo box. **Fresca can B is not among
+the 15**; not yet looked into. The rest are furniture and wall. Cropping takes
+5 ms a frame (median), 13 ms at worst; 2,097 crops, 22 MB, were held at the end.
+Pictures: `process/07-runs/disc3-crops/crops.png`.
+
+**The node, against a fake camera and a fake model server** on a ROS domain
+of its own: one box, one promoted object, one request, and the name on
+`/semantic/discovered` 1.5 s after promotion. It found one bug the unit tests
+had missed (rclpy refuses a built-in as a callback), now fixed and tested.

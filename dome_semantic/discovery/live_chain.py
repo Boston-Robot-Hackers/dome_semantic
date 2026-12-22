@@ -1,14 +1,15 @@
 #!/usr/bin/env python3
 # live_chain — the label-free discovery chain, fed one frame at a time
 # Author: Pito Salas and Claude Code
-# Version: 3
+# Version: 4
 # Created: 2026-12-20
-# Updated: 2026-12-21
+# Updated: 2026-12-22
 """Label-free discovery as the robot drives: proposer, placement,
 association and H1, in time order. Pure numpy, no ROS; the node feeds it.
 
 - `add_frame`: the proposer runs on the depth picture; its candidates and
-  the picture itself are held, with the robot's odometry pose.
+  the picture itself are held, with the robot's odometry pose. Given the
+  colour picture too, each candidate is cut out of it, for naming.
 - `add_key_scan`: slam kept a scan. Everything held up to it is placed; the
   sightings join the catalogue, it is settled, and then the placed pictures
   vote on every object (H1, approach A of TF39.3).
@@ -31,6 +32,7 @@ from dataclasses import dataclass, field
 
 import numpy as np
 
+from dome_semantic.discovery.crops import ColourFrame, crop_candidates
 from dome_semantic.discovery.objects import (
     AssociationTuning,
     Decision,
@@ -88,10 +90,14 @@ class LiveChain:
         base_in_odom: np.ndarray,
         depth_mm: np.ndarray,
         intrinsics,
+        colour: ColourFrame | None = None,
     ) -> int:
         """Hold one depth picture and its candidates. Out: how many."""
         found = propose(depth_mm, intrinsics, self.camera_in_base, self.tuning.proposer)
-        for candidate in found:
+        crops = [None] * len(found)
+        if colour is not None:
+            crops = crop_candidates(found, colour, self.camera_in_base)
+        for candidate, crop in zip(found, crops, strict=True):
             self.held_sightings.append(
                 HeldSighting(
                     stamp_s,
@@ -99,6 +105,7 @@ class LiveChain:
                     np.array([candidate.x_m, candidate.y_m]),
                     candidate.size_m,
                     candidate.height_m,
+                    crop,
                 )
             )
         self.held_views.append(HeldView(stamp_s, base_in_odom, depth_mm, intrinsics))

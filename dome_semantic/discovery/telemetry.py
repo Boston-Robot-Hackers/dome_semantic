@@ -1,13 +1,14 @@
 #!/usr/bin/env python3
 # telemetry — discovery's log lines: one per decision, one per report period
 # Author: Pito Salas and Claude Code
-# Version: 2
+# Version: 3
 # Created: 2026-12-21
 # Updated: 2026-12-22
 """The text `discovery_node` logs, built from counts and the chain; no ROS.
 
 - `decision_line`: one decision of the catalogue, H1 or the map, with
   where the object is and its counts.
+- `naming_line`: what came of asking for one object's name.
 - `report_line`: one summary of a report period: frames in, used, and why
   the rest were not; key scans; maps; placements; decisions; timings; what
   is held; the catalogue's size by status.
@@ -17,6 +18,7 @@ from collections import Counter
 
 from dome_semantic.discovery import see_through
 from dome_semantic.discovery.live_chain import LiveChain
+from dome_semantic.discovery.naming import NamingResult
 from dome_semantic.discovery.objects import Decision, TrackedObject
 
 
@@ -32,6 +34,15 @@ def decision_line(decision: Decision, tracked: TrackedObject | None) -> str:
         f"{line} at ({x_m:.2f}, {y_m:.2f}) size={tracked.size_m:.2f} m "
         f"sightings={len(tracked.sightings)} viewpoints={tracked.viewpoint_count} "
         f"hits/misses={tracked.hit_frames}/{tracked.miss_frames}"
+    )
+
+
+def naming_line(result: NamingResult) -> str:
+    if result.naming is None:
+        return f"naming: #{result.object_id} got no name: {result.error}"
+    return (
+        f"naming: #{result.object_id} is {result.naming.name!r}: "
+        f"{result.naming.description}"
     )
 
 
@@ -53,7 +64,8 @@ def report_line(counts: Counter, timings_ms: dict, chain: LiveChain | None) -> s
     frames = (
         f"frames in={counts['frame_in']} used={counts['frame_used']} "
         f"thinned={counts['frame_thinned']} no_chain={counts['frame_no_chain']} "
-        f"no_info={counts['frame_no_info']} no_tf={counts['frame_no_tf']}"
+        f"no_info={counts['frame_no_info']} no_tf={counts['frame_no_tf']} "
+        f"no_colour={counts['frame_no_colour']}"
     )
     scans = (
         f"scans in={counts['scan_in']} added={counts['scan_added']} "

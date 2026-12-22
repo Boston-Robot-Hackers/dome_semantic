@@ -15,7 +15,7 @@
 | TF39.6 | Run it live on the robot | done (the user's decision, 2026-12-22), on the `live1221c` run: every placed object kept, 9 kept of 84 (`process/07-runs/live1221c/results.md`). Not shown: an object taken away disappearing; one or two objects appeared twice |
 | TF39.7 | H0: the model server | done (the user's decision, 2026-12-22): server, client and tests (`dome_semantic/model_service/`), with Roboflow as the host for describe, nearest word and name, about 0.3 s a call. Whole frames fail on a CPU (52 s on the VM); the Mac will not be tried natively: Roboflow only (the user, 2026-12-22). `TF39-results.md` |
 | TF39.8 | H3: appearance proposes | on hold (2026-12-22): needs whole frames outlined, which only the Mac was to do. Look again if TF39.10 shows geometry missing objects |
-| TF39.9 | H5: naming, with size and a verdict | in progress (approved 2026-12-22): built offline first, no pictures sent |
+| TF39.9 | H5: naming, with size and a verdict | in progress (2026-12-22): built and tested offline, no pictures sent: crops, `ObjectNamer`, name and description in `DiscoveredObject`, off unless `--model_server_url` is given. Left: real names, on a recording and live, for the user to accept or reject. `TF39-results.md` |
 | TF39.10 | The hard-case held-out recording | not done |
 | TF39.11 | Write the tests | not done |
 

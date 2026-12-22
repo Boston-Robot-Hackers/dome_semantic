@@ -1,9 +1,9 @@
 #!/usr/bin/env python3
 # test_robot_launch — robot.launch.py wiring, checked against a fake BetterLaunch
 # Author: Pito Salas and Claude Code
-# Version: 2
+# Version: 3
 # Created: 2026-11-18
-# Updated: 2026-12-21
+# Updated: 2026-12-22
 # Open Source Under MIT license
 
 """Runs the launch function against a fake BetterLaunch, so no process starts.
@@ -107,3 +107,5 @@ def test_discovery_unit_starts_only_discovery_without_a_map_name():
     load_launch_function(fake_bl)(unit="discovery")
     started = [call.args[:2] for call in fake_bl.return_value.node.call_args_list]
     assert started == [("dome_semantic", "discovery_node")]
+    params = fake_bl.return_value.node.call_args.kwargs["params"]
+    assert params["model_server_url"] == ""

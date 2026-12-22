@@ -1,7 +1,7 @@
 #!/usr/bin/env python3
 # discovery_messages — discovery's objects to and from ROS messages
 # Author: Pito Salas and Claude Code
-# Version: 2
+# Version: 3
 # Created: 2026-12-21
 # Updated: 2026-12-22
 """Conversions for `discovery_node`, kept out of the node so they can be
@@ -13,7 +13,7 @@ In: TF poses and transforms, the reduced camera info. Out: the
 - grey: a candidate; green: promoted; red: removed by H1; orange: ruled out
   by slam's map (on a wall, or in unknown space).
 - over each object that is not a candidate, its id and hit/miss frames
-  ("12 30/4") in black, at 1.2 m.
+  ("12 30/4", or "12 can 30/4" once it has a name) in black, at 1.2 m.
 """
 
 import numpy as np
@@ -28,6 +28,7 @@ from visualization_msgs.msg import Marker
 from dome_semantic.discovery.live_chain import status_of
 from dome_semantic.discovery.objects import TrackedObject
 from dome_semantic.discovery.proposer import Intrinsics
+from dome_semantic.model_service.wire import Naming
 
 SCHEMA_VERSION = 1
 # Above anything the proposer keeps (1 m), so no cylinder hides a label.
@@ -68,6 +69,10 @@ def full_matrix(transform) -> np.ndarray:
     return matrix
 
 
+def colour_intrinsics(info: CameraInfo) -> Intrinsics:
+    return Intrinsics(info.k[0], info.k[4], info.k[2], info.k[5])
+
+
 def depth_intrinsics(small_info: CameraInfo, depth_width_px: int) -> Intrinsics:
     """The full depth picture's pinhole numbers, from the reduced one's.
 
@@ -85,11 +90,13 @@ def depth_intrinsics(small_info: CameraInfo, depth_width_px: int) -> Intrinsics:
     )
 
 
-def label_marker(tracked, header) -> Marker:
-    """The object's id and its hit/miss frames, in black, above everything."""
+def label_marker(tracked, header, naming: Naming | None) -> Marker:
+    """The object's id, its name if it has one, and its hit/miss frames, in
+    black, above everything."""
     label = Marker(ns="labels", type=Marker.TEXT_VIEW_FACING, id=tracked.object_id)
     label.header, label.color = header, BLACK
-    label.text = f"{tracked.object_id} {tracked.hit_frames}/{tracked.miss_frames}"
+    title = f"{tracked.object_id} {naming.name}" if naming else tracked.object_id
+    label.text = f"{title} {tracked.hit_frames}/{tracked.miss_frames}"
     label.pose.position.x, label.pose.position.y = map(float, tracked.xy_m)
     label.pose.position.z = LABEL_HEIGHT_M
     label.pose.orientation.w = 1.0
@@ -118,7 +125,9 @@ def time_msg(seconds: float) -> TimeMsg:
     return TimeMsg(sec=sec, nanosec=nanosec)
 
 
-def object_message(tracked: TrackedObject) -> DiscoveredObject:
+def object_message(
+    tracked: TrackedObject, naming: Naming | None = None
+) -> DiscoveredObject:
     """One object as sent. Sightings are kept in time order (placed in order,
     re-sorted after a join), so the first and last are the first and last
     seen."""
@@ -136,10 +145,14 @@ def object_message(tracked: TrackedObject) -> DiscoveredObject:
         miss_frames=tracked.miss_frames,
         first_seen=time_msg(tracked.sightings[0].stamp_s),
         last_seen=time_msg(tracked.sightings[-1].stamp_s),
+        name=naming.name if naming else "",
+        description=naming.description if naming else "",
     )
 
 
-def object_markers(tracked: TrackedObject, stamp: TimeMsg) -> list[Marker]:
+def object_markers(
+    tracked: TrackedObject, stamp: TimeMsg, naming: Naming | None = None
+) -> list[Marker]:
     """The object as a cylinder in its status colour, with a label unless it
     is only a candidate."""
     colour = STATUS_COLOUR[status_of(tracked)]
@@ -154,4 +167,4 @@ def object_markers(tracked: TrackedObject, stamp: TimeMsg) -> list[Marker]:
     body.scale.z = max(tracked.height_m, 0.02)
     if colour is GREY:
         return [body]
-    return [body, label_marker(tracked, body.header)]
+    return [body, label_marker(tracked, body.header, naming)]
