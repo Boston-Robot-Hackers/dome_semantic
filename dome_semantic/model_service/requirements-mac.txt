@@ -1,0 +1,14 @@
+# The Mac's model server (F39 TF39.7), native macOS on Apple silicon; never on the robot.
+# pip install -r requirements-mac.txt
+# MobileSAM weights: weights/mobile_sam.pt from the MobileSAM repository (Apache-2.0).
+torch
+torchvision
+transformers==5.27.1
+timm
+sentencepiece
+protobuf
+pillow
+numpy
+mobile_sam @ git+https://github.com/ChaoningZhang/MobileSAM.git
+# For /name; its model is loaded only with --vlm.
+mlx-vlm

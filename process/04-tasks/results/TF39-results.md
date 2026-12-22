@@ -266,3 +266,45 @@ to 88. **Placement at a standing-still hold still grows:** about 60 ms at
 3 objects, 300 ms at 54, 670 ms at 76, and **about 900 ms at 88**, each
 time the 10 s rule fired at the end of the recording. `d928c81` fixed the
 key-scan case, not this one. Not yet looked into.
+
+## TF39.7 — The Mac's model server, checked on the Pi (2026-12-21)
+
+**Not the H0 measurement:** that needs the Mac. This run only shows that
+the whole path works: `mac_models` on the Pi's CPU (`--device cpu`, a 4 by
+4 grid, the `f38-models` venv), `time_h0.py` reading `disc3` over
+localhost, two frames.
+
+| Endpoint | Model's time, two frames |
+|---|---|
+| `/segment` | 17.9 s and 18.4 s (2 and 3 outlines) |
+| `/describe` | 5.6 s and 3.0 s (2 and 3 crops) |
+| `/nearest_word` | 8.6 s the first time (15 words embedded), then under 1 ms |
+
+- **The round trip adds under 10 ms** on localhost.
+- **`/name` without `--vlm`** answers 500 and the client keeps the server
+  counted as present.
+- The `mlx-vlm` path is untested: it runs only on macOS.
+
+## TF39.7 — on the Mac's Ubuntu VM, CPU only (2026-12-21)
+
+The server on the VM (VMware on the M4 Mac mini, 8 CPUs, PyTorch CPU
+build, `--device cpu`, the default 16 by 16 grid), `time_h0.py` on the Pi
+over the LAN, the first `disc3` frames (512 by 512 JPEG).
+
+| Endpoint (median, 3 frames) | VM, network on | VM, `HF_HUB_OFFLINE=1` | Pi, direct, same grid |
+|---|---|---|---|
+| `/segment`, whole frame | 57 s | **52 s** (18 to 21 outlines) | 148 s |
+| `/describe`, 8 crops | 52 s | **4.9 s** (about 0.6 s a crop) | 9.5 s |
+| `/nearest_word` | 160 s | **under 0.01 s**; 2.9 s the first time | 3.7 s the first time |
+
+- **Online, each SigLIP call waited on huggingface.co** with the CPU
+  idle. Offline is now the server's default (`HF_HUB_OFFLINE`, set before
+  transformers is imported); the first start needs `HF_HUB_OFFLINE=0`.
+- **Whole frames fail H0 on a CPU** by about 50 times (52 s against about
+  1 s). Outlining whole frames (H3) needs a GPU: the Mac natively, or an
+  NVIDIA box.
+- **Crops are cheap even on a CPU:** describing a crop around an object
+  the existing pipeline found (the user's suggestion, 2026-12-21) costs
+  about 0.6 s on the VM, once per new object.
+- Next: the same on the Mac natively (the user wants it, for comparison),
+  and crops around the listed `disc3` objects.
