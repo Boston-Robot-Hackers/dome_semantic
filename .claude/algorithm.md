@@ -46,9 +46,9 @@ and anything the code already records.
    * **The data structures**, each as a table (see *How to write it*),
      with a diagram if necessary. Remove unneeded detail. What is input and
      what is output.
-   * **The specific algorithms**, without unnecessary detail, as Python not
-     meant to run. Each function's docstring gives one line on what it
-     does, then its inputs and outputs, one per line, each explained.
+   * **The specific algorithms**, without unnecessary detail, as
+     pseudocode (see *Pseudocode* below), never as Python or any other
+     programming language.
    * **Tunable constants**: only the constants that decide the outcome,
      each with its value and how it was chosen (measured, fitted to one run,
      a guess). The section and the table's first column both carry this
@@ -92,7 +92,8 @@ stage gets something wrong.
   joined) stay lowercase.
 * **Code font for every name from the code.** A variable, field, function
   or class name is set in backticks every time it appears in the prose,
-  not only the first.
+  not only the first. The one exception is inside pseudocode, where names
+  are italic.
 * **American spelling** in prose: catalog, center, neighbor, meter. A name
   from the code keeps the code's spelling.
 * **Name each input for what it is** (an image, a list of points, a pose),
@@ -113,6 +114,36 @@ stage gets something wrong.
 * **No history**, except a rejected design whose failure explains the
   present one, in a sentence or two in its stage. No dates or feature, task
   or issue numbers; recording names are fine.
+
+# Pseudocode
+
+Pseudocode is typeset Markdown that reads like the algorithm listing of a
+paper, not like a program. It is never put in a code fence.
+
+* **One listing per function.** It opens with the function's name in bold
+  upper case with hyphens (**DROP-DEPTH-STEPS.**), followed on the same
+  line by one sentence on what it does. Where the function is called, the
+  name is upper case and not bold.
+* **Inputs and outputs next**, as a bulleted list: one **In:** or **Out:**
+  item per name, each with what it holds, its shape and its unit.
+* **Steps as a numbered list.** A nested numbered list is the body of a
+  loop or a condition; indentation is never made with spaces.
+* **Bold for keywords**: **for each … do**, **if … then**, **drop … if**,
+  **unless**, **keep only**.
+* **Italics for every name**: a variable, a field (*c.size_m*) or a
+  coordinate (*x*, *y*, *z*). The names are those of the data-structure
+  tables, spelled as in the code.
+* **Mathematical notation, not library calls.** ← for assignment, and
+  ≤, ≥, −, ·, ×, √ and superscripts for arithmetic. An operation a library
+  would do is stated as what it does: "the smallest reading in the 3×3
+  window around *p*", not a filter call.
+* **Plain language for whole-collection steps** ("number the groups of
+  occupied cells that touch, corners included"), with the known
+  algorithm's name in parentheses where there is one.
+* **Constants appear as values with units** (50 mm, 0.04 m), not as their
+  names; the Tunable constants table gives each name.
+* **A filter is one line per rule**, each with its constant, and a few
+  words on what the rule is for where that is not obvious.
 
 # Be accurate
 
