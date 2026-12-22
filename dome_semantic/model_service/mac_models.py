@@ -1,7 +1,7 @@
 #!/usr/bin/env python3
 # mac_models — the models behind the Mac's model server, and its entry point
 # Author: Pito Salas and Claude Code
-# Version: 2
+# Version: 3
 # Created: 2026-12-21
 # Updated: 2026-12-21
 # Open Source Under MIT license
@@ -11,6 +11,11 @@ Imported only where the models are installed (`requirements-mac.txt`); the
 robot never imports it. Start the server with:
 
     python3 -m dome_semantic.model_service.mac_models --sam-weights PATH
+
+It runs with Hugging Face offline unless `HF_HUB_OFFLINE` is set: on the VM
+each SigLIP call otherwise waited on huggingface.co (52 s for 8 crops
+against 4.9 s offline). The first start, which downloads SigLIP, needs
+`HF_HUB_OFFLINE=0`.
 
 - *Segment:* MobileSAM (`vit_t`) in its automatic mode, a grid of point
   prompts over the whole frame; each outline cut to its own box.
@@ -26,14 +31,18 @@ import argparse
 import io
 import json
 import logging
+import os
 
-import numpy as np
-import torch
-from mobile_sam import SamAutomaticMaskGenerator, sam_model_registry
-from PIL import Image
-from transformers import AutoModel, AutoProcessor
+# Before transformers is imported: it reads this once, at import.
+os.environ.setdefault("HF_HUB_OFFLINE", "1")
 
-from dome_semantic.model_service import server, wire
+import numpy as np  # noqa: E402
+import torch  # noqa: E402
+from mobile_sam import SamAutomaticMaskGenerator, sam_model_registry  # noqa: E402
+from PIL import Image  # noqa: E402
+from transformers import AutoModel, AutoProcessor  # noqa: E402
+
+from dome_semantic.model_service import server, wire  # noqa: E402
 
 logger = logging.getLogger("model_server")
 

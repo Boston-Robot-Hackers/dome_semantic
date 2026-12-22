@@ -13,7 +13,7 @@
 | TF39.4 | The discovery node | done (2026-12-21): live with markers, telemetry, the wall and unknown-space rules, `DiscoveredObjectArray` on `/semantic/discovered`, `robot.launch.py --unit discovery`; checked on the robot (message and markers agree on all 28 objects). Its test runs through `LiveChain`, not through ROS |
 | TF39.5 | Replay `sun01` through the node | done (2026-12-21): all six placed objects found and kept; 10 others kept (16 offline); 50 to 68 ms a used frame. The standing-still placement still grows to about 900 ms at 88 objects. `sun01_truth_rotated.csv` is not in slam's `map` frame. `TF39-results.md` |
 | TF39.6 | Run it live on the robot | not done |
-| TF39.7 | H0: the Mac as model server | in progress (2026-12-21): server, client, fake-server tests and `time_h0.py` written (`dome_semantic/model_service/`); whole path checked on the Pi's CPU. Waiting on the Mac: install, start the server, time `disc3` |
+| TF39.7 | H0: the Mac as model server | in progress (2026-12-21): server, client, fake-server tests and `time_h0.py` written (`dome_semantic/model_service/`); whole path checked on the Pi's CPU. Waiting on the Mac: install, start the server, time `disc3`; VM, CPU (2026-12-21): whole frame 52 s, 8 crops 4.9 s, so H0 fails on a CPU; next the Mac natively |
 | TF39.8 | H3: appearance proposes | not done |
 | TF39.9 | H5: naming, with size and a verdict | not done |
 | TF39.10 | The hard-case held-out recording | not done |
