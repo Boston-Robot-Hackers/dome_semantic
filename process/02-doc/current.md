@@ -6,8 +6,32 @@ commands and gotchas.
 
 ## Open
 
-### Status when we left off (2026-12-21, afternoon)
+### Status when we left off (2026-12-21, evening)
 
+- **Standing-still slowdown, diagnosed, not fixed.** Not a separate
+  path: a standing-still batch just holds 21 frames (10 s). 75 to 90% of a
+  placement is H1's votes; an object in view costs 1.1 ms a frame because
+  its whole pixel patch (median 5,400, up to 133,000 pixels) is turned into
+  points. Sampling each patch to at most 1,500 pixels (offline, `sun01`):
+  every object's final status identical, 35 of 4,434 votes differ, votes
+  6.0 s to 1.3 s, a batch at 81 objects 290 to 112 ms. **Proposed, waiting
+  on the user's go:** `max_readings` in `SeeThroughTuning`, sampling in
+  `see_through.pixel_points_in_map`, a regression test, a node replay of
+  `sun01`. Then `settle`/`catalogue.add` (about 60 ms a batch) is left.
+- **TF39.7 in progress, on branch `worktree-agent-a0e7e7fae46f4c3bc`**
+  (pushed, not merged): server, client, tests, `time_h0.py`, built by a
+  teammate. On the VM (CPU, `HF_HUB_OFFLINE=1`): whole frame 52 s, 8 crops
+  4.9 s; H0 (about 1 s a whole frame) fails on a CPU. The VM was first slowed
+  by huggingface.co lookups on every SigLIP call; offline is now the
+  server's default. **Next:** the same on the Mac natively (the user wants
+  it), and crops around the listed `disc3` objects (the user's idea: name
+  what the existing pipeline finds, not whole frames). The server is
+  installed on the VM in `~/h0`, venv `~/venvs/model-server`.
+- **Decisions open on TF39.7:** the `/name` model (Qwen2.5-VL 3B 4-bit
+  suggested); the 2 s timeout and 30 s absence window; the broad `except
+  Exception` in `server.py` (the style guide forbids it); a non-Mac (CUDA)
+  runtime for naming, if the Mac is not always there.
+- **TF39.5 done** (`sun01` through the node: all six found and kept).
 - **TF39.4 is done.** `discovery_node` runs live with markers, telemetry,
   the wall rule and the unknown-space rule; it publishes
   `DiscoveredObjectArray` on `/semantic/discovered` (every object with its
@@ -49,7 +73,7 @@ commands and gotchas.
 
 ### Next
 
-**Nothing approved to start.** The order across DOME packages is
+**Approved: TF39.7 (the user asked for it).** The order across DOME packages is
 dome2's `stack/backlog-rank.md`; `make -C ~/ros2_ws/src/dome2 backlog`.
 
 **Done today:** TF39.5, `sun01` replayed through the node: all six placed
