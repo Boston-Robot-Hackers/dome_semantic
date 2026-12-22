@@ -19,8 +19,8 @@ commands and gotchas.
   server does describe, nearest word and name on the robot's localhost, the
   client unchanged; about 0.3 s a call on Roboflow's sample picture. Start
   it with `python3 -m dome_semantic.model_service.roboflow_models`; the key
-  is `ROBOFLOW_API_KEY`, set in `~/.bashrc`. Whole frames still need the
-  Mac. Numbers and terms: `TF39-results.md`.
+  is `ROBOFLOW_API_KEY`, set in `~/.bashrc`. Whole frames are
+  not offered. Numbers and terms: `TF39-results.md`.
 - **Next, TF39.9:** the node sends one good crop of each promoted object
   and publishes its name. Crop only from a frame that sighted the object,
   by a sighting whose height agrees with the object's; the working example
@@ -36,8 +36,9 @@ commands and gotchas.
   from 290 to 112 ms. **The change:** `max_readings` in `SeeThroughTuning`,
   sampling in `see_through.pixel_points_in_map`, a regression test, a node
   replay of `sun01`. Then `settle`/`catalogue.add` (about 60 ms) is left.
-- **TF39.7, the Mac:** not yet timed natively; only `/segment` matters now
-  (52 s on the VM's CPU, 1 s wanted). VM: `~/h0`, `~/venvs/model-server`.
+- **Roboflow only, not the Mac (user, 2026-12-22, "going to try").** TF39.7
+  is done; TF39.8 (whole frames) is on hold, unless TF39.10 shows geometry
+  missing objects. `mac_models.py` is kept, unused, for now.
 - **Run, until dome2 F26 (`dm discover`):** `bl dome2 explore.launch.py
   --map_name <new> --explorer False --goals person`; `bl dome_vision_ros
   robot.launch.py --detection false`; check slam is active; `bl
@@ -48,7 +49,7 @@ commands and gotchas.
 
 ### Next
 
-**Approved to start: TF39.7 only.** TF39.9 is proposed. The order across
+**Approved and started: TF39.9** (user, 2026-12-22), offline, no pictures sent. The order across
 DOME packages is dome2's `stack/backlog-rank.md`; `make -C
 ~/ros2_ws/src/dome2 backlog`.
 
@@ -56,7 +57,7 @@ DOME packages is dome2's `stack/backlog-rank.md`; `make -C
 
 **Ready, not approved**
 
-- **TF39.6** (the live demo), **TF33.8** Parts B and C, **TF33.9** (Pi
+- **TF33.8** Parts B and C, **TF33.9** (Pi
   CPU), **TF33.10** (docs).
 
 **Waiting on something**
@@ -68,7 +69,7 @@ DOME packages is dome2's `stack/backlog-rank.md`; `make -C
 
 ### Decisions pending
 
-- **TF39.7:** the 2 s timeout and 30 s absence window; the broad `except
+- **TF39.9 (from TF39.7):** the 2 s timeout and 30 s absence window; the broad `except
   Exception` in `server.py` (the style guide forbids it).
 - **Can/cup chain vs open-ended (2026-12-20, user):** likely go with
   open-ended (F39) if it works, the can/cup recognizer being too limited.

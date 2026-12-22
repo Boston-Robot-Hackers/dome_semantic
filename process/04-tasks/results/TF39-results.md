@@ -388,7 +388,7 @@ CLIP. The user agreed to send `disc3` crops to Roboflow (2026-12-22).
 
 ### Cost and conditions
 
-- **Credits:** the user's account has 10 a month. Roboflow's price list:
+- **Credits:** the user's account has 50 a month (user, 2026-12-22). Roboflow's price list:
   CLIP 0.125 credits per 1,000 images, SAM 2 0.3 to 0.5 per 1,000, a
   vision-language model 500 seconds per credit. Today's runs used well
   under one.

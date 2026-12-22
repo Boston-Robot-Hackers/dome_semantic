@@ -12,10 +12,10 @@
 | TF39.3 | H1 votes as frames arrive | done (2026-12-20): approach A, votes add up as frames are placed; `sun01` removes the same 5 as offline. A removed object can come back. Open: approach B, frames kept and objects judged again (`TF39-results.md`) |
 | TF39.4 | The discovery node | done (2026-12-21): live with markers, telemetry, the wall and unknown-space rules, `DiscoveredObjectArray` on `/semantic/discovered`, `robot.launch.py --unit discovery`; checked on the robot (message and markers agree on all 28 objects). Its test runs through `LiveChain`, not through ROS |
 | TF39.5 | Replay `sun01` through the node | done (2026-12-21): all six placed objects found and kept; 10 others kept (16 offline); 50 to 68 ms a used frame. The standing-still placement still grows to about 900 ms at 88 objects. `sun01_truth_rotated.csv` is not in slam's `map` frame. `TF39-results.md` |
-| TF39.6 | Run it live on the robot | not done |
-| TF39.7 | H0: the Mac as model server | in progress (2026-12-21): server, client, fake-server tests and `time_h0.py` written (`dome_semantic/model_service/`); whole path checked on the Pi's CPU. Waiting on the Mac: install, start the server, time `disc3`; VM, CPU (2026-12-21): whole frame 52 s, 8 crops 4.9 s, so H0 fails on a CPU; next the Mac natively |
-| TF39.8 | H3: appearance proposes | not done |
-| TF39.9 | H5: naming, with size and a verdict | not done |
+| TF39.6 | Run it live on the robot | done (the user's decision, 2026-12-22), on the `live1221c` run: every placed object kept, 9 kept of 84 (`process/07-runs/live1221c/results.md`). Not shown: an object taken away disappearing; one or two objects appeared twice |
+| TF39.7 | H0: the model server | done (the user's decision, 2026-12-22): server, client and tests (`dome_semantic/model_service/`), with Roboflow as the host for describe, nearest word and name, about 0.3 s a call. Whole frames fail on a CPU (52 s on the VM); the Mac will not be tried natively: Roboflow only (the user, 2026-12-22). `TF39-results.md` |
+| TF39.8 | H3: appearance proposes | on hold (2026-12-22): needs whole frames outlined, which only the Mac was to do. Look again if TF39.10 shows geometry missing objects |
+| TF39.9 | H5: naming, with size and a verdict | in progress (approved 2026-12-22): built offline first, no pictures sent |
 | TF39.10 | The hard-case held-out recording | not done |
 | TF39.11 | Write the tests | not done |
 
@@ -208,6 +208,12 @@ request; those embeddings to `/nearest_word` against a short word list.
 **Description**: Outlines from the Mac's segmenter as a second proposer,
 beside the geometric one. Its pass rule is the merged design's.
 
+**On hold (2026-12-22).** The user chose Roboflow and not the Mac. Roboflow's
+segmenters (SAM 2, SAM 3) take prompts only: they do not outline a whole
+frame unasked. Look again if TF39.10 shows the geometric proposer missing
+objects; it would then need another method, and whole frames would leave
+the house.
+
 **Test**: none written; a measurement on `wall1a` and `disc1`.
 
 ## TF39.9 — H5: naming, with size and a verdict
@@ -215,6 +221,10 @@ beside the geometric one. Its pass rule is the merged design's.
 **Description**: Name each promoted object from its crops, its measured
 size and its verdicts. Whether images may go to a cloud model, or the Mac
 only, is the user's decision first.
+
+**To decide here, from TF39.7:** the client's 2 s timeout and 30 s absence
+window; the broad `except Exception` in `server.py`, which the style guide
+forbids.
 
 **Test**: none written; a person accepts or rejects each name.
 

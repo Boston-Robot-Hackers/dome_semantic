@@ -44,7 +44,7 @@ depending on the object-detection stack directly.
     `SemanticTargetArray` contract does not change until objects have names.
   - **Naming comes later** (H5), from an optional model server over
     HTTP: Roboflow's hosted models, reached from the robot. Outlining whole
-    frames needs the Mac (native macOS). Discovery works without it.
+    frames is not offered. Discovery works without the server.
 
 ## Origin
 
