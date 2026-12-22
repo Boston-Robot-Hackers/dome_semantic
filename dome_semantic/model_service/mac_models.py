@@ -1,7 +1,7 @@
 #!/usr/bin/env python3
 # mac_models — the models behind the Mac's model server, and its entry point
 # Author: Pito Salas and Claude Code
-# Version: 3
+# Version: 4
 # Created: 2026-12-21
 # Updated: 2026-12-21
 # Open Source Under MIT license
@@ -36,13 +36,13 @@ import os
 # Before transformers is imported: it reads this once, at import.
 os.environ.setdefault("HF_HUB_OFFLINE", "1")
 
-import numpy as np  # noqa: E402
-import torch  # noqa: E402
-from mobile_sam import SamAutomaticMaskGenerator, sam_model_registry  # noqa: E402
-from PIL import Image  # noqa: E402
-from transformers import AutoModel, AutoProcessor  # noqa: E402
+import numpy as np
+import torch
+from mobile_sam import SamAutomaticMaskGenerator, sam_model_registry
+from PIL import Image
+from transformers import AutoModel, AutoProcessor
 
-from dome_semantic.model_service import server, wire  # noqa: E402
+from dome_semantic.model_service import server, wire
 
 logger = logging.getLogger("model_server")
 
