@@ -3,6 +3,32 @@
 Completed-work log, moved out of `current.md` to keep session handoff lean.
 New entries go at the top, newest first; older entries below are in date order.
 
+## 2026-12-22 — TF39.7: Roboflow as a model host
+
+- **Tried, then chosen by the user** for describe, nearest word and name.
+  On `disc3` crops it named five of the six listed objects rightly.
+  `roboflow_models.py` and its tests written; the Mac's server merged to
+  `main` (`192d259`). `TF39-results.md`.
+
+## 2026-12-21 — F39: TF39.4 and TF39.5 done, three live runs
+
+- **TF39.4:** `discovery_node` live with markers, telemetry, the wall and
+  unknown-space rules, and `DiscoveredObjectArray` on
+  `/semantic/discovered`; on the robot the message and markers agreed on
+  all 28 objects. Tests cover the chain through `LiveChain`, not ROS.
+- **A dropped object may be promoted (user):** the code already allowed it.
+- **TF39.5:** `sun01` through the node: all six placed objects found and
+  kept, 10 others kept (16 offline), 50 to 68 ms a used frame.
+  `sun01_truth_rotated.csv` is not in slam's `map` frame.
+- **Live runs:** `live1221`, the first that worked. `live1221b`: 19
+  promoted, walls among them, which gave the unknown-space rule.
+  `live1221c`, both rules on: 84 objects, 9 kept, every placed one among
+  them; also a pillar, two that may be a heater, and #30, not explained.
+- **Placement slowing as objects pile up:** fixed (`d928c81`); not yet
+  measured live since.
+- **The pad stutter is not discovery:** the pad's brief releases jerk the
+  robot (`7988c11`, dome_pad I02).
+
 ## 2026-12-20 — F39: TF39.0 to TF39.3, and a first live node
 
 - **TF39.0–TF39.3:** the chain ported to `dome_semantic/discovery/`

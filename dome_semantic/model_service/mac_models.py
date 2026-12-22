@@ -1,7 +1,7 @@
 #!/usr/bin/env python3
 # mac_models — the models behind the Mac's model server, and its entry point
 # Author: Pito Salas and Claude Code
-# Version: 5
+# Version: 6
 # Created: 2026-12-21
 # Updated: 2026-12-22
 # Open Source Under MIT license
@@ -28,8 +28,6 @@ against 4.9 s offline). The first start, which downloads SigLIP, needs
 """
 
 import argparse
-import io
-import json
 import logging
 import os
 
@@ -39,10 +37,16 @@ os.environ.setdefault("HF_HUB_OFFLINE", "1")
 import numpy as np
 import torch
 from mobile_sam import SamAutomaticMaskGenerator, sam_model_registry
-from PIL import Image
 from transformers import AutoModel, AutoProcessor
 
 from dome_semantic.model_service import server, wire
+from dome_semantic.model_service.model_common import (
+    ModelReplyError,
+    crop,
+    decode_rgb,
+    json_answer,
+    rank_words,
+)
 
 logger = logging.getLogger("model_server")
 
@@ -55,26 +59,6 @@ NAME_PROMPT = (
     '"one_object": true if the crop shows one whole object, false if it '
     "shows several objects, part of an object, or a wall}}."
 )
-
-
-class ModelReplyError(Exception):
-    """A model's output could not be read; answered with 500."""
-
-
-def decode_rgb(jpeg: bytes) -> Image.Image:
-    """The JPEG as an RGB picture; raises ValueError if it does not decode."""
-    try:
-        return Image.open(io.BytesIO(jpeg)).convert("RGB")
-    except OSError as error:
-        raise ValueError(f"picture does not decode: {error}") from error
-
-
-def crop(picture: Image.Image, box: wire.Box) -> Image.Image:
-    """The box's part of the picture; raises ValueError if it is outside."""
-    x0, y0, x1, y1 = box
-    if x0 < 0 or y0 < 0 or x1 > picture.width or y1 > picture.height:
-        raise ValueError(f"box {box} outside the {picture.size} picture")
-    return picture.crop(box)
 
 
 def outline_from_sam(found: dict) -> wire.Outline:
@@ -93,17 +77,16 @@ def outline_from_sam(found: dict) -> wire.Outline:
 
 def parse_naming(raw_text: str) -> wire.Naming:
     """The VLM's JSON answer; raises ModelReplyError if it is not there."""
-    start, end = raw_text.find("{"), raw_text.rfind("}")
+    fields = json_answer(raw_text)
     try:
-        fields = json.loads(raw_text[start : end + 1])
         return wire.Naming(
             name=str(fields["name"]),
             description=str(fields["description"]),
             is_one_object=bool(fields["one_object"]),
             raw_text=raw_text,
         )
-    except (json.JSONDecodeError, KeyError, TypeError) as error:
-        raise ModelReplyError(f"no JSON answer in {raw_text!r}") from error
+    except KeyError as error:
+        raise ModelReplyError(f"no {error} in {raw_text!r}") from error
 
 
 class MacModels:
@@ -182,14 +165,7 @@ class MacModels:
     def nearest_words(
         self, embeddings: list[list[float]], words: list[str], top_k: int
     ) -> list[list[wire.WordMatch]]:
-        crops = np.asarray(embeddings, dtype=np.float32)
-        crops = crops / np.linalg.norm(crops, axis=1, keepdims=True)
-        scores = crops @ self.embed_words(words).T
-        best_first = np.argsort(-scores, axis=1)[:, :top_k]
-        return [
-            [wire.WordMatch(words[i], float(row_scores[i])) for i in order]
-            for row_scores, order in zip(scores, best_first, strict=True)
-        ]
+        return rank_words(embeddings, words, self.embed_words(words), top_k)
 
     def name(
         self, jpeg: bytes, box: wire.Box, size_m: tuple[float, float, float]
@@ -221,7 +197,9 @@ def main() -> None:
     parser.add_argument("--sam-weights", required=True, help="mobile_sam.pt")
     parser.add_argument("--host", default="0.0.0.0", help="all interfaces: the LAN")
     parser.add_argument("--port", type=int, default=8765)
-    parser.add_argument("--device", default="mps", help="torch device: mps, cuda or cpu")
+    parser.add_argument(
+        "--device", default="mps", help="torch device: mps, cuda or cpu"
+    )
     parser.add_argument("--points-per-side", type=int, default=16)
     parser.add_argument("--vlm", default=None, help="mlx-vlm model for /name")
     args = parser.parse_args()

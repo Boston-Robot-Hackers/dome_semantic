@@ -308,3 +308,112 @@ over the LAN, the first `disc3` frames (512 by 512 JPEG).
   about 0.6 s on the VM, once per new object.
 - Next: the same on the Mac natively (the user wants it, for comparison),
   and crops around the listed `disc3` objects.
+
+## TF39.7 — Roboflow's hosted API as a third host (2026-12-22)
+
+The user's idea: Roboflow's Serverless Cloud API (`serverless.roboflow.com`)
+beside the VM and the Mac. Called from the Pi with plain HTTPS and JSON,
+no SDK, the key in `ROBOFLOW_API_KEY`. Scripts and outputs are local only,
+in `prototypes/proto-4/` and `prototypes/proto-3/roboflow/`.
+
+### What it covers
+
+| Our endpoint | Roboflow | Covered |
+|---|---|---|
+| `/describe` | CLIP ViT-B/16, `/clip/embed_image`; the caller crops | yes, but CLIP, not SigLIP |
+| `/nearest_word` | `/clip/embed_text`, the cosine taken on the Pi | yes |
+| `/name` | Qwen3-VL 2B or Florence-2, `/infer/lmm` | yes |
+| `/segment`, a boxed object | SAM 2, `/sam2/segment_image` | yes |
+| `/segment`, a whole frame | none: SAM 2 and SAM 3 take prompts only | **no** |
+
+### Timing, from the Pi
+
+Round trip, on Roboflow's sample picture (`time_roboflow.py`, 10 warm calls).
+
+| Call | Warm median | 90th percentile |
+|---|---|---|
+| 15 words, CLIP | 0.18 s | 0.29 s |
+| 1 crop, CLIP | 0.13 s | 0.48 s |
+| 8 crops, 8 parallel requests | 0.23 s | 0.29 s |
+| 8 crops, one request | 0.67 s | 1.06 s |
+| Outline a boxed object, SAM 2 tiny | 0.61 s | 0.65 s |
+| Name, Qwen3-VL 2B | 0.12 s | 0.20 s |
+| Caption, Florence-2 base | 0.36 s | 0.52 s |
+
+- **Every warm call is inside the client's 2 s timeout** and the 1 s rule.
+- **CLIP goes cold:** its first call took 7.7 s, 6.7 s, and 8.4 s after 14
+  minutes idle. After the same idle, SAM 2, Qwen3-VL and Florence-2
+  answered in 0.35 to 0.7 s (one trial). A warm-up CLIP call at startup
+  and after a quiet spell is needed, or the first call times out.
+- **Repeated requests are not cached:** eight different crops gave the
+  same times and different answers.
+
+### Naming the `disc3` objects
+
+`name_disc3.py`: for each of run_h1's objects (the 6 listed, 14 dropped),
+one crop from a frame that sighted it, sent to Qwen3-VL, Florence-2 and
+CLIP. The user agreed to send `disc3` crops to Roboflow (2026-12-22).
+
+| Listed object | Qwen3-VL | CLIP's nearest word |
+|---|---|---|
+| Fresca can A | "A can of soda" | can 0.32 |
+| Little box | "A box" | box 0.30 |
+| Red block | "A brick wall." (it has a brick pattern) | box 0.30 |
+| Diet Coke can | "A can." | can 0.32 |
+| Photo box | "A box" | bag 0.28, floor 0.28, box 0.28 |
+| Fresca can B | "can" | can 0.30 |
+
+- **Five of six named rightly, the sixth fairly,** at 0.10 to 0.21 s a
+  name.
+- **The crop decides the result.** The first run cropped from any frame,
+  through the tracked position, and half the crops missed the object.
+  Using only frames that sighted the object, and each sighting's own
+  position, fixed all but Fresca can B. Its crop came from a stray flat
+  sighting (5 cm tall, at the picture's left edge) grouped with the can;
+  leaving out sightings whose height disagrees with the object's fixed it.
+  Its sightings all lie within 0.26 m of its centre: association is sound.
+- **On bare floor it invents a name** ("A basketball court."). Asked to
+  answer "nothing" when nothing is there, it said so on every empty crop
+  and "can" on the clear cans, but also "nothing" for both boxes.
+- **CLIP words need a phrase:** bare words scored 0.22 to 0.29 for
+  everything; "a photo of a {word}" put the right word first, by 0.02 to
+  0.04.
+- **The measured size in the prompt changed little,** and three times
+  brought a paragraph, not a name.
+- **Florence-2 answered "unanswerable"** on about half the first run's
+  crops.
+- **Some dropped objects are real things:** two clear Fresca cans (10,
+  12), a can far off (2, 8), a chair wheel (3). Not checked whether the
+  cans are the listed ones placed a little off.
+
+### Cost and conditions
+
+- **Credits:** the user's account has 10 a month. Roboflow's price list:
+  CLIP 0.125 credits per 1,000 images, SAM 2 0.3 to 0.5 per 1,000, a
+  vision-language model 500 seconds per credit. Today's runs used well
+  under one.
+- **It needs the internet during a run,** and the crops leave the house.
+- **Terms of Service (2026-12-11), sections 4 to 6:** pictures sent for
+  inference are Content. Roboflow may store them to run the service; if the
+  workspace's data use setting is on, or the Content is public, it may also
+  train on them. Research workspaces hold only public projects. Not stated:
+  how long such pictures are kept, and whether ones sent outside a project
+  count as public. The user is asking, and has decided to use Roboflow.
+- **Whole-frame outlining (TF39.8) still needs the Mac.**
+
+### Through the model server
+
+`roboflow_models` on the Pi, called by the robot's client on localhost, on
+crops of Roboflow's sample picture:
+
+| Call | Round trip |
+|---|---|
+| `/describe`, 8 crops | 0.66 s, then 0.33 s |
+| `/nearest_word`, 6 new words | 0.41 s |
+| `/name`, 4 crops | 0.30 to 0.32 s |
+
+- **All four crops named rightly** (dog, backpack, shorts, floor), and
+  CLIP's nearest word agreed on each.
+- **The Mac's prompt misleads this model:** it mentions a robot, and a man
+  carrying a dog was named "robot". The prompt used here does not.
+- **Not yet run on `disc3` crops with this prompt,** pending the terms.

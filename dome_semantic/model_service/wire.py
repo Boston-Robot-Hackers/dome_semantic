@@ -1,7 +1,7 @@
 #!/usr/bin/env python3
 # wire — what the robot and the Mac's model server send each other
 # Author: Pito Salas and Claude Code
-# Version: 2
+# Version: 3
 # Created: 2026-12-21
 # Updated: 2026-12-22
 # Open Source Under MIT license
@@ -48,7 +48,8 @@ class Naming:
 
     name: str
     description: str
-    is_one_object: bool
+    # None when the model cannot tell.
+    is_one_object: bool | None
     raw_text: str
 
 
@@ -107,6 +108,6 @@ def naming_from_json(fields: dict) -> Naming:
     return Naming(
         name=fields["name"],
         description=fields["description"],
-        is_one_object=bool(fields["is_one_object"]),
+        is_one_object=fields["is_one_object"],
         raw_text=fields["raw_text"],
     )

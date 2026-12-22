@@ -167,6 +167,24 @@ with an `error` text.
   on the Mac.
 - `time_h0.py`: the timing run, on the Pi against the Mac.
 
+- `model_common.py`: cropping, word ranking and reading a JSON answer,
+  shared by the sets of models.
+- `roboflow_models.py`: Roboflow's hosted models, as a second set
+  (2026-12-22).
+
+**Roboflow as the host (the user's decision, 2026-12-22).** The same server
+runs on the robot, on localhost, with `RoboflowModels` in place of
+`MacModels`; the client is unchanged. It offers describe, nearest word and
+name. `/segment` answers 500: whole frames still need the Mac. Three
+differences from the Mac's models:
+
+- Embeddings are CLIP's, not SigLIP's: the two hosts' cannot be compared.
+- `is_one_object` is null: Qwen3-VL 2B says yes to everything.
+- The measured size is not in the prompt; it did not help.
+
+Only the crop is sent. Choosing a good crop is the caller's work (TF39.9):
+a frame that sighted the object, a sighting whose height agrees with it.
+
 **When the Mac does not answer.** Each call has a timeout (default 2 s).
 A refused connection, a timeout or an unreadable reply raises
 `ModelServerUnavailable`, and the client marks the Mac absent: for the

@@ -1,0 +1,13 @@
+/* Markdown preview: dark code colours on a light background, readable on paper. */
+pre, code, pre code, .hljs {
+  background: #f6f8fa !important;
+  color: #1f2328 !important;
+}
+pre { border: 1px solid #d0d7de; }
+.hljs-comment, .hljs-quote { color: #57606a !important; font-style: italic; }
+.hljs-keyword, .hljs-selector-tag, .hljs-built_in, .hljs-literal { color: #a0111f !important; font-weight: 600; }
+.hljs-string, .hljs-doctag, .hljs-regexp { color: #0a3069 !important; }
+.hljs-number, .hljs-symbol, .hljs-bullet { color: #953800 !important; }
+.hljs-title, .hljs-title.function_, .hljs-section { color: #6639ba !important; }
+.hljs-params, .hljs-variable, .hljs-attr, .hljs-attribute { color: #1f2328 !important; }
+.hljs-meta, .hljs-type, .hljs-class .hljs-title { color: #0550ae !important; }

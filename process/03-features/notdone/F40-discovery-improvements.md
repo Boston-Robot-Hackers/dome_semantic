@@ -1,6 +1,6 @@
 # F40 — Discovery improvements to try
 
-**Priority**: not set (only the user ranks; `stack/backlog-rank.md` is untouched)
+**Priority**: low
 
 **Date Created:** 2026-12-21
 

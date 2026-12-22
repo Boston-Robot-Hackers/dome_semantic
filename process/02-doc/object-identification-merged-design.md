@@ -241,4 +241,4 @@ still to be made.
    `prototypes/`, for one recording. *Answered yes; recorded as `sun01` on
    2026-12-20, and the setting put back.*
 3. **May images go to a cloud model** for H5, or is naming tried on the Mac
-   only?
+   only? *Answered 2026-12-22: Roboflow's hosted models will be used.*

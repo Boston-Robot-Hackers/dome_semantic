@@ -6,83 +6,53 @@ commands and gotchas.
 
 ## Open
 
-### Status when we left off (2026-12-21, evening)
+### Status when we left off (2026-12-22)
 
-- **Standing-still slowdown, diagnosed, not fixed.** Not a separate
-  path: a standing-still batch just holds 21 frames (10 s). 75 to 90% of a
-  placement is H1's votes; an object in view costs 1.1 ms a frame because
-  its whole pixel patch (median 5,400, up to 133,000 pixels) is turned into
-  points. Sampling each patch to at most 1,500 pixels (offline, `sun01`):
-  every object's final status identical, 35 of 4,434 votes differ, votes
-  6.0 s to 1.3 s, a batch at 81 objects 290 to 112 ms. **Proposed, waiting
-  on the user's go:** `max_readings` in `SeeThroughTuning`, sampling in
-  `see_through.pixel_points_in_map`, a regression test, a node replay of
-  `sun01`. Then `settle`/`catalogue.add` (about 60 ms a batch) is left.
-- **TF39.7 in progress, on branch `worktree-agent-a0e7e7fae46f4c3bc`**
-  (pushed, not merged): server, client, tests, `time_h0.py`, built by a
-  teammate. On the VM (CPU, `HF_HUB_OFFLINE=1`): whole frame 52 s, 8 crops
-  4.9 s; H0 (about 1 s a whole frame) fails on a CPU. The VM was first slowed
-  by huggingface.co lookups on every SigLIP call; offline is now the
-  server's default. **Next:** the same on the Mac natively (the user wants
-  it), and crops around the listed `disc3` objects (the user's idea: name
-  what the existing pipeline finds, not whole frames). The server is
-  installed on the VM in `~/h0`, venv `~/venvs/model-server`.
-- **Decisions open on TF39.7:** the `/name` model (Qwen2.5-VL 3B 4-bit
-  suggested); the 2 s timeout and 30 s absence window; the broad `except
-  Exception` in `server.py` (the style guide forbids it); a non-Mac (CUDA)
-  runtime for naming, if the Mac is not always there.
-- **TF39.5 done** (`sun01` through the node: all six found and kept).
-- **TF39.4 is done.** `discovery_node` runs live with markers, telemetry,
-  the wall rule and the unknown-space rule; it publishes
-  `DiscoveredObjectArray` on `/semantic/discovered` (every object with its
-  status and counts); `robot.launch.py --unit discovery` starts it. On the
-  robot the message and the markers agreed on all 28 objects. The node was
-  split (`discovery_messages`, `discovery.telemetry`), and tests cover the
-  chain through `LiveChain`, not yet through ROS.
-- **Three live runs, written up in `process/07-runs/`:**
-  - `live1221`: the first that worked; not judged against the floor.
-  - `live1221b`: before the map rules. 19 promoted: the three real
-    objects, a pillar, and walls. The wall test, run offline on its map,
-    removed the walls but kept 31, 32, 39 just behind the wall line; that
-    gave the unknown-space rule.
-  - `live1221c`: both rules on, about 4 minutes. 84 objects, 9 kept.
-    Every placed object was kept; also kept: the pillar, two that may be a
-    heater, and #30, which is nothing yet strong (19 sightings, 3
-    viewpoints, 0 misses), not explained.
-- **Placement slowing as objects pile up: fixed** (`d928c81`, after
-  `live1221c`, where a batch reached 1.2 s at 84 objects). Not yet
-  measured live since the fix.
-- **A dropped object may be promoted (user, 2026-12-21).** The code
-  already allowed it: the status shows the map's verdict, then dropped,
-  then promoted. Recorded in TF39.4.
-- **Nav2's `controller_server` lost its heartbeat** and Nav2 shut down
-  again at 10:57:18 (second time; after discovery had stopped). Not filed.
-- **Explainers (`process/06-algorithms/`)**: regenerated under
-  `.claude/algorithm.md`; the user has not read them yet. A can/cup-tracker
-  explainer was proposed and put off.
-- **Commands for the user:** each alone on a line, with `# pi` or `# vm`.
+- **Nothing from 2026-12-22 is committed.** It is all on disk, on `main`;
+  the suite passes (188) and ruff is clean. **First thing next session:**
+  the user was asked whether to commit and push, then start TF39.9; no
+  answer yet. New files: `model_service/model_common.py`,
+  `model_service/roboflow_models.py`, `test/test_roboflow_models.py`. Also
+  uncommitted, from before that work: F41/TF41 moved to `deferred/`, F40's
+  priority, two `.vscode/` files.
+- **Roboflow is the host for naming (user, 2026-12-22); TF39.7.** The
+  server does describe, nearest word and name on the robot's localhost, the
+  client unchanged; about 0.3 s a call on Roboflow's sample picture. Start
+  it with `python3 -m dome_semantic.model_service.roboflow_models`; the key
+  is `ROBOFLOW_API_KEY`, set in `~/.bashrc`. Whole frames still need the
+  Mac. Numbers and terms: `TF39-results.md`.
+- **Next, TF39.9:** the node sends one good crop of each promoted object
+  and publishes its name. Crop only from a frame that sighted the object,
+  by a sighting whose height agrees with the object's; the working example
+  is `prototypes/proto-4/name_disc3.py` (local only). It can be built and
+  tested without sending any picture.
+- **Waiting on the user, before more pictures of the house are sent:**
+  which Roboflow plan it is, and whether its data use setting is off. Also
+  revoke the key pasted in chat on 2026-12-22, if still active.
+- **Standing-still slowdown: diagnosed, fix waiting on the user's go.** 75
+  to 90% of a placement is H1's votes, each turning an object's whole pixel
+  patch into points. Sampling at most 1,500 pixels a patch (offline,
+  `sun01`) left every final status identical and took a batch at 81 objects
+  from 290 to 112 ms. **The change:** `max_readings` in `SeeThroughTuning`,
+  sampling in `see_through.pixel_points_in_map`, a regression test, a node
+  replay of `sun01`. Then `settle`/`catalogue.add` (about 60 ms) is left.
+- **TF39.7, the Mac:** not yet timed natively; only `/segment` matters now
+  (52 s on the VM's CPU, 1 s wanted). VM: `~/h0`, `~/venvs/model-server`.
 - **Run, until dome2 F26 (`dm discover`):** `bl dome2 explore.launch.py
   --map_name <new> --explorer False --goals person`; `bl dome_vision_ros
   robot.launch.py --detection false`; check slam is active; `bl
   dome_semantic robot.launch.py --unit discovery`. Rebuild
-  `dome_vision_ros dome_semantic` first.
-- **One chain per run (user, 2026-12-20):** discovery or can/cup, never
-  both.
-- **The pad stutter is not discovery:** the pad's brief releases jerk the
-  robot (`7988c11`, dome_pad I02).
+  `dome_vision_ros dome_semantic` first. One chain per run: discovery or
+  can/cup, never both.
+- **Commands for the user:** each alone on a line, with `# pi` or `# vm`.
 
 ### Next
 
-**Approved: TF39.7 (the user asked for it).** The order across DOME packages is
-dome2's `stack/backlog-rank.md`; `make -C ~/ros2_ws/src/dome2 backlog`.
+**Approved to start: TF39.7 only.** TF39.9 is proposed. The order across
+DOME packages is dome2's `stack/backlog-rank.md`; `make -C
+~/ros2_ws/src/dome2 backlog`.
 
-**Done today:** TF39.5, `sun01` replayed through the node: all six placed
-objects found and kept, 10 others kept (16 offline), 50 to 68 ms a used
-frame (`TF39-results.md`). Found: the standing-still placement still grows
-to about 900 ms at 88 objects; `sun01_truth_rotated.csv` is not in
-slam's `map` frame.
-
-**Waiting on the user:** pruning `prototype-new/` as TF39.5 says.
+**Waiting on the user:** reading the explainers in `process/06-algorithms/`.
 
 **Ready, not approved**
 
@@ -98,6 +68,8 @@ slam's `map` frame.
 
 ### Decisions pending
 
+- **TF39.7:** the 2 s timeout and 30 s absence window; the broad `except
+  Exception` in `server.py` (the style guide forbids it).
 - **Can/cup chain vs open-ended (2026-12-20, user):** likely go with
   open-ended (F39) if it works, the can/cup recognizer being too limited.
   Both kept for now; F33's open steps get little effort unless they serve
@@ -105,7 +77,6 @@ slam's `map` frame.
 - **The system-explainer prompt** (`.claude/algorithm.md`): accepted for
   now (2026-12-19), kept local to this repo; not proposed for the j3 kit.
 - **Delete the abandoned `disc2` bag and map**, or keep them.
-
 - **`dome_vision` F70** (image world IDs from the semantic map): drafted,
   not approved.
 
