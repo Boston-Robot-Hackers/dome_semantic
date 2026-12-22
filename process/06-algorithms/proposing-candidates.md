@@ -118,19 +118,20 @@ The Cluster holds 5,040 points. Its Candidate: `x_m` 0.62, `y_m` 0.07,
 
 ### The algorithms
 
-**DROP-DEPTH-STEPS.** Remove the pixels that lie on a border between near
+**drop_depth_steps.** Remove the pixels that lie on a border between near
 and far.
 
 - **In:** *depth_mm*, the Depth Image, mm, 0 = no reading
-- **Out:** *depth_mm*, a copy, with border pixels set to 0
+- **Out:** a copy of *depth_mm*, with border pixels set to 0
 
-1. **for each** pixel *p* of *depth_mm* **do**
-   1. *nearest* ← the smallest reading in the 3×3 window around *p*,
-      pixels with no reading ignored
-   2. *farthest* ← the largest reading in that window
-   3. **if** *farthest* − *nearest* > 50 mm **then** set *p* to 0
+1. **for each** pixel of *depth_mm* **do**
+   1. *nearest_mm* ← the smallest reading in the 3×3 window around the
+      pixel, pixels with no reading ignored
+   2. *farthest_mm* ← the largest reading in that window
+   3. *spread_mm* ← *farthest_mm* − *nearest_mm*
+   4. **if** *spread_mm* > 50 mm **then** set the pixel to 0
 
-**DEPTH-TO-POINTS.** Turn every pixel with a reading into a point in the
+**depth_to_points.** Turn every pixel with a reading into a point in the
 robot's frame.
 
 - **In:** *depth_mm*, the Depth Image, mm
@@ -139,63 +140,73 @@ robot's frame.
 - **Out:** *points*, (N, 3) m, *x* ahead, *y* left, *z* up from the floor
 - **Out:** *rows*, *cols*, (N,) the pixel each point came from
 
-1. **for each** pixel (*row*, *col*) with a reading *d* **do**
-   1. *z* ← *d* / 1000
-   2. *in_camera* ← ( (*col* − *cx_px*) · *z* / *fx_px*,
-      (*row* − *cy_px*) · *z* / *fy_px*, *z* )
-   3. append *camera_in_base* · *in_camera* to *points*
-   4. append *row* to *rows* and *col* to *cols*
+1. **for each** pixel with a reading, at row *row* and column *col*, **do**
+   1. *z_m* ← the reading / 1000
+   2. *x_m* ← (*col* − *cx_px*) · *z_m* / *fx_px*
+   3. *y_m* ← (*row* − *cy_px*) · *z_m* / *fy_px*
+   4. *in_camera* ← (*x_m*, *y_m*, *z_m*), the point in the camera's frame
+   5. append *camera_in_base* · *in_camera* to *points*
+   6. append *row* to *rows* and *col* to *cols*
 
-**PROPOSE.** The Candidates standing on the floor in one Depth Image.
+**propose.** The Candidates standing on the floor in one Depth Image.
 
 - **In:** *depth_mm*, *intrinsics*, *camera_in_base*, as above
 - **Out:** *candidates*, a list of Candidate, possibly empty, in no order
 
-1. *depth_mm* ← DROP-DEPTH-STEPS(*depth_mm*)
-2. *points*, *rows*, *cols* ← DEPTH-TO-POINTS(*depth_mm*, *intrinsics*,
+1. *depth_mm* ← *drop_depth_steps*(*depth_mm*)
+2. *points*, *rows*, *cols* ← *depth_to_points*(*depth_mm*, *intrinsics*,
    *camera_in_base*)
-3. **keep only** the points with
+3. *range_m* ← √(*x*² + *y*²) of each point
+4. *kept* ← the points with
    - 0.04 m ≤ *z* ≤ 1.0 m, above the floor cut, and
-   - 0.3 m ≤ √(*x*² + *y*²) ≤ 2.0 m, within the range band
-4. *labels* ← CLUSTER-LABELS(*points*, *cell* = 0.03 m,
-   *min_cell_points* = 3)
-5. **for each** Cluster *C*, the points sharing one nonzero label, **do**
-   1. **drop** *C* **if** it has fewer than 40 points
-   2. **drop** *C* **if** any of its points came from an edge pixel:
-      *col* < 60, *col* ≥ image width − 3, or *row* < 3
-   3. **drop** *C* **if** its lowest *z* > 0.10 m
-   4. *c* ← DESCRIBE(the points of *C*)
-   5. **drop** *C* **unless** 0.05 m ≤ *c.size_m* ≤ 1.5 m
-   6. add *c* to *candidates*
+   - 0.3 m ≤ *range_m* ≤ 2.0 m, within the range band
+5. **keep only** the *kept* entries of *points*, *rows* and *cols*
+6. *labels* ← *cluster_labels*(*points*), with *cell_m* = 0.03 m and
+   *min_cell_points* = 3
+7. *on_edge* ← the points that came from an edge pixel: *col* < 60,
+   *col* ≥ image width − 3, or *row* < 3
+8. **for each** *label* from 1 to the largest in *labels* **do**
+   1. *members* ← the points with that *label*, one Cluster
+   2. **drop** the Cluster **if** *members* has fewer than 40 points
+   3. **drop** the Cluster **if** any of *members* is *on_edge*
+   4. **drop** the Cluster **if** the lowest *z* of *members* > 0.10 m
+   5. *candidate* ← *describe*(the points of *members*)
+   6. **drop** the Cluster **unless** 0.05 m ≤ *candidate.size_m* ≤ 1.5 m
+   7. append *candidate* to *candidates*
 
-**CLUSTER-LABELS.** Number the points by the touching occupied cells of
+**cluster_labels.** Number the points by the touching occupied cells of
 the Top-Down Grid.
 
 - **In:** *points*, (N, 3) m; only *x* and *y* are used
-- **In:** *cell*, the grid cell side, m
+- **In:** *cell_m*, the grid cell side, m
 - **In:** *min_cell_points*, the points a cell needs to count as occupied
-- **Out:** *labels*, (N,) the Cluster number of each point, 0 for a point
-  whose cell is not occupied
+- **Out:** (N,) the Cluster number of each point, 0 for a point whose cell
+  is not occupied
 
-1. *counts* ← for each cell of the grid, the number of points above it
-2. mark a cell occupied **if** its count ≥ *min_cell_points*
-3. number the groups of occupied cells that touch, corners included,
-   from 1 (connected-component labeling, 8 neighbors)
-4. **for each** point **do** *label* ← the number of its cell, or 0 if
-   the cell is not occupied
+1. *cells* ← for each point, the grid cell of side *cell_m* that its *x*
+   and *y* fall in
+2. *counts* ← for each cell of the grid, the number of points in *cells*
+   that name it
+3. *grid_labels* ← the cells with *counts* ≥ *min_cell_points*, numbered
+   from 1 by groups that touch, corners included; 0 for every other cell
+   (connected-component labeling, 8 neighbors)
+4. **return**, for each point, the *grid_labels* value of its cell
 
-**DESCRIBE.** Measure one Cluster.
+**describe.** Measure one Cluster.
 
 - **In:** *points*, (N, 3) m, the Cluster's points, N ≥ 1
-- **Out:** *candidate*, its bounding box: center on the floor, width,
-  depth, height above the floor, point count
+- **Out:** a Candidate, the bounding box of *points*: center on the
+  floor, width, depth, height above the floor, point count
 
-1. *lo*, *hi* ← the smallest and largest *x*, *y* and *z* over *points*
-2. *x_m* ← (*lo.x* + *hi.x*) / 2, &nbsp; *y_m* ← (*lo.y* + *hi.y*) / 2
-3. *range_m* ← √(*x_m*² + *y_m*²)
-4. *width_m* ← *hi.y* − *lo.y*, &nbsp; *depth_m* ← *hi.x* − *lo.x*
-5. *height_m* ← *hi.z*
-6. *point_count* ← N
+1. *low*, *high* ← the smallest and largest *x*, *y* and *z* over *points*
+2. *centre_x_m* ← (*low.x* + *high.x*) / 2
+3. *centre_y_m* ← (*low.y* + *high.y*) / 2
+4. **return** a Candidate with
+   - *x_m* ← *centre_x_m*, &nbsp; *y_m* ← *centre_y_m*
+   - *range_m* ← √(*centre_x_m*² + *centre_y_m*²)
+   - *width_m* ← *high.y* − *low.y*, &nbsp; *depth_m* ← *high.x* − *low.x*
+   - *height_m* ← *high.z*
+   - *point_count* ← N
 
 `range_m` is measured along the floor from the robot's center, not from
 the lens, so that it means the same as a distance on the map. The center

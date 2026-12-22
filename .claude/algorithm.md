@@ -76,8 +76,7 @@ stage gets something wrong.
   that exact name: what it holds,
   its shape and units, and what a missing or empty value means. Show it with
   a small diagram, simplified, with real values from a run where possible; a
-  schematic is labelled as one. Made-up function names in pseudocode are
-  fine; made-up data is not.
+  schematic is labelled as one. Neither names nor data are made up.
 * **One format for every data structure: a table.** One row per field,
   with columns *Field*, *Kind*, *Unit* and *Holds*. *Kind* says whether
   the field is a scalar, a pair, a list (of what), an array (with its
@@ -120,23 +119,29 @@ stage gets something wrong.
 Pseudocode is typeset Markdown that reads like the algorithm listing of a
 paper, not like a program. It is never put in a code fence.
 
-* **One listing per function.** It opens with the function's name in bold
-  upper case with hyphens (**DROP-DEPTH-STEPS.**), followed on the same
+* **One listing per function.** It opens with the function's name as it
+  is in the code, in bold (**drop_depth_steps.**), followed on the same
   line by one sentence on what it does. Where the function is called, the
-  name is upper case and not bold.
+  name is italic like any other name. Never upper case.
 * **Inputs and outputs next**, as a bulleted list: one **In:** or **Out:**
   item per name, each with what it holds, its shape and its unit.
 * **Steps as a numbered list.** A nested numbered list is the body of a
   loop or a condition; indentation is never made with spaces.
 * **Bold for keywords**: **for each … do**, **if … then**, **drop … if**,
   **unless**, **keep only**.
-* **Italics for every name**: a variable, a field (*c.size_m*) or a
+* **Italics for every name**: a variable, a field (*candidate.size_m*) or a
   coordinate (*x*, *y*, *z*). The names are those of the data-structure
-  tables, spelled as in the code.
+  tables.
+* **The code's own names.** A listing corresponds to one function in the
+  code and carries that function's name. Its inputs, outputs,
+  intermediates and fields carry the names the code gives them, with the
+  code's spelling (*nearest_mm*, *members*, *centre_x_m*). A name is never
+  renamed, shortened or invented for the doc. A step the code does with no
+  named variable is written in plain language, with no name.
 * **Mathematical notation, not library calls.** ← for assignment, and
   ≤, ≥, −, ·, ×, √ and superscripts for arithmetic. An operation a library
   would do is stated as what it does: "the smallest reading in the 3×3
-  window around *p*", not a filter call.
+  window around the pixel", not a filter call.
 * **Plain language for whole-collection steps** ("number the groups of
   occupied cells that touch, corners included"), with the known
   algorithm's name in parentheses where there is one.
