@@ -1,9 +1,9 @@
 #!/usr/bin/env python3
 # wire — what the robot and the Mac's model server send each other
 # Author: Pito Salas and Claude Code
-# Version: 1
+# Version: 2
 # Created: 2026-12-21
-# Updated: 2026-12-21
+# Updated: 2026-12-22
 # Open Source Under MIT license
 """The shapes the model server's endpoints take and give, and their packing.
 

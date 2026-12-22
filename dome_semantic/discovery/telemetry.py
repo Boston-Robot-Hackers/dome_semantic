@@ -1,9 +1,9 @@
 #!/usr/bin/env python3
 # telemetry — discovery's log lines: one per decision, one per report period
 # Author: Pito Salas and Claude Code
-# Version: 1
+# Version: 2
 # Created: 2026-12-21
-# Updated: 2026-12-21
+# Updated: 2026-12-22
 """The text `discovery_node` logs, built from counts and the chain; no ROS.
 
 - `decision_line`: one decision of the catalogue, H1 or the map, with

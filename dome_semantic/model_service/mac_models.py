@@ -1,9 +1,9 @@
 #!/usr/bin/env python3
 # mac_models — the models behind the Mac's model server, and its entry point
 # Author: Pito Salas and Claude Code
-# Version: 4
+# Version: 5
 # Created: 2026-12-21
-# Updated: 2026-12-21
+# Updated: 2026-12-22
 # Open Source Under MIT license
 """The real models for `server`, run natively on the Mac (F39 H0).
 

@@ -1,9 +1,9 @@
 #!/usr/bin/env python3
 # test_discovery_chain — the live discovery chain on a synthetic depth stream
 # Author: Pito Salas and Claude Code
-# Version: 1
+# Version: 2
 # Created: 2026-12-21
-# Updated: 2026-12-21
+# Updated: 2026-12-22
 """TF39.4's test, one level below ROS: a fake robot drives past one small
 box on an empty floor, the camera's depth images are rendered by ray
 casting, and the chain must end with one promoted object at the box.

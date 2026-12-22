@@ -1,9 +1,9 @@
 #!/usr/bin/env python3
 # time_h0 — times the Mac's model server on a recording's colour frames
 # Author: Pito Salas and Claude Code
-# Version: 1
+# Version: 2
 # Created: 2026-12-21
-# Updated: 2026-12-21
+# Updated: 2026-12-22
 # Open Source Under MIT license
 """The H0 measurement (F39 TF39.7): the Mac's models on recorded frames.
 

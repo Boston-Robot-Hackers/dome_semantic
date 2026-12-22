@@ -1,9 +1,9 @@
 #!/usr/bin/env python3
 # test_model_service — the robot's model client against a fake model server
 # Author: Pito Salas and Claude Code
-# Version: 1
+# Version: 2
 # Created: 2026-12-21
-# Updated: 2026-12-21
+# Updated: 2026-12-22
 # Open Source Under MIT license
 """The client and the server's HTTP layer, with fake models, on localhost.
 

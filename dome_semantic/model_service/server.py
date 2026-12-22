@@ -1,9 +1,9 @@
 #!/usr/bin/env python3
 # server — the Mac's model server: segment, describe, nearest word, name
 # Author: Pito Salas and Claude Code
-# Version: 1
+# Version: 2
 # Created: 2026-12-21
-# Updated: 2026-12-21
+# Updated: 2026-12-22
 # Open Source Under MIT license
 """A stateless HTTP server in front of the models, for the robot (F39 H0).
 

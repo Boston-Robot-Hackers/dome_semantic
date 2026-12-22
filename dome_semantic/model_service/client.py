@@ -1,9 +1,9 @@
 #!/usr/bin/env python3
 # client — the robot's client for the Mac's model server
 # Author: Pito Salas and Claude Code
-# Version: 1
+# Version: 2
 # Created: 2026-12-21
-# Updated: 2026-12-21
+# Updated: 2026-12-22
 # Open Source Under MIT license
 """Calls the Mac's model server (F39 H0) from the robot. No ROS.
 

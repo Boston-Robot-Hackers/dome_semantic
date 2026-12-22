@@ -1,9 +1,9 @@
 #!/usr/bin/env python3
 # discovery_node — label-free object discovery live, shown as RViz markers
 # Author: Pito Salas and Claude Code
-# Version: 5
+# Version: 6
 # Created: 2026-12-20
-# Updated: 2026-12-21
+# Updated: 2026-12-22
 """A first, rough cut of F39's discovery node (part of TF39.4).
 
 Feeds `discovery.live_chain.LiveChain` from the robot and publishes every
