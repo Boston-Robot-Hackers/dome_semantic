@@ -1,7 +1,7 @@
 #!/usr/bin/env python3
 # mac_models — the models behind the Mac's model server, and its entry point
 # Author: Pito Salas and Claude Code
-# Version: 1
+# Version: 2
 # Created: 2026-12-21
 # Updated: 2026-12-21
 # Open Source Under MIT license
@@ -27,10 +27,8 @@ import io
 import json
 import logging
 
-import mlx_vlm
 import numpy as np
 import torch
-from mlx_vlm.prompt_utils import apply_chat_template
 from mobile_sam import SamAutomaticMaskGenerator, sam_model_registry
 from PIL import Image
 from transformers import AutoModel, AutoProcessor
@@ -127,6 +125,10 @@ class MacModels:
         siglip_processor = AutoProcessor.from_pretrained(SIGLIP_NAME)
         vlm = None
         if args.vlm:
+            # Here, not at the top: mlx-vlm runs only on Apple silicon, and the
+            # rest of the server also runs on Linux (`--device cpu` or `cuda`).
+            import mlx_vlm
+
             vlm_model, vlm_processor = mlx_vlm.load(args.vlm)
             vlm = (vlm_model, vlm_processor, args.vlm)
         return cls(mask_maker, siglip, siglip_processor, vlm, args.device)
@@ -185,6 +187,9 @@ class MacModels:
     ) -> wire.Naming:
         if self.vlm is None:
             raise ModelReplyError("the server was started without --vlm")
+        import mlx_vlm  # loaded already by `load`, which needed --vlm
+        from mlx_vlm.prompt_utils import apply_chat_template
+
         model, processor, _ = self.vlm
         width_m, depth_m, height_m = size_m
         question = NAME_PROMPT.format(
@@ -207,7 +212,7 @@ def main() -> None:
     parser.add_argument("--sam-weights", required=True, help="mobile_sam.pt")
     parser.add_argument("--host", default="0.0.0.0", help="all interfaces: the LAN")
     parser.add_argument("--port", type=int, default=8765)
-    parser.add_argument("--device", default="mps", help="torch device")
+    parser.add_argument("--device", default="mps", help="torch device: mps, cuda or cpu")
     parser.add_argument("--points-per-side", type=int, default=16)
     parser.add_argument("--vlm", default=None, help="mlx-vlm model for /name")
     args = parser.parse_args()
