@@ -55,7 +55,8 @@ and anything the code already records.
      name; not every constant is a threshold.
    * **What it gets wrong on its own**, with the reason.
 4. **Where it lives.** A table at the very end: stage, file, function.
-   This is the only place file names appear.
+   File names appear only here and in the reference that ends each
+   pseudocode listing's opening sentence.
 
 There is no Results section. An explainer describes the algorithms; how
 well the chain did on a run is not part of it. A measurement appears only
@@ -92,7 +93,7 @@ stage gets something wrong.
 * **Code font for every name from the code.** A variable, field, function
   or class name is set in backticks every time it appears in the prose,
   not only the first. The one exception is inside pseudocode, where names
-  are italic.
+  are italic and function names are upper case.
 * **American spelling** in prose: catalog, center, neighbor, meter. A name
   from the code keeps the code's spelling.
 * **Name each input for what it is** (an image, a list of points, a pose),
@@ -119,23 +120,27 @@ stage gets something wrong.
 Pseudocode is typeset Markdown that reads like the algorithm listing of a
 paper, not like a program. It is never put in a code fence.
 
-* **One listing per function.** It opens with the function's name as it
-  is in the code, in bold (**drop_depth_steps.**), followed on the same
-  line by one sentence on what it does. Where the function is called, the
-  name is italic like any other name. Never upper case.
+* **One listing per function.** It opens with the function's name in
+  bold upper case, underscores turned to hyphens (`drop_depth_steps` is
+  **DROP-DEPTH-STEPS.**), followed on the same line by one sentence on
+  what it does. The sentence ends with the file name and the line the
+  function starts on, in parentheses and in code font, as of the `checked`
+  commit: "Measure one Cluster (`proposer.py:269`)." Where the function is
+  called, its name is written the same way, upper case and not italic:
+  DROP-DEPTH-STEPS(*depth_mm*).
 * **Inputs and outputs next**, as a bulleted list: one **In:** or **Out:**
   item per name, each with what it holds, its shape and its unit.
 * **Steps as a numbered list.** A nested numbered list is the body of a
   loop or a condition; indentation is never made with spaces.
 * **Bold for keywords**: **for each … do**, **if … then**, **drop … if**,
   **unless**, **keep only**.
-* **Italics for every name**: a variable, a field (*candidate.size_m*) or a
+* **Italics for every other name**: a variable, a field (*candidate.size_m*) or a
   coordinate (*x*, *y*, *z*). The names are those of the data-structure
   tables.
 * **The code's own names.** A listing corresponds to one function in the
-  code and carries that function's name. Its inputs, outputs,
-  intermediates and fields carry the names the code gives them, with the
-  code's spelling (*nearest_mm*, *members*, *centre_x_m*). A name is never
+  code and carries that function's name, in upper case as above. Its
+  inputs, outputs, intermediates and fields carry the names the code gives
+  them, with the code's spelling (*nearest_mm*, *members*, *centre_x_m*). A name is never
   renamed, shortened or invented for the doc. A step the code does with no
   named variable is written in plain language, with no name.
 * **Mathematical notation, not library calls.** ← for assignment, and
