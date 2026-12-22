@@ -118,92 +118,84 @@ The Cluster holds 5,040 points. Its Candidate: `x_m` 0.62, `y_m` 0.07,
 
 ### The algorithms
 
-```python
-def drop_depth_steps(depth_mm):
-    """
-    Remove the pixels that lie on a border between near and far.
+**DROP-DEPTH-STEPS.** Remove the pixels that lie on a border between near
+and far.
 
-    Inputs:
-        depth_mm  the Depth Image, mm, 0 = no reading
-    Outputs:
-        depth_mm  a copy, with border pixels set to 0
-    """
-    nearest  = min_filter_3x3(depth_mm, missing_counts_as=+inf)
-    farthest = max_filter_3x3(depth_mm)
-    return where(farthest - nearest > 50, 0, depth_mm)    # 5 cm
+- **In:** *depth_mm*, the Depth Image, mm, 0 = no reading
+- **Out:** *depth_mm*, a copy, with border pixels set to 0
 
-def depth_to_points(depth_mm, intrinsics, camera_in_base):
-    """
-    Turn every pixel with a reading into a point in the robot's frame.
+1. **for each** pixel *p* of *depth_mm* **do**
+   1. *nearest* ← the smallest reading in the 3×3 window around *p*,
+      pixels with no reading ignored
+   2. *farthest* ← the largest reading in that window
+   3. **if** *farthest* − *nearest* > 50 mm **then** set *p* to 0
 
-    Inputs:
-        depth_mm        the Depth Image, mm
-        intrinsics      fx_px, fy_px, cx_px, cy_px of that image
-        camera_in_base  the camera's 4×4 pose on the robot
-    Outputs:
-        points          (N, 3) m, x ahead, y left, z up from the floor
-        rows, cols      (N,) the pixel each point came from
-    """
-    rows, cols = nonzero(depth_mm)
-    z = depth_mm[rows, cols] / 1000
-    in_camera = ((cols - cx_px) * z / fx_px, (rows - cy_px) * z / fy_px, z)
-    return camera_in_base @ in_camera, rows, cols
+**DEPTH-TO-POINTS.** Turn every pixel with a reading into a point in the
+robot's frame.
 
-def propose(depth_mm, intrinsics, camera_in_base):
-    """
-    The Candidates standing on the floor in one Depth Image.
+- **In:** *depth_mm*, the Depth Image, mm
+- **In:** *intrinsics*: *fx_px*, *fy_px*, *cx_px*, *cy_px* of that image
+- **In:** *camera_in_base*, the camera's 4×4 pose on the robot
+- **Out:** *points*, (N, 3) m, *x* ahead, *y* left, *z* up from the floor
+- **Out:** *rows*, *cols*, (N,) the pixel each point came from
 
-    Inputs:
-        depth_mm, intrinsics, camera_in_base  as above
-    Outputs:
-        candidates  a list of Candidate, possibly empty, in no order
-    """
-    depth_mm = drop_depth_steps(depth_mm)
-    points, rows, cols = depth_to_points(depth_mm, intrinsics, camera_in_base)
-    keep = (0.04 <= points.z <= 1.0) & (0.3 <= hypot(points.x, points.y) <= 2.0)
-    points, rows, cols = points[keep], rows[keep], cols[keep]
-    on_edge = (cols < 60) | (cols >= width - 3) | (rows < 3)
-    labels = cluster_labels(points, cell=0.03, min_cell_points=3)
-    for cluster in groups_of(labels):                     # 0 = no Cluster
-        if (cluster.size() >= 40
-                and not on_edge[cluster].any()
-                and points[cluster].z.min() <= 0.10):
-            c = describe(points[cluster])
-            if 0.05 <= c.size_m <= 1.5:
-                yield c
+1. **for each** pixel (*row*, *col*) with a reading *d* **do**
+   1. *z* ← *d* / 1000
+   2. *in_camera* ← ( (*col* − *cx_px*) · *z* / *fx_px*,
+      (*row* − *cy_px*) · *z* / *fy_px*, *z* )
+   3. append *camera_in_base* · *in_camera* to *points*
+   4. append *row* to *rows* and *col* to *cols*
 
-def cluster_labels(points, cell, min_cell_points):
-    """
-    Number the points by the touching occupied cells of the Top-Down Grid.
+**PROPOSE.** The Candidates standing on the floor in one Depth Image.
 
-    Inputs:
-        points           (N, 3) m; only x and y are used
-        cell             grid cell side, m
-        min_cell_points  points a cell needs to count as occupied
-    Outputs:
-        labels           (N,) the Cluster number of each point, 0 for a
-                         point whose cell is not occupied
-    """
-    counts = histogram2d(points.x, points.y, cell)
-    grid_labels = connected_components(counts >= min_cell_points, neighbors=8)
-    return grid_labels[cell_of(points)]
+- **In:** *depth_mm*, *intrinsics*, *camera_in_base*, as above
+- **Out:** *candidates*, a list of Candidate, possibly empty, in no order
 
-def describe(points):
-    """
-    Measure one Cluster.
+1. *depth_mm* ← DROP-DEPTH-STEPS(*depth_mm*)
+2. *points*, *rows*, *cols* ← DEPTH-TO-POINTS(*depth_mm*, *intrinsics*,
+   *camera_in_base*)
+3. **keep only** the points with
+   - 0.04 m ≤ *z* ≤ 1.0 m, above the floor cut, and
+   - 0.3 m ≤ √(*x*² + *y*²) ≤ 2.0 m, within the range band
+4. *labels* ← CLUSTER-LABELS(*points*, *cell* = 0.03 m,
+   *min_cell_points* = 3)
+5. **for each** Cluster *C*, the points sharing one nonzero label, **do**
+   1. **drop** *C* **if** it has fewer than 40 points
+   2. **drop** *C* **if** any of its points came from an edge pixel:
+      *col* < 60, *col* ≥ image width − 3, or *row* < 3
+   3. **drop** *C* **if** its lowest *z* > 0.10 m
+   4. *c* ← DESCRIBE(the points of *C*)
+   5. **drop** *C* **unless** 0.05 m ≤ *c.size_m* ≤ 1.5 m
+   6. add *c* to *candidates*
 
-    Inputs:
-        points     (N, 3) m, the Cluster's points, N ≥ 1
-    Outputs:
-        candidate  its bounding box: center on the floor, width, depth,
-                   height above the floor, point count
-    """
-    lo, hi = points.min(axis=0), points.max(axis=0)
-    x_m, y_m = (lo.x + hi.x) / 2, (lo.y + hi.y) / 2
-    return Candidate(x_m, y_m, range_m=hypot(x_m, y_m),
-                     width_m=hi.y - lo.y, depth_m=hi.x - lo.x,
-                     height_m=hi.z, point_count=len(points))
-```
+**CLUSTER-LABELS.** Number the points by the touching occupied cells of
+the Top-Down Grid.
+
+- **In:** *points*, (N, 3) m; only *x* and *y* are used
+- **In:** *cell*, the grid cell side, m
+- **In:** *min_cell_points*, the points a cell needs to count as occupied
+- **Out:** *labels*, (N,) the Cluster number of each point, 0 for a point
+  whose cell is not occupied
+
+1. *counts* ← for each cell of the grid, the number of points above it
+2. mark a cell occupied **if** its count ≥ *min_cell_points*
+3. number the groups of occupied cells that touch, corners included,
+   from 1 (connected-component labeling, 8 neighbors)
+4. **for each** point **do** *label* ← the number of its cell, or 0 if
+   the cell is not occupied
+
+**DESCRIBE.** Measure one Cluster.
+
+- **In:** *points*, (N, 3) m, the Cluster's points, N ≥ 1
+- **Out:** *candidate*, its bounding box: center on the floor, width,
+  depth, height above the floor, point count
+
+1. *lo*, *hi* ← the smallest and largest *x*, *y* and *z* over *points*
+2. *x_m* ← (*lo.x* + *hi.x*) / 2, &nbsp; *y_m* ← (*lo.y* + *hi.y*) / 2
+3. *range_m* ← √(*x_m*² + *y_m*²)
+4. *width_m* ← *hi.y* − *lo.y*, &nbsp; *depth_m* ← *hi.x* − *lo.x*
+5. *height_m* ← *hi.z*
+6. *point_count* ← N
 
 `range_m` is measured along the floor from the robot's center, not from
 the lens, so that it means the same as a distance on the map. The center
