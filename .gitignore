@@ -9,3 +9,5 @@ papers/
 prototypes/
 # Generated PDFs (explainers, literate docs): rebuilt from the Markdown
 *.pdf
+# Node packages for process/06-algorithms/pdf: restored with npm install
+node_modules/
