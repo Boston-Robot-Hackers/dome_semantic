@@ -1,0 +1,7 @@
+label,right_m,forward_m,kind,radius_m,right_names,acceptable_names
+fresca can A,0,1,listed,,can,
+little box,1,1,listed,,box,block
+fresca can B,1,0,listed,,can,
+photo box,0,-1,listed,,box,
+red block,2,0,listed,,block|brick,box
+diet coke can,2,-1,listed,,can,

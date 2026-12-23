@@ -1,9 +1,9 @@
 #!/usr/bin/env python3
 # robot.launch.py — dome_semantic on the physical robot: one unit per launch
 # Author: Pito Salas and Claude Code
-# Version: 3
+# Version: 4
 # Created: 2026-11-18
-# Updated: 2026-12-22
+# Updated: 2026-12-23
 # Open Source Under MIT license
 #
 # Usage:
@@ -11,7 +11,8 @@
 #   bl dome_semantic robot.launch.py --map_name <name> --static_map_odom true
 #   bl dome_semantic robot.launch.py --unit discovery
 #   bl dome_semantic robot.launch.py --unit discovery \
-#       --model_server_url http://127.0.0.1:8765
+#       --model_server_url http://127.0.0.1:8765 \
+#       --run_folder ~/.dome/discovery_runs/<name>
 """Start one of dome_semantic's units: `semantic_map` or `discovery`.
 
 - `semantic_map` (the default): `semantic_map_node`, which keeps the
@@ -39,6 +40,7 @@ def robot_launch(
     publish_every_n: int = 5,
     static_map_odom: bool = False,
     model_server_url: str = "",
+    run_folder: str = "",
 ):
     """Start one unit, plus an identity map→odom TF if asked.
 
@@ -53,6 +55,9 @@ def robot_launch(
 
     model_server_url is for "discovery": the model server that names the
     objects, started separately. Empty, no picture is sent anywhere.
+
+    run_folder is for "discovery": where the run is kept for scoring (the
+    object list, and each crop sent for a name). Empty, nothing is kept.
 
     static_map_odom also starts an identity `map→odom` static transform, the
     no-SLAM setup for bench checks. Never combine it with SLAM: both would
@@ -80,7 +85,7 @@ def robot_launch(
             "dome_semantic",
             "discovery_node",
             name="discovery_node",
-            params={"model_server_url": model_server_url},
+            params={"model_server_url": model_server_url, "run_folder": run_folder},
         )
         return
 

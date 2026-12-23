@@ -493,3 +493,45 @@ all 12 were answered. `RoboflowModels.wake` now calls the naming model too,
 with a blank picture, before serving. Run for real, CLIP took 12.2 s and the
 naming model 0.8 s, so this time it was not cold: how long a cold one takes
 is still not measured.
+
+## TF39.12 — Measuring accuracy (2026-12-23)
+
+**Built:**
+
+- `discovery/run_record.py`: with the node's `run_folder` param (launch:
+  `--run_folder`), the run's folder gets `objects.json` at every report
+  (10 s), and each crop sent with its answer (`crops/`, `names.jsonl`).
+- `discovery/scoring.py`: an object list against a sheet. Per sheet row:
+  kept, or what removed it; duplicates; the name's verdict. Then the kept
+  objects that match no row.
+- `prototypes/proto-5/replay_run.py` (local only): a recording through
+  `LiveChain` as live, one frame in five, the saved map judging, written as
+  a run folder. 1 to 2 minutes a recording on the Pi.
+
+**Checked** on a made-up list of five objects and four rows, worked out by
+hand: a duplicate, a wall, a missing one, an acceptable name and a false
+object all came out as expected. Its test is for TF39.11.
+
+### Baseline: today's code on the three runs with a sheet
+
+    python3 -m dome_semantic.discovery.scoring process/07-runs/<run> \
+        process/07-runs/<run>/sheet.csv [--start_heading_deg 162]   # sun01 only
+
+| Run | Listed | Kept | Missed | Duplicates | Kept, on no row |
+|---|---|---|---|---|---|
+| `disc3-baseline` (replay) | 6 | 6 | 0 | 0 | 10 |
+| `sun01-baseline` (replay) | 6 | 5 | big box: "wall" | diet coke can (28, 19) | 10 |
+| `name01` (live, its own list) | 5 | 4 | big box: "wall" | 0 | not scored |
+
+- **The big box is lost to the wall rule in two runs of three.** On `sun01`
+  the node's replay (TF39.5) kept it against slam's live map; against the
+  saved map it is ruled out.
+- **"On no row" is not yet "false":** these sheets list only the placed
+  objects, so furniture counts too. The new recording's sheet lists the
+  fixed things; `name01` has none, so that column is not scored for it.
+- **Names:** `name01` 3 right, 1 acceptable ("block" for the little box).
+  The two replays sent nothing.
+- **`disc3`'s objects lie 0.13 to 0.24 m from their sheet spots,** close to
+  the 0.25 m match radius. The spots are grid points the objects were set
+  near by hand, so the sheet is the likelier source than the map.
+

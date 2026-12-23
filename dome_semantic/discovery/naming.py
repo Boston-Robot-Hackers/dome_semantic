@@ -1,9 +1,9 @@
 #!/usr/bin/env python3
 # naming — asks the model server for a name for each promoted object
 # Author: Pito Salas and Claude Code
-# Version: 2
+# Version: 3
 # Created: 2026-12-22
-# Updated: 2026-12-22
+# Updated: 2026-12-23
 # Open Source Under MIT license
 """One name per promoted object, from its best crop. No ROS.
 
@@ -44,6 +44,8 @@ class NamingResult:
     object_id: int
     naming: Naming | None
     error: ModelServerError | None
+    # The crop that was sent.
+    crop: ObjectCrop
 
 
 def best_crop(tracked: TrackedObject) -> ObjectCrop | None:
@@ -102,10 +104,10 @@ class ObjectNamer:
             except ModelServerError as error:
                 if not isinstance(error, ModelServerUnavailable):
                     self.refused[object_id] = crop
-                results.append(NamingResult(object_id, None, error))
+                results.append(NamingResult(object_id, None, error, crop))
                 continue
             self.names[object_id] = naming
-            results.append(NamingResult(object_id, naming, None))
+            results.append(NamingResult(object_id, naming, None, crop))
         return results
 
     def close(self) -> None:

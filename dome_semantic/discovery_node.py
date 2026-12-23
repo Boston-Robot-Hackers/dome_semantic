@@ -1,9 +1,9 @@
 #!/usr/bin/env python3
 # discovery_node — label-free object discovery live, shown as RViz markers
 # Author: Pito Salas and Claude Code
-# Version: 7
+# Version: 8
 # Created: 2026-12-20
-# Updated: 2026-12-22
+# Updated: 2026-12-23
 """A first, rough cut of F39's discovery node (part of TF39.4).
 
 Feeds `discovery.live_chain.LiveChain` from the robot and publishes every
@@ -22,6 +22,10 @@ pictures of the house to a hosted model. With it, the colour picture
 object's best crop goes to that server (`discovery.naming`), and the name is
 published with the object.
 
+With the `run_folder` param set, the run is kept there for scoring
+(`discovery.run_record`): the object list at every report, and each crop
+sent with its answer.
+
 Inputs: `/oak/depth` (16UC1 mm), `/oak/depth_small/camera_info` (the full
 picture's pinhole numbers are scaled up from it, as `prototypes/bag_reader`
 does), slam's `/pose` (one message per key scan) and `/map`, and TF (`odom ->
@@ -36,6 +40,7 @@ import os
 import threading
 import time
 from collections import Counter, deque
+from pathlib import Path
 
 import numpy as np
 import rclpy
@@ -61,6 +66,7 @@ from dome_semantic.discovery.crops import ColourFrame
 from dome_semantic.discovery.live_chain import LiveChain, LiveTuning
 from dome_semantic.discovery.naming import ObjectNamer
 from dome_semantic.discovery.placement import KeyScan, planar_matrix
+from dome_semantic.discovery.run_record import RunRecord
 from dome_semantic.discovery.structure import StructureMap
 from dome_semantic.discovery.telemetry import (
     decision_line,
@@ -146,6 +152,11 @@ class DiscoveryNode(Node):
         self.colour_info: CameraInfo | None = None
         self.colour_pictures: deque[CompressedImage] = deque(maxlen=COLOUR_FRAMES_KEPT)
         self.namer: ObjectNamer | None = None
+        self.record: RunRecord | None = None
+        run_folder = self.declare_parameter("run_folder", "").value
+        if run_folder:
+            self.record = RunRecord(Path(run_folder).expanduser())
+            self.get_logger().info(f"the run is kept in {self.record.folder}")
         server_url = self.declare_parameter("model_server_url", "").value
         if server_url:
             self.start_naming(server_url)
@@ -181,6 +192,8 @@ class DiscoveryNode(Node):
         results = self.namer.update(self.chain.objects)
         for result in results:
             self.get_logger().info(naming_line(result))
+            if self.record is not None:
+                self.record.save_naming(result)
         if any(result.naming is not None for result in results):
             self.publish_state()
 
@@ -226,6 +239,9 @@ class DiscoveryNode(Node):
     def report(self) -> None:
         """Log the period's summary, then start a new period."""
         self.get_logger().info(report_line(self.counts, self.timings_ms, self.chain))
+        if self.record is not None and self.chain is not None:
+            names = {} if self.namer is None else self.namer.names
+            self.record.save_objects(self.chain.objects, names)
         self.counts = Counter()
         self.timings_ms = {}
 

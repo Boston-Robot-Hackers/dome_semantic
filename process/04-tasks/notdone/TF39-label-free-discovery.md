@@ -18,6 +18,8 @@
 | TF39.9 | H5: naming, with size and a verdict | in progress (2026-12-22): built, and tried on 12 `disc3` photos: crops, `ObjectNamer`, name and description in `DiscoveredObject`, off unless `--model_server_url` is given. One photo an object for now (user). Left: a live run with names, for the user to accept or reject. `TF39-results.md` |
 | TF39.10 | The hard-case held-out recording | not done |
 | TF39.11 | Write the tests | not done |
+| TF39.12 | Measure accuracy: found, missed and named | in progress (approved 2026-12-23): run record, scorer and replay built; `disc3`, `sun01`, `name01` and the hard-case run `hard01` scored (`hard01`: 6 of 10 listed kept, live and replayed). Left: a second room, recorded and scored the same way, before any rule changes (the user's overfitting concern). `process/07-runs/hard01/results.md`, `TF39-results.md` |
+| TF39.13 | Better names from the same model | proposed (2026-12-23), not approved. After TF39.12 |
 
 ## TF39.0 — Record the experiments so far
 
@@ -242,3 +244,89 @@ once, for the final comparison of the baseline against the merged chain.
 the steps above, and run both suites.
 
 **Test**: the suites pass.
+
+## TF39.12 — Measure accuracy: found, missed and named
+
+**Why:** `name01` kept no recording and no photos, so a wrong name cannot be
+traced to its crop, and only the five placed objects have an answer. Every
+later change needs a number to beat.
+
+**Description**:
+
+- **Keep what was sent.** With naming on, the node writes each crop it sends
+  to the run's folder, with the object's id, the answer and the time, and
+  the last object list.
+- **One recording with an answer sheet.** TF39.10's hard-case recording,
+  made now and not at the end, with every object on the sheet: where it
+  stands and what it is. The sheet also lists the room's fixed things the
+  robot will see (furniture, posts, heaters), so a kept object that is none
+  of them counts as false.
+- **A scorer.** From the object list and the sheet: listed objects found,
+  listed objects missed and which rule removed each (never proposed, not
+  promoted, dropped, wall, unknown), kept objects that are nothing, and
+  names right, acceptable or wrong.
+- **A replay.** The recording through the package as live, with the saved
+  crops or the server, so a change to crop choice, association or the wall
+  rule is scored without driving.
+
+**The baseline** is today's code on that recording, in `TF39-results.md`.
+
+### The recording (for the user, at the robot)
+
+**Layout**, on top of the usual grid of placed objects:
+
+- two objects touching (a can against a box);
+- one object against a wall, and one 0.3 m from a wall;
+- a chair;
+- something flat (a book or a magazine) and something about 2 cm tall;
+- one object taken away half way through, to see it disappear.
+
+**Drive** past each from at least two sides, within 2 m, and end by coming
+back to the start, so slam may close a loop.
+
+**The sheet**, `process/07-runs/<run>/sheet.csv`, one row per thing, in
+metres from the robot's start (the format is in `discovery/scoring.py`;
+`process/07-runs/name01/sheet.csv` is an example). The fixed things within
+2 m of the path go in as `kind` `fixed`, with a radius that covers them.
+
+**Commands**, each in its own terminal, after the usual stack is up and
+`roboflow_models` is running:
+
+    prototypes/proto-1/record_session.sh hard01                      # pi
+    bl dome_semantic robot.launch.py --unit discovery --model_server_url http://127.0.0.1:8765 --run_folder ~/.dome/discovery_runs/hard01   # pi
+
+Save the map as `hard01` before stopping slam: the replay reads its
+posegraph.
+
+**Test**: the scorer on a small made-up object list and sheet gives the
+counts worked out by hand.
+
+## TF39.13 — Better names from the same model
+
+**Description**: Four changes to `discovery/naming.py` and
+`discovery/crops.py`, each scored on TF39.12's recording against the
+baseline, and kept only if it helps.
+
+- **Choose the crop by how large the object is in it.** Each crop records
+  the object's box in pixels. The best crop is the largest among the sharp
+  ones; today it is the sharpest, however small.
+- **Ask again when a clearly better crop comes.** Today the name given at
+  promotion, from as few as five sightings, is kept for the run. A name is
+  replaced when a later crop shows the object at least half as large again.
+- **Vote over three crops** from different viewpoints, where the object has
+  them (the user's idea, 2026-12-22). The name given most often wins.
+- **Check the name with CLIP.** The crop's nearest word, among the name
+  given, "floor", "wall" and the other names of the run. When the vote is
+  split or CLIP disagrees, the object is published as unsure, with its
+  best guess, and not as named.
+
+**To decide here:** how many requests an object may cost (the account has
+50 credits a month), and whether "unsure" needs a field in
+`DiscoveredObject`.
+
+**Not in this step:** a stronger naming model, joining by height, and a
+free-standing test in place of the wall reach. Each is proposed only if the
+scores after this step call for it.
+
+**Test**: with a fake server, an object's name follows the larger crop, the
+majority of three, and turns unsure when the answers disagree.

@@ -45,7 +45,13 @@ commands and gotchas.
 
 ### Next
 
-**In progress: TF39.9** (user, 2026-12-22); a live run is left. The order across
+**Approved to start: TF39.12 only** (user, 2026-12-23). Built and scored on
+`disc3`, `sun01` and `name01`; the hard-case run `hard01` is recorded and
+scored (6 of 10 listed kept; `process/07-runs/hard01/results.md`, conclusions
+and next steps). Left: a second room, recorded and scored the same way,
+before any rule is changed (the user, on overfitting to this room). TF39.13 (better
+names) is proposed, not approved. TF39.9's live run with names was `name01`;
+the user found its accuracy not acceptable (2026-12-23). The order across
 DOME packages is dome2's `stack/backlog-rank.md`; `make -C
 ~/ros2_ws/src/dome2 backlog`.
 
