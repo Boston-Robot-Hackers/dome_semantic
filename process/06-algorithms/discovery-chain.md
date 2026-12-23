@@ -1,11 +1,12 @@
 ---
 system: "Depth Images, the robot's odometry, the SLAM system's Key Scans and the lidar Occupancy Grid go in; a Catalog of the Objects standing on the floor comes out, with no fixed list of classes"
-version: 2
-date: 2026-12-21
-checked: "0ad70bb"
+version: 3
+last_update: 2026-12-22
 ---
 
 # The Label-Free Discovery Chain
+
+*Version 3. Last updated 2026-12-22.*
 
 ## Abstract
 
@@ -18,13 +19,13 @@ tell objects from noise.
 
 **Approach.** Each *Depth Image* (one image from the depth camera, a
 distance at every pixel) is turned into points above the floor, projected
-onto a top-down grid and grouped by connected-component labeling [1]. Each
+onto a top-down grid and grouped by connected-component labeling. Each
 group within a size band is a Candidate. Candidates are placed on the map
-through the *Key Scans* of slam_toolbox [2], the lidar scans it keeps in
+through the *Key Scans* of slam_toolbox, the lidar scans it keeps in
 its pose graph; a placed Candidate is a *Sighting*. Sightings are grouped
-into *Objects* by nearest-neighbor gating [3], and an Object is promoted
+into *Objects* by nearest-neighbor gating, and an Object is promoted
 once seen from two Viewpoints. Objects lying on long occupied pieces of
-the *Occupancy Grid* [4] are flagged as walls. *Depth Frames*, Depth
+the *Occupancy Grid* are flagged as walls. *Depth Frames*, Depth
 Images placed on the map, that see past an Object's place vote against it,
 and an Object with more such votes than votes for it is dropped.
 
@@ -64,17 +65,3 @@ flowchart LR
 While the robot drives, the first, second, third and fifth stages run in
 that order after each Key Scan. The Wall Check is not yet applied while
 the robot drives.
-
-## References
-
-[1] A. Rosenfeld and J. L. Pfaltz, "Sequential operations in digital
-picture processing," *Journal of the ACM* 13(4), 471–494, 1966.
-
-[2] S. Macenski and I. Jambrecic, "SLAM Toolbox: SLAM for the dynamic
-world," *Journal of Open Source Software* 6(61), 2783, 2021.
-
-[3] Y. Bar-Shalom and T. E. Fortmann, *Tracking and Data Association*,
-Academic Press, 1988.
-
-[4] A. Elfes, "Using occupancy grids for mobile robot perception and
-navigation," *Computer* 22(6), 46–57, 1989.

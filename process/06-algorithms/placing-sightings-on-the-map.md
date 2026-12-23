@@ -1,11 +1,12 @@
 ---
 system: "Candidates and Depth Images relative to the robot, with the robot's odometry pose, and the SLAM system's Key Scans go in; Sightings and Depth Frames placed in the map frame come out"
-version: 3
-date: 2026-12-21
-checked: "0ad70bb"
+version: 4
+last_update: 2026-12-22
 ---
 
 # Placing Sightings on the Map
+
+*Version 4. Last updated 2026-12-22.*
 
 ## Abstract
 
@@ -26,8 +27,6 @@ until a Key Scan at or after its timestamp arrives, and is then placed
 through the interpolated Correction. Placement is therefore delayed by one
 Key Scan interval, about 4 s on the `sun01` recording. When the robot
 stands still and no Key Scan comes for 10 s, the last Correction is kept.
-Frame conventions follow REP 105 [1]; Key Scan poses are those of
-slam_toolbox [2].
 
 **Inputs and outputs.** Two kinds of input are placed, each with its
 timestamp and the robot's odometry pose at that time: Candidates, from the
@@ -69,7 +68,8 @@ pose in the *map frame*, but only at Key Scans. The *Correction* is the
 rigid transform that takes the odometry frame to the map frame:
 `map_pose = correction · odom_pose`. At a Key Scan both poses are known,
 so the Correction is exact there. Between Key Scans it is unknown and is
-interpolated.
+interpolated. Frame conventions follow REP 105 [1]; Key Scan poses are
+those of slam_toolbox [2].
 
 ### The data structures
 
@@ -380,3 +380,5 @@ world," *Journal of Open Source Software* 6(61), 2783, 2021.
 | 1. Correction Track | `dome_semantic/discovery/placement.py` | `KeyScan`, `CorrectionTrack.add`, `CorrectionTrack.hold`, `CorrectionTrack.at`, `planar_matrix` |
 | 2. Hold and Place | `dome_semantic/discovery/placement.py` | `HeldSighting`, `HeldView`, `split_ready`, `place_ready`, `place_ready_views` |
 | 2. Hold and Place, the standing-still rule | `dome_semantic/discovery/live_chain.py` | `LiveChain.place_if_idle`, `LiveChain.place_held` |
+
+Checked against commit `0ad70bb`.

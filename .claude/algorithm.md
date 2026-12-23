@@ -24,16 +24,20 @@ and anything the code already records.
 
 # What to include, in this order
 
-1. **Title and abstract.** The title names the Mechanism. The
-   abstract, one or two short paragraphs, gives in this order:
+1. **Title, version line and abstract.** The title names the Mechanism.
+   Under it, one line in italics gives the version number and the date of
+   the last update, the same as in the frontmatter, which the PDF does not
+   show: *Version 3. Last updated 2026-12-22.* The abstract, one or two
+   short paragraphs, gives in this order:
    * the overall purpose: what problem the Mechanism solves, and why
      the obvious approach is not enough;
    * an outline of the approach;
    * the inputs and outputs, at a high level: what each one is, which stage
      or system produces each input, and which consumes each output.
 
-   Literature references where the method follows known work. Limitations do not
-   belong here: they go in the stage sections.
+   No literature references here: a method is cited in the stage section
+   that describes it. Limitations do not belong here either: they too go in
+   the stage sections.
 2. **The stages.** A diagram of the stages, then a table with one row per
    stage: its inputs, its outputs, and what it assumes about its inputs.
    The assumptions matter most: they are where interlocking parts break.
@@ -50,16 +54,13 @@ and anything the code already records.
      a guess). The section and the table's first column both carry this
      name; not every constant is a threshold.
    * **What it gets wrong on its own**, with the reason.
-<<<<<<< HEAD
 4. **References**, if any: the literature the doc cites.
 5. **Where it lives.** A table at the very end: stage, file, function.
    It lists every source file the Mechanism lives in, as paths from the
-   repo root, and is the only place file names appear.
-=======
-4. **Where it lives.** A table at the very end: stage, file, function.
-   File names appear only here and in the reference that ends each
-   pseudocode listing's opening sentence.
->>>>>>> cedf481e437d07d42e6ab5db3a391a2bbcb54d6e
+   repo root. One line under it names the `checked` commit, the one the doc
+   was last compared against: "Checked against commit `85e52be`." File names
+   appear only here and in the reference that ends each pseudocode listing's
+   opening sentence.
 
 There is no Results section. An explainer describes the algorithms; how
 well the Mechanism did on a run is not part of it. A measurement appears only
@@ -115,8 +116,8 @@ stage gets something wrong.
   from the code, or inferred. A threshold fitted to a single recording is
   labelled as such.
 * **No history**, except a rejected design whose failure explains the
-  present one, in a sentence or two in its stage. No dates or feature, task
-  or issue numbers; recording names are fine.
+  present one, in a sentence or two in its stage. No dates, apart from the
+  version line, and no feature, task or issue numbers; recording names are fine.
 
 # Pseudocode
 
@@ -197,14 +198,15 @@ paper, not like a program. It is never put in a code fence.
 
 * `process/06-algorithms/<mechanism>.md`, named for what it does.
   Images go in `process/06-algorithms/img/`.
-* Frontmatter: `system` (one sentence: what goes in, what comes out),
-  `version` (a whole number, 1 for a new doc, raised by 1 each time the doc
-  is updated), `date` (of that update, YYYY-MM-DD), `checked` (the commit the
-  doc was last compared against).
+* Frontmatter, these three fields only: `system` (one sentence: what goes
+  in, what comes out), `version` (a whole number, 1 for a new doc, raised
+  by 1 each time the doc is updated) and `last_update` (the date of that
+  update, YYYY-MM-DD). No references of any kind: no literature, no commit.
 * **Overview docs.** Several Mechanisms that feed one another get one overview:
-  title and abstract as above, a diagram of how they connect, and a table of
-  the Mechanisms with each one's inputs, outputs and doc. No stage detail. It
-  has no *Where it lives* table, so it is never stale; update it when a doc
+  title, version line and abstract as above, a diagram of how they connect,
+  and a table of the Mechanisms with each one's inputs, outputs and doc. No
+  stage detail and no references. It has no *Where it lives* table, so it is never stale; update it when a doc
   in its table is added, renamed or split.
-* A doc is stale when `git diff <checked>`, over the files in its *Where it
-  lives* table, shows a change in behaviour. Stale docs are reported, never rewritten unasked.
+* A doc is stale when `git diff` from its `checked` commit, over the files
+  in its *Where it lives* table, shows a change in behaviour. Stale docs are
+  reported, never rewritten unasked.

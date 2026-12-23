@@ -1,11 +1,12 @@
 ---
 system: "One Depth Image and the camera's fixed pose on the robot go in; Candidates standing on the floor, relative to the robot, come out"
-version: 5
-date: 2026-12-22
-checked: "0ad70bb"
+version: 6
+last_update: 2026-12-22
 ---
 
 # Proposing Candidates from a Depth Image
+
+*Version 6. Last updated 2026-12-22.*
 
 ## Abstract
 
@@ -18,7 +19,7 @@ anything compact that rises from the floor is a *Candidate*.
 **Approach.** Each depth pixel is turned into a point relative to the
 robot. Points above a floor cut and within a trusted range are counted
 onto a *Top-Down Grid* of 3 cm cells, and touching occupied cells are
-grouped into *Clusters* by connected-component labeling [1]. Clustering
+grouped into *Clusters* by connected-component labeling. Clustering
 from above, rather than in the image, keeps apart two physical objects
 that stand apart on the floor even when one hides part of the other in the
 picture. A Cluster is a Candidate when it reaches the floor, lies within a
@@ -50,7 +51,7 @@ measured).
 
 Turn every depth pixel into a point relative to the robot, keep the points
 that stand above the floor and are near enough to trust, and cluster them
-as seen from above. A Cluster that reaches the floor, is of a plausible
+as seen from above, by connected-component labeling [1]. A Cluster that reaches the floor, is of a plausible
 size and lies wholly inside the picture becomes a Candidate.
 
 Two filters protect the clustering. Along the outline of a near physical
@@ -279,3 +280,5 @@ picture processing," *Journal of the ACM* 13(4), 471–494, 1966.
 | Stage | File | Function or class |
 |---|---|---|
 | Proposer | `dome_semantic/discovery/proposer.py` | `ProposerTuning`, `Intrinsics`, `Candidate`, `drop_depth_steps`, `depth_to_points`, `propose`, `cluster_labels`, `describe` |
+
+Checked against commit `0ad70bb`.

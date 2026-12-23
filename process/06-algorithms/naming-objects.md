@@ -1,11 +1,12 @@
 ---
 system: "Candidates with the Color Picture taken alongside their Depth Image, and the Catalog's promoted Objects, go in; a name and a one-sentence description for each Object come out"
-version: 1
-date: 2026-12-22
-checked: "85e52be"
+version: 2
+last_update: 2026-12-22
 ---
 
 # Naming Objects
+
+*Version 2. Last updated 2026-12-22.*
 
 ## Abstract
 
@@ -20,7 +21,7 @@ camera picture, or one cut in the wrong place, it names something else.
 is cut out of the *Color Picture* taken at the same moment. The cut-out is a
 *Crop*. Once an Object is promoted (seen often enough, from enough
 directions), the sharpest Crop of typical size among its *Sightings* (its
-Candidates placed on the map) is sent to the *Naming Model*, Qwen3-VL [1].
+Candidates placed on the map) is sent to the *Naming Model*, Qwen3-VL.
 Its answer is kept for the rest of the run.
 
 **Inputs and outputs.** Candidates come from the Proposer, Color Pictures
@@ -134,7 +135,7 @@ sharpness.
 7. **return** a Crop with
    - *jpeg* ← the square of *picture* at *x0*, *y0*
    - *width_px*, *height_px* ← *side*
-   - *sharpness* ← the variance of the Laplacian of *grey* [2]
+   - *sharpness* ← the variance of the Laplacian of *grey* [1]
    - *width_m* ← *width_m*
 
 The margin is deliberately small, since a loose Crop lets the Naming Model
@@ -245,8 +246,8 @@ failure depends on its kind: an unreachable *Model Server* (the program that
 passes Crops to the Naming Model) says nothing about the Crop, but an error
 answer counts against the Crop that was sent.
 
-The Naming Model runs on a hosted service, so Crops leave the robot over the
-internet. Only the Crop is sent, never the picture around it.
+The Naming Model, Qwen3-VL [2], runs on a hosted service, so Crops leave the
+robot over the internet. Only the Crop is sent, never the picture around it.
 
 ### The data structures
 
@@ -377,12 +378,12 @@ name the Naming Model gave it.*
 
 ## References
 
-[1] Qwen Team, "Qwen3-VL Technical Report," arXiv:2511.21631, 2025.
-
-[2] J. L. Pech-Pacheco, G. Cristóbal, J. Chamorro-Martínez and J.
+[1] J. L. Pech-Pacheco, G. Cristóbal, J. Chamorro-Martínez and J.
 Fernández-Valdivia, "Diatom autofocusing in brightfield microscopy: a
 comparative study," *Proc. 15th International Conference on Pattern
 Recognition*, vol. 3, 314–317, 2000.
+
+[2] Qwen Team, "Qwen3-VL Technical Report," arXiv:2511.21631, 2025.
 
 ## Where it lives
 
@@ -398,3 +399,5 @@ Recognition*, vol. 3, 314–317, 2000.
 | Asking for the Name, each round | `dome_semantic/discovery_node.py` | `update_names` |
 | Asking for the Name, requests | `dome_semantic/model_service/client.py`, `dome_semantic/model_service/wire.py` | `ModelClient`, `Naming` |
 | Asking for the Name, Model Server | `dome_semantic/model_service/server.py`, `dome_semantic/model_service/roboflow_models.py`, `dome_semantic/model_service/model_common.py` | `name_reply`, `RoboflowModels`, `json_answer` |
+
+Checked against commit `85e52be`.

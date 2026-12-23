@@ -22,7 +22,8 @@ docs that exist, say which are stale, and stop.
 5. Write the doc by applying the prompt. Make the pictures from real data.
 6. Check the finished doc against the source and the prompt: every number,
    every stage's inputs and outputs, the section order, the length
-   against the soft limit of about 10 PDF pages, and no file name outside the last table.
+   against the soft limit of about 10 PDF pages, and no file name outside the
+   last table and the opening sentences of the listings.
 7. Report what was written, any place the code and its comments or results
    files disagree, any bug found, and anything in the prompt that was
    unclear or got in the way. Do not commit.

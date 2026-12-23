@@ -1,11 +1,12 @@
 ---
 system: "Sightings and Depth Frames placed in the map frame, and the lidar Occupancy Grid, go in; a Catalog of Objects comes out, each with its center, size, promotion, its Map Ruling (on a wall, in unknown space, or neither), and its Hit and Miss counts"
-version: 3
-date: 2026-12-21
-checked: "e7ce993"
+version: 4
+last_update: 2026-12-22
 ---
 
 # From Sightings to a Catalog
+
+*Version 4. Last updated 2026-12-22.*
 
 ## Abstract
 
@@ -18,16 +19,15 @@ it must be grouped, filtered for persistence, and checked against evidence
 that the object is not there.
 
 **Approach.** Sightings are grouped into *Objects* by nearest-neighbor
-gating [1]: a Sighting joins the nearest Object whose center lies within
+gating: a Sighting joins the nearest Object whose center lies within
 that Object's *Gate*, a radius equal to the Object's size, held between
 0.20 and 0.40 m. An Object is promoted once it has been seen from two
 distinct *Viewpoints*. Each Object is compared with the lidar *Occupancy
-Grid* [2] and ruled out when it lies on a long occupied segment, a wall,
+Grid* and ruled out when it lies on a long occupied segment, a wall,
 or in a cell the lidar has never seen. Finally, every *Depth Frame* votes
 on each Object in view: a *Hit* when the camera sees something at the
-Object's place, a *Miss* when it sees past it. This is the free-space
-evidence used in occupancy mapping [2] and in change detection between
-visits [3]. An Object with more Misses than Hits is dropped.
+Object's place, a *Miss* when it sees past it. An Object with more Misses
+than Hits is dropped.
 
 **Inputs and outputs.** The inputs are Sightings and Depth Frames, both
 produced by the Placement stage, and the Occupancy Grid maintained by the
@@ -67,7 +67,8 @@ wrongly, or a size inflated by merged Sightings, turns Hits into Misses.
 ### The idea
 
 Each Sighting joins the existing Object it is closest to, provided it lies
-within that Object's *Gate*: a radius around the Object's center. A
+within that Object's *Gate*, a radius around the Object's center
+(nearest-neighbor gating [1]). A
 Sighting that falls in no Gate starts a new Object. A fixed small Gate
 splits a large physical object, whose sides are seen from different
 directions at different places; a fixed large Gate merges neighbors. The
@@ -271,7 +272,7 @@ The three Gate choices were then held unchanged on `disc3` and `sun01`
 ### The idea
 
 The Proposer reports walls as readily as free-standing objects, and the
-lidar map already holds the walls. "Is this spot occupied" is not the
+lidar map, an Occupancy Grid [2], already holds the walls. "Is this spot occupied" is not the
 test: the lidar can see a box too. What distinguishes a wall is length.
 Occupied cells that touch form a *Piece*; an Object that lies near a long
 Piece is on a wall.
@@ -432,7 +433,9 @@ them at all. The likely reason is that its scan plane passes above them
 
 Sightings are evidence for an Object; nothing so far is evidence against.
 A Depth Frame whose view passes through an Object's place and shows the
-floor or wall beyond it says that nothing stands there. Each Object is
+floor or wall beyond it says that nothing stands there. This is the
+free-space evidence used in occupancy mapping [2] and in change detection
+between visits [3]. Each Object is
 modeled as an upright *Cylinder* on the floor, projected into each Depth
 Frame as a *Window* of pixels. Each reading in the Window is placed back
 in the room and classified, and the Depth Frame gives one *Verdict*. A
@@ -627,3 +630,5 @@ Building and maintaining long term spatial models in a dynamic world,"
 | 2. Map Check, when it runs | `dome_semantic/discovery/live_chain.py` | `LiveChain.set_map`, `LiveChain.judge_structure` |
 | 3. Hit and Miss Votes | `dome_semantic/discovery/see_through.py` | `Cylinder`, `DepthView`, `window_px`, `frame_verdict`, `add_votes`, `is_dropped` |
 | The order within a batch, all stages | `dome_semantic/discovery/live_chain.py` | `LiveChain.place_held` |
+
+Checked against commit `e7ce993`.
