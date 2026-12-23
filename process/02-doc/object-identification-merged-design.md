@@ -9,12 +9,14 @@ says which answer is taken at each stage and what would change that.*
   (`dome2/process/02-doc/design-object-discovery.md`), the prototypes in
   `prototypes/`, and the results on the recordings `disc1`, `disc3` and
   `wall1` (`process/04-tasks/results/TF38-results.md`).
-* **The proposal** is `object-identification-proposal.md`, written from the
-  papers and the hardware without looking at F38. It has no measurements.
+* **The proposal** was `object-identification-proposal.md`, written from the
+  papers and the hardware without looking at F38. It had no measurements.
+  The file has been deleted as superseded: what this document took from it
+  is stated in the sections below. Its text is in the git history, last at
+  commit `47857d4`.
 
-**Neither is edited by this document.** The proposal stays frozen, with its
-mistakes, as the independent view. F38's files change only through F38's own
-steps.
+**Neither was edited by this document.** F38's files change only through
+F38's own steps.
 
 ## The rules
 
