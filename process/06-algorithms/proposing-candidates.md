@@ -118,8 +118,8 @@ The Cluster holds 5,040 points. Its Candidate: `x_m` 0.62, `y_m` 0.07,
 
 ### The algorithms
 
-**drop_depth_steps.** Remove the pixels that lie on a border between near
-and far.
+**DROP-DEPTH-STEPS.** Remove the pixels that lie on a border between near
+and far (`proposer.py:116`).
 
 - **In:** *depth_mm*, the Depth Image, mm, 0 = no reading
 - **Out:** a copy of *depth_mm*, with border pixels set to 0
@@ -131,8 +131,8 @@ and far.
    3. *spread_mm* ← *farthest_mm* − *nearest_mm*
    4. **if** *spread_mm* > 50 mm **then** set the pixel to 0
 
-**depth_to_points.** Turn every pixel with a reading into a point in the
-robot's frame.
+**DEPTH-TO-POINTS.** Turn every pixel with a reading into a point in the
+robot's frame (`proposer.py:145`).
 
 - **In:** *depth_mm*, the Depth Image, mm
 - **In:** *intrinsics*: *fx_px*, *fy_px*, *cx_px*, *cy_px* of that image
@@ -148,20 +148,21 @@ robot's frame.
    5. append *camera_in_base* · *in_camera* to *points*
    6. append *row* to *rows* and *col* to *cols*
 
-**propose.** The Candidates standing on the floor in one Depth Image.
+**PROPOSE.** The Candidates standing on the floor in one Depth Image
+(`proposer.py:182`).
 
 - **In:** *depth_mm*, *intrinsics*, *camera_in_base*, as above
 - **Out:** *candidates*, a list of Candidate, possibly empty, in no order
 
-1. *depth_mm* ← *drop_depth_steps*(*depth_mm*)
-2. *points*, *rows*, *cols* ← *depth_to_points*(*depth_mm*, *intrinsics*,
+1. *depth_mm* ← DROP-DEPTH-STEPS(*depth_mm*)
+2. *points*, *rows*, *cols* ← DEPTH-TO-POINTS(*depth_mm*, *intrinsics*,
    *camera_in_base*)
 3. *range_m* ← √(*x*² + *y*²) of each point
 4. *kept* ← the points with
    - 0.04 m ≤ *z* ≤ 1.0 m, above the floor cut, and
    - 0.3 m ≤ *range_m* ≤ 2.0 m, within the range band
 5. **keep only** the *kept* entries of *points*, *rows* and *cols*
-6. *labels* ← *cluster_labels*(*points*), with *cell_m* = 0.03 m and
+6. *labels* ← CLUSTER-LABELS(*points*), with *cell_m* = 0.03 m and
    *min_cell_points* = 3
 7. *on_edge* ← the points that came from an edge pixel: *col* < 60,
    *col* ≥ image width − 3, or *row* < 3
@@ -170,12 +171,12 @@ robot's frame.
    2. **drop** the Cluster **if** *members* has fewer than 40 points
    3. **drop** the Cluster **if** any of *members* is *on_edge*
    4. **drop** the Cluster **if** the lowest *z* of *members* > 0.10 m
-   5. *candidate* ← *describe*(the points of *members*)
+   5. *candidate* ← DESCRIBE(the points of *members*)
    6. **drop** the Cluster **unless** 0.05 m ≤ *candidate.size_m* ≤ 1.5 m
    7. append *candidate* to *candidates*
 
-**cluster_labels.** Number the points by the touching occupied cells of
-the Top-Down Grid.
+**CLUSTER-LABELS.** Number the points by the touching occupied cells of the
+Top-Down Grid (`proposer.py:241`).
 
 - **In:** *points*, (N, 3) m; only *x* and *y* are used
 - **In:** *cell_m*, the grid cell side, m
@@ -192,7 +193,7 @@ the Top-Down Grid.
    (connected-component labeling, 8 neighbors)
 4. **return**, for each point, the *grid_labels* value of its cell
 
-**describe.** Measure one Cluster.
+**DESCRIBE.** Measure one Cluster (`proposer.py:269`).
 
 - **In:** *points*, (N, 3) m, the Cluster's points, N ≥ 1
 - **Out:** a Candidate, the bounding box of *points*: center on the
