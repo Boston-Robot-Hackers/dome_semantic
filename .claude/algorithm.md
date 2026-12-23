@@ -1,11 +1,5 @@
-Explain how a functionality works. A functionality is the code that solves
-one broad goal, such as generic object recognition or localization. It is
-made of a cohesive set of algorithms and data structures. Some are specific
-to this project, but often they borrow from known computer science: image
-processing, decision trees, geometry and trigonometry, and so on. Explain the
-broader goal in further detail, then the functionality. Then explain the key
-data structures, with unnecessary detail removed so that what remains is the
-essence. Then explain the individual algorithms.
+Explain one Mechanism. The capital marks a meaning specific to Dome, defined
+below. "Algorithm" keeps its ordinary meaning.
 
 The reader is a knowledgeable software engineer. Don't explain common data
 structures or algorithms (a linked list, a hash table, a bitmap) or common
@@ -16,21 +10,23 @@ rebuild the method and predict its behaviour, and nothing below that. Leave
 out what a competent reader would assume, what doesn't change the results,
 and anything the code already records.
 
-# What a functionality is
+# What a Mechanism is
 
-* A **functionality** is one chain of data, from its inputs to one output:
-  "depth images and the robot's path go in, a list of objects on the map
-  comes out." Inputs may join at any stage.
-* It is made of **stages**. Each stage is one algorithm: it has inputs and
-  outputs, and assumes things about its inputs.
-* A single algorithm is a functionality with one stage.
-* Two parts that share no data are two functionalities, and two docs.
+* A **Mechanism** is a set of methods, classes and data structures that work
+  together toward one broad goal. It turns specific inputs into one main
+  result: "depth images and the robot's path go in, a list of objects on the
+  map comes out." Inputs may join at any stage.
+* It is made of one or more **stages**. Each stage has inputs and outputs,
+  assumes things about its inputs, and uses one or more algorithms.
+* A `dome_` package usually holds several Mechanisms. Where to draw the
+  boundary is a judgment, but parts that share no data are always separate
+  Mechanisms, each with its own doc.
 
 # What to include, in this order
 
-1. **Title and abstract.** The title names the functionality. The
-   abstract, about 150 words, gives in this order:
-   * the overall purpose: what problem the functionality solves, and why
+1. **Title and abstract.** The title names the Mechanism. The
+   abstract, one or two short paragraphs, gives in this order:
+   * the overall purpose: what problem the Mechanism solves, and why
      the obvious approach is not enough;
    * an outline of the approach;
    * the inputs and outputs, at a high level: what each one is, which stage
@@ -38,14 +34,14 @@ and anything the code already records.
 
    Literature references where the method follows known work. Limitations do not
    belong here: they go in the stage sections.
-2. **The chain.** A diagram of the stages, then a table with one row per
+2. **The stages.** A diagram of the stages, then a table with one row per
    stage: its inputs, its outputs, and what it assumes about its inputs.
    The assumptions matter most: they are where interlocking parts break.
 3. **One section per stage**, in the order the data flows, each with:
    * **The idea**, in a paragraph.
    * **The data structures**, each as a table (see *How to write it*),
-     with a diagram if necessary. Remove unneeded detail. What is input and
-     what is output.
+     with a diagram if necessary. Remove unneeded detail. Say what is input
+     and what is output.
    * **The specific algorithms**, without unnecessary detail, as
      pseudocode (see *Pseudocode* below), never as Python or any other
      programming language.
@@ -54,11 +50,13 @@ and anything the code already records.
      a guess). The section and the table's first column both carry this
      name; not every constant is a threshold.
    * **What it gets wrong on its own**, with the reason.
-4. **Where it lives.** A table at the very end: stage, file, function.
-   This is the only place file names appear.
+4. **References**, if any: the literature the doc cites.
+5. **Where it lives.** A table at the very end: stage, file, function.
+   It lists every source file the Mechanism lives in, as paths from the
+   repo root, and is the only place file names appear.
 
 There is no Results section. An explainer describes the algorithms; how
-well the chain did on a run is not part of it. A measurement appears only
+well the Mechanism did on a run is not part of it. A measurement appears only
 where it explains a choice: how a Tunable constant was set, or why a
 stage gets something wrong.
 
@@ -74,9 +72,9 @@ stage gets something wrong.
 * **Data structures before algorithms.** Every name the pseudocode uses
   (an input, an intermediate, an output, a field) is described first, under
   that exact name: what it holds,
-  its shape and units, and what a missing or empty value means. Show it with
-  a small diagram, simplified, with real values from a run where possible; a
-  schematic is labelled as one. Neither names nor data are made up.
+  its shape and units, and what a missing or empty value means. Show
+  real values from a run where possible. A diagram, where one is needed, is
+  simplified, and a schematic is labelled as one. Neither names nor data are made up.
 * **One format for every data structure: a table.** One row per field,
   with columns *Field*, *Kind*, *Unit* and *Holds*. *Kind* says whether
   the field is a scalar, a pair, a list (of what), an array (with its
@@ -155,11 +153,10 @@ paper, not like a program. It is never put in a code fence.
 * Every stage is checked against the source as it is now. Where the doc and
   the code disagree, the code is right, and the disagreement goes to the
   user.
-* Numbers match the source. Results match the results files.
-* Any number from a run comes from a script or a recorded run, not
-  imagined. Say which.
-* Quote numbers from the results files where they exist. A new
-  measurement is proposed in the plan and run only once the user agrees.
+* Constants match the source.
+* A number from a run is quoted from the results files where they have it.
+  Otherwise it is a new measurement: proposed in the plan, and run only once
+  the user agrees. Say which run or script it comes from.
 * A real bug found while writing is reported to the user, not written into
   the doc.
 * Every stated reason ("so that", "because") is checked with a worked
@@ -169,11 +166,12 @@ paper, not like a program. It is never put in a code fence.
 
 # Form
 
-* About 2,500 words of prose for several stages; about 1,000 for one.
-  Diagrams, pseudocode and tables are not counted. A target, not a limit:
-  explaining the data structures fully comes before staying under it. Cut
-  repetition and detail below the paper's level, never a data structure.
-* Diagrams: Mermaid for chains and flows, an image in `img/` made from
+* About 10 pages as a PDF, as a soft limit. Explaining the data structures
+  fully comes before staying under it. A doc that runs over is cut first
+  (repetition and detail below the paper's level, never a data structure);
+  if it is still well over, consider splitting it at a stage boundary into
+  two Mechanisms.
+* Diagrams: Mermaid for stages and flows, an image in `img/` made from
   real data for anything spatial, a table for numeric grids. Never a
   fixed-width text diagram.
 * Short paragraphs, one idea each. Tables for anything enumerable.
@@ -187,15 +185,16 @@ paper, not like a program. It is never put in a code fence.
 
 # The file
 
-* `process/06-algorithms/<functionality>.md`, named for what it does.
+* `process/06-algorithms/<mechanism>.md`, named for what it does.
   Images go in `process/06-algorithms/img/`.
-* Frontmatter: `system` (one sentence: what goes in, what comes out), `touches` (every source file
-  the functionality lives in, as paths from the repo root), `checked` (the
-  commit the doc was last compared against).
-* **Overview docs.** A chain covered by several docs gets one overview:
-  title and abstract as above, the whole chain's diagram, and a table of
-  stages with each one's inputs, outputs and doc. No stage detail. Its
-  `touches` is empty, so it is never stale; update it when a doc in its
-  table is added, renamed or split.
-* A doc is stale when `git diff <checked> -- <touches>` shows a change in
-  behaviour. Stale docs are reported, never rewritten unasked.
+* Frontmatter: `system` (one sentence: what goes in, what comes out),
+  `version` (a whole number, 1 for a new doc, raised by 1 each time the doc
+  is updated), `date` (of that update, YYYY-MM-DD), `checked` (the commit the
+  doc was last compared against).
+* **Overview docs.** Several Mechanisms that feed one another get one overview:
+  title and abstract as above, a diagram of how they connect, and a table of
+  the Mechanisms with each one's inputs, outputs and doc. No stage detail. It
+  has no *Where it lives* table, so it is never stale; update it when a doc
+  in its table is added, renamed or split.
+* A doc is stale when `git diff <checked>`, over the files in its *Where it
+  lives* table, shows a change in behaviour. Stale docs are reported, never rewritten unasked.
