@@ -3,6 +3,22 @@
 Semi-permanent project notes — durable architecture decisions that don't
 belong in a feature/task file and would get lost in `current.md`'s churn.
 
+## Literate docs are deprecated; explainers replace them
+
+**Decided by the user, 2026-12-23.** The explainers in
+`process/06-algorithms/` ("algorithms", written with `/algorithm`) are the
+docs this project keeps from now on. The literate docs in
+`process/01-literate/` are deprecated:
+
+- Do not write new ones or update stale ones, and do not report them as
+  stale in `/checkpoint` or the handoff.
+- The existing files stay where they are for now; nothing has been deleted.
+- `.claude/process.md`, `.claude/literate.md`, `/literate` and
+  `.claude/literate_pdf.md` still describe the old practice. This note
+  takes precedence over them in this repo until they are changed.
+
+PDFs of the explainers come from `process/06-algorithms/pdf/build.js`.
+
 ## Dependency discipline
 
 `WorldTracker`'s pure closure needs `pydantic`, `pyyaml`, `numpy` — all
