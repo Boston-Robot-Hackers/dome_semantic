@@ -1,12 +1,12 @@
 ---
 system: "Candidates and Depth Images relative to the robot, with the robot's odometry pose, and the SLAM system's Key Scans go in; Sightings and Depth Frames placed in the map frame come out"
-version: 4
+version: 5
 last_update: 2026-12-22
 ---
 
 # Placing Sightings on the Map
 
-*Version 4. Last updated 2026-12-22.*
+*Version 5. Last updated 2026-12-22.*
 
 ## Abstract
 
@@ -37,7 +37,7 @@ Association and Promotion stage consumes; and *Depth Frames*, Depth Images
 with the camera's pose in the map frame, which the Hit and Miss Votes
 stage consumes.
 
-## The chain
+## The stages
 
 ```mermaid
 flowchart LR
@@ -51,7 +51,7 @@ flowchart LR
 
 | Stage | Inputs | Outputs | Assumes about its inputs |
 |---|---|---|---|
-| 1. Correction Track | Key Scans, one at a time | the Correction as a function of time, up to the latest Key Scan | Key Scans arrive in time order, each stamped with the scan's own time; a Key Scan's poses do not change after it arrives; the map and odometry frames coincide when the run starts |
+| 1. Correction Track | Key Scans, one at a time | the Correction as a function of time, up to the latest Key Scan | Key Scans arrive in time order, each stamped with the scan's own time; a Key Scan's poses do not change after it arrives |
 | 2. Hold and Place | Held Sightings and Held Depth Frames, in any order; the Correction Track | Sightings and Depth Frames; the inputs not yet placeable | each input's odometry pose is the robot's at the input's own timestamp; a Key Scan later than the input arrives, or the robot is standing still |
 
 The second assumption of stage 2 is the one that breaks in practice: a
@@ -89,62 +89,50 @@ over time.
 
 | Field | Kind | Unit | Holds |
 |---|---|---|---|
-| `stamps_s` | list of scalars | s since 1970 | one time per entry. The first is the start of the run |
+| `stamps_s` | list of scalars | s since 1970 | one time per entry. The first is the start of the run, 1 ms before the first Key Scan |
 | `corrections` | list of triples (x, y, yaw), parallel to `stamps_s` | m, m, rad | the Correction at each time. The first is (0, 0, 0) |
 | `last_stamp_s` | scalar | s since 1970 | the last entry of `stamps_s`. The Correction Track is defined from the start of the run up to this time, and nothing is placed beyond it |
 
 ### The algorithms
 
-```python
-def add(track, scan):
-    """
-    Add one Key Scan's Correction to the end of the Correction Track.
+**ADD.** Add one Key Scan's Correction to the end of the Correction
+Track (`placement.py:92`).
 
-    Inputs:
-        track    the Correction Track so far
-        scan     the next Key Scan
-    Outputs:
-        none     track gains one entry
-    Raises if scan is not later than the track's last entry.
-    """
-    require(scan.stamp_s > track.last_stamp_s)
-    # map_pose = correction · odom_pose, solved for the correction.
-    C = matrix(scan.map_pose) @ inverse(matrix(scan.odom_pose))
-    x, y, yaw = translation(C), heading(C)
-    last_yaw = track.corrections[-1].yaw
-    yaw = last_yaw + wrap_to_pi(yaw - last_yaw)
-    track.stamps_s.append(scan.stamp_s)
-    track.corrections.append((x, y, yaw))
+- **In:** *scan*, the next Key Scan
+- **Out:** none; *stamps_s* and *corrections* gain one entry. Refused, as
+  an error, when *scan.stamp_s* ≤ *last_stamp_s*
 
-def hold(track, t):
-    """
-    Keep the last Correction until time t, with no Key Scan.
+1. *correction* ← the 4×4 matrix of *scan.map_pose* · the inverse of the
+   4×4 matrix of *scan.odom_pose*
+2. *yaw_rad* ← the heading of *correction*
+3. *last_yaw_rad* ← the heading of the last entry of *corrections*
+4. *yaw_rad* ← *last_yaw_rad* + (*yaw_rad* − *last_yaw_rad*, wrapped into
+   −π to π)
+5. append *scan.stamp_s* to *stamps_s*
+6. append the *x* and *y* of *correction*, and *yaw_rad*, to *corrections*
 
-    Inputs:
-        track    the Correction Track so far
-        t        a time later than track.last_stamp_s, s
-    Outputs:
-        none     track gains one entry, equal to its last Correction
-    """
-    require(t > track.last_stamp_s)
-    track.stamps_s.append(t)
-    track.corrections.append(track.corrections[-1])
+**HOLD.** Keep the last Correction until a given time, with no Key Scan
+(`placement.py:109`).
 
-def at(track, t):
-    """
-    The Correction at time t, interpolated between entries.
+- **In:** *stamp_s*, a time later than *last_stamp_s*, s
+- **Out:** none; the track gains one entry, equal to its last Correction
 
-    Inputs:
-        track    the Correction Track
-        t        a time from the start of the run to track.last_stamp_s, s
-    Outputs:
-        C        the Correction at t: a 4×4 rigid transform from the
-                 odometry frame to the map frame
-    """
-    x, y, yaw = (linear_interp(t, track.stamps_s, column)
-                 for column in columns(track.corrections))
-    return matrix(x, y, yaw)
-```
+1. append *stamp_s* to *stamps_s*
+2. append the last entry of *corrections* to *corrections*
+
+**AT.** The Correction at a given time, interpolated between entries
+(`placement.py:122`).
+
+- **In:** *stamp_s*, a time from the start of the run to *last_stamp_s*, s
+- **Out:** the Correction at *stamp_s*: a 4×4 rigid transform from the
+  odometry frame to the map frame
+
+1. *x_m*, *y_m*, *yaw_rad* ← each component of *corrections*, interpolated
+   linearly in time at *stamp_s* over *stamps_s*
+2. **return** the 4×4 matrix of the pose (*x_m*, *y_m*, *yaw_rad*)
+
+Step 1 of ADD solves `map_pose = correction · odom_pose` for the
+Correction.
 
 The heading is unwrapped against the previous entry so that interpolation
 between, say, +179° and −179° crosses 180° (a turn of 2°) rather than
@@ -153,7 +141,7 @@ separately. For Corrections of a few centimeters and a few degrees, this
 is indistinguishable from interpolating along the rigid motion itself
 (inferred, not measured).
 
-`hold` exists for a robot that stands still. The Correction only absorbs
+HOLD exists for a robot that stands still. The Correction only absorbs
 odometry drift, and a robot that has not moved has not drifted, so keeping
 the last Correction is nearly exact there (inferred, not measured).
 
@@ -178,10 +166,10 @@ results file).
   were put. On `sun01`, eleven snapshots of the pose graph 30 s apart
   agreed with the final one to the millimeter: no closure occurred
   (measured, results file). None of the three recordings contains one.
-- **A late or reordered Key Scan is refused**, not merged: `add` raises if
-  a Key Scan is not later than the last entry. That includes a Key Scan
-  whose time falls inside a stretch already covered by `hold` (read from
-  the code).
+- **A late or reordered Key Scan is refused**, not merged: ADD raises an
+  error if a Key Scan is not later than the last entry. That includes a
+  Key Scan whose time falls inside a stretch already covered by HOLD (read
+  from the code).
 
 ## Stage 2: Hold and Place
 
@@ -210,6 +198,7 @@ placed:
 | `in_base_xy_m` | pair (x, y) | m | the Candidate's center on the floor, relative to the robot: ahead, left |
 | `size_m` | scalar | m | the Candidate's largest dimension; passed through unchanged |
 | `height_m` | scalar | m | the Candidate's height; passed through unchanged |
+| `crop` | a Crop | none | the Candidate cut out of the color picture, for Naming Objects; missing when naming is off or the picture does not show it whole; passed through unchanged |
 
 A **Held Depth Frame** (`HeldView`) is one Depth Image waiting to be
 placed:
@@ -230,7 +219,7 @@ count Viewpoints:
 | `stamp_s` | scalar | s since 1970 | the Depth Image's timestamp |
 | `map_xy_m` | pair (x, y) | m | the Candidate's center in the map frame |
 | `robot_xy_m` | pair (x, y) | m | the robot's position in the map frame at `stamp_s` |
-| `size_m`, `height_m` | two scalars | m | as in the Held Sighting |
+| `size_m`, `height_m`, `crop` | two scalars; a Crop | m; none | as in the Held Sighting |
 
 A **Depth Frame** (`DepthView`) is the second output, consumed by Hit and
 Miss Votes, which projects each Object's place into the image:
@@ -258,83 +247,81 @@ sequenceDiagram
 
 ### The algorithms
 
-```python
-def split_ready(held, track):
-    """
-    Separate the held inputs the Correction Track now covers from the rest.
+**SPLIT-READY.** Separate the held inputs the Correction Track now covers
+from the rest (`placement.py:131`).
 
-    Inputs:
-        held     Held Sightings or Held Depth Frames, in any order
-        track    the Correction Track
-    Outputs:
-        ready    those at or before track.last_stamp_s
-        waiting  the rest, still held
-    """
-    ready   = [h for h in held if h.stamp_s <= track.last_stamp_s]
-    waiting = [h for h in held if h.stamp_s >  track.last_stamp_s]
-    return ready, waiting
+- **In:** *held*, Held Sightings or Held Depth Frames, in any order
+- **In:** *track*, the Correction Track
+- **Out:** *ready*, those at or before *track.last_stamp_s*; *waiting*,
+  the rest, still held
 
-def place_sighting(h, track):
-    """
-    Place one Held Sighting in the map frame.
+1. *ready* ← the entries of *held* with *stamp_s* ≤ *track.last_stamp_s*
+2. *waiting* ← the entries of *held* with *stamp_s* > *track.last_stamp_s*
 
-    Inputs:
-        h        a ready Held Sighting
-        track    the Correction Track
-    Outputs:
-        sighting the Sighting
-    """
-    base_in_map = at(track, h.stamp_s) @ h.base_in_odom
-    center = base_in_map @ (h.in_base_xy_m.x, h.in_base_xy_m.y, 0, 1)
-    return Sighting(h.stamp_s, center.xy, translation(base_in_map).xy,
-                    h.size_m, h.height_m)
+**PLACE-READY.** Place the Held Sightings the Correction Track now covers
+(`placement.py:138`).
 
-def place_frame(h, track, camera_in_base):
-    """
-    Place one Held Depth Frame: the camera's pose in the map frame.
+- **In:** *held*, the Held Sightings; *track*, the Correction Track
+- **Out:** *placed*, a list of Sighting; *waiting*, the Held Sightings
+  still held
 
-    Inputs:
-        h               a ready Held Depth Frame
-        track           the Correction Track
-        camera_in_base  the camera's fixed 4×4 pose on the robot,
-                        including its height and pitch
-    Outputs:
-        view            the Depth Frame
-    """
-    camera_in_map = at(track, h.stamp_s) @ h.base_in_odom @ camera_in_base
-    return DepthView(h.depth_mm, h.intrinsics,
-                     camera_in_map, inverse(camera_in_map))
+1. *ready*, *waiting* ← SPLIT-READY(*held*, *track*)
+2. **for each** *item* in *ready* **do**
+   1. *base_in_map* ← AT(*item.stamp_s*) · *item.base_in_odom*, the
+      robot's pose in the map frame
+   2. *centre* ← *base_in_map* · the point *item.in_base_xy_m* on the
+      floor
+   3. append to *placed* a Sighting with
+      - *stamp_s* ← *item.stamp_s*
+      - *map_xy_m* ← the *x* and *y* of *centre*
+      - *robot_xy_m* ← the position of *base_in_map*
+      - *size_m*, *height_m*, *crop* ← those of *item*
 
-def place_if_idle(held, track, now):
-    """
-    Keep the last Correction when no Key Scan has come for 10 s.
+**PLACE-READY-VIEWS.** Place the Held Depth Frames the Correction Track
+now covers (`placement.py:164`).
 
-    Inputs:
-        held     every Held Sighting and Held Depth Frame
-        track    the Correction Track
-        now      the time of the newest Depth Image, s
-    Outputs:
-        placed   True when the Correction Track was extended; the caller
-                 then splits and places as after a Key Scan
-    """
-    newest = max(h.stamp_s for h in held)       # nothing held: return False
-    if now - track.last_stamp_s < 10 or newest <= track.last_stamp_s:
-        return False
-    hold(track, newest)
-    return True
-```
+- **In:** *held*, the Held Depth Frames; *track*, the Correction Track
+- **In:** *camera_in_base*, the camera's fixed 4×4 pose on the robot,
+  including its height and pitch
+- **Out:** *placed*, a list of Depth Frame; *waiting*, the Held Depth
+  Frames still held
 
-After each Key Scan the caller adds it to the Correction Track, splits the
-held inputs, places the ready ones, and keeps the rest. After each Depth
-Image it calls `place_if_idle`. Depth Images that arrive before the first
-Key Scan are not held at all (results file).
+1. *ready*, *waiting* ← SPLIT-READY(*held*, *track*)
+2. **for each** *item* in *ready* **do**
+   1. *camera_in_map* ← AT(*item.stamp_s*) · *item.base_in_odom* ·
+      *camera_in_base*
+   2. append to *placed* a Depth Frame with *item.depth_mm*,
+      *item.intrinsics*, *camera_in_map* and its inverse
+
+**PLACE-IF-IDLE.** Keep the last Correction when no Key Scan has come for
+10 s, and place what is held (`live_chain.py:118`).
+
+- **In:** *now_s*, the timestamp of the newest Depth Image, s
+- **In:** the Held Sightings and Held Depth Frames, and the Correction
+  Track
+- **Out:** whether anything was placed
+
+1. *newest_s* ← the latest *stamp_s* among everything held; none when
+   nothing is held
+2. *is_idle* ← *now_s* − *last_stamp_s* ≥ 10 s
+3. **if** *newest_s* is none, or not *is_idle*, or *newest_s* ≤
+   *last_stamp_s* **then return** false
+4. HOLD(*newest_s*)
+5. place everything held, as after a Key Scan
+6. **return** true
+
+After each Key Scan, the Key Scan is added to the Correction Track and the
+held inputs it now covers are placed, as one batch; the rest stay held.
+After each Depth Image, PLACE-IF-IDLE runs. The run starts at the first
+Key Scan: Depth Images that arrive before it are not held at all (read
+from the code).
 
 ### Tunable constants
 
 | Tunable constant | Value | How it was chosen |
 |---|---|---|
 | An input is ready when its `stamp_s` is no later than `last_stamp_s` (a rule, not a number) | | its delay is one Key Scan interval, about 3.8 s on average on `sun01` (measured, results file) |
-| `idle_s`, the wait without a Key Scan before the last Correction is kept | 10 s | from the code; not tuned, and not yet measured on a recording |
+| `idle_s`, the wait without a Key Scan before the last Correction is kept | 10 s | a guess; not tuned |
 
 ### What it gets wrong on its own
 
@@ -348,12 +335,12 @@ Key Scan are not held at all (results file).
   | `disc3` | 82 s | 111 s | 0.26 m, 4° |
   | `sun01` | 26 s | 44 s | 0.01 m |
 
-  Before `place_if_idle` existed, whatever came after the last Key Scan
-  was never placed: on `disc3`, 1,507 of 4,288 Candidates, and three sheet
-  objects were never promoted (results file). The 10 s rule has not been
-  rerun on these recordings.
+  Without the 10 s rule, whatever comes after the last Key Scan is never
+  placed: on `disc3`, 1,507 of 4,288 Candidates, and three of the six
+  objects laid out for the recording were never promoted. With it, all six
+  are promoted (results file).
 - **A robot that turns in place, or creeps, is placed with an old
-  Correction.** `place_if_idle` tests only for the absence of a Key Scan,
+  Correction.** PLACE-IF-IDLE tests only for the absence of a Key Scan,
   not for the absence of motion. On `disc3` the robot moved 0.26 m in its
   last 111 s without a Key Scan; odometry drift over that motion is not
   corrected (read from the code; the size of the error is not measured).
@@ -377,8 +364,9 @@ world," *Journal of Open Source Software* 6(61), 2783, 2021.
 
 | Stage | File | Function or class |
 |---|---|---|
-| 1. Correction Track | `dome_semantic/discovery/placement.py` | `KeyScan`, `CorrectionTrack.add`, `CorrectionTrack.hold`, `CorrectionTrack.at`, `planar_matrix` |
+| 1. Correction Track | `dome_semantic/discovery/placement.py` | `KeyScan`, `CorrectionTrack`, `CorrectionTrack.add`, `CorrectionTrack.hold`, `CorrectionTrack.at`, `planar_matrix` |
 | 2. Hold and Place | `dome_semantic/discovery/placement.py` | `HeldSighting`, `HeldView`, `split_ready`, `place_ready`, `place_ready_views` |
-| 2. Hold and Place, the standing-still rule | `dome_semantic/discovery/live_chain.py` | `LiveChain.place_if_idle`, `LiveChain.place_held` |
+| 2. Hold and Place, the standing-still rule | `dome_semantic/discovery/live_chain.py` | `LiveChain.add_key_scan`, `LiveChain.place_if_idle`, `LiveChain.place_held` |
+| 2. Hold and Place, the start of the run | `dome_semantic/discovery_node.py` | `start_chain`, `take_key_scan`, `take_depth` |
 
-Checked against commit `0ad70bb`.
+Checked against commit `47857d4`.

@@ -1,12 +1,12 @@
 ---
 system: "Candidates with the Color Picture taken alongside their Depth Image, and the Catalog's promoted Objects, go in; a name and a one-sentence description for each Object come out"
-version: 2
+version: 3
 last_update: 2026-12-22
 ---
 
 # Naming Objects
 
-*Version 2. Last updated 2026-12-22.*
+*Version 3. Last updated 2026-12-22.*
 
 ## Abstract
 
@@ -102,7 +102,8 @@ Crop, enlarged.*
 
 ### The algorithms
 
-**candidate_box_px.** Find where a Candidate appears in the Color Picture.
+**CANDIDATE-BOX-PX.** Find where a Candidate appears in the Color Picture
+(`crops.py:66`).
 
 - **In:** *candidate*, *camera_in_base*, *lens*, as above
 - **Out:** *box*, in pixels, possibly reaching outside the picture; or none
@@ -118,8 +119,8 @@ Crop, enlarged.*
 6. **return** the smallest *cols*, smallest *rows*, largest *cols* and
    largest *rows*
 
-**crop_square.** Cut out the square around the box, and measure its
-sharpness.
+**CROP-SQUARE.** Cut out the square around the box, and measure its
+sharpness (`crops.py:90`).
 
 - **In:** *picture*, *box*, as above
 - **In:** *width_m*, the Candidate's width, m
@@ -194,7 +195,7 @@ For the can of Stage 1, 298 of its 331 Sightings on `disc3` have a Crop, and
 
 ### The algorithms
 
-**best_crop.** Choose the Crop to send for one Object.
+**BEST-CROP.** Choose the Crop to send for one Object (`naming.py:49`).
 
 - **In:** *tracked*, an Object
 - **Out:** a Crop, or none
@@ -278,23 +279,23 @@ silver aluminum beverage can with a red logo and a white label."
 
 ### The algorithms
 
-**update.** Collect finished answers and ask for missing names, once a
-second.
+**UPDATE.** Collect finished answers and ask for missing names, once a
+second (`naming.py:73`).
 
 - **In:** *objects*, the Catalog's Objects
 - **Out:** *results*, the Namings and errors since the last round
 
-1. *results* ← *collect*()
+1. *results* ← COLLECT()
 2. **if** the Model Server counts as absent **then return** *results*
 3. **for each** *tracked* in *objects* **do**
    1. skip it **if** its *object_id* is in *names* or *pending*
    2. skip it **unless** its status is "promoted"
-   3. *crop* ← *best_crop*(*tracked*)
+   3. *crop* ← BEST-CROP(*tracked*)
    4. skip it **if** *crop* is none, or is the one in *refused* for it
    5. queue a request to name *crop*, and add both to *pending*
 4. **return** *results*
 
-**collect.** Take in the finished requests.
+**COLLECT.** Take in the finished requests (`naming.py:94`).
 
 - **In:** *pending*, as above
 - **Out:** *results*, one Naming or error per finished request
@@ -311,7 +312,7 @@ asked about again once the server no longer counts as absent. After an error
 answer, the Object is asked about again only when a different Crop becomes
 its best.
 
-**call.** Send one request to the Model Server.
+**CALL.** Send one request to the Model Server (`client.py:115`).
 
 - **In:** the request
 - **Out:** the answer, or an error of one of the two kinds
@@ -326,7 +327,8 @@ its best.
 
 An absent server therefore costs one 2 s wait every 30 s, not one per Object.
 
-**name.** Ask the Naming Model about one Crop, on the Model Server.
+**NAME.** Ask the Naming Model about one Crop, on the Model Server
+(`roboflow_models.py:126`).
 
 - **In:** *jpeg*, the Crop's picture
 - **Out:** a Naming, or an error
@@ -400,4 +402,4 @@ Recognition*, vol. 3, 314–317, 2000.
 | Asking for the Name, requests | `dome_semantic/model_service/client.py`, `dome_semantic/model_service/wire.py` | `ModelClient`, `Naming` |
 | Asking for the Name, Model Server | `dome_semantic/model_service/server.py`, `dome_semantic/model_service/roboflow_models.py`, `dome_semantic/model_service/model_common.py` | `name_reply`, `RoboflowModels`, `json_answer` |
 
-Checked against commit `85e52be`.
+Checked against commit `47857d4`.

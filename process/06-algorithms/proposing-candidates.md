@@ -1,12 +1,12 @@
 ---
 system: "One Depth Image and the camera's fixed pose on the robot go in; Candidates standing on the floor, relative to the robot, come out"
-version: 6
+version: 7
 last_update: 2026-12-22
 ---
 
 # Proposing Candidates from a Depth Image
 
-*Version 6. Last updated 2026-12-22.*
+*Version 7. Last updated 2026-12-22.*
 
 ## Abstract
 
@@ -31,7 +31,7 @@ The output is a list of Candidates, each with a center on the floor
 relative to the robot, a size and a height, which the Placement stage puts
 on the map.
 
-## The chain
+## The stages
 
 The Proposer is a single stage.
 
@@ -281,4 +281,4 @@ picture processing," *Journal of the ACM* 13(4), 471–494, 1966.
 |---|---|---|
 | Proposer | `dome_semantic/discovery/proposer.py` | `ProposerTuning`, `Intrinsics`, `Candidate`, `drop_depth_steps`, `depth_to_points`, `propose`, `cluster_labels`, `describe` |
 
-Checked against commit `0ad70bb`.
+Checked against commit `47857d4`.

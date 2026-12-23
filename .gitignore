@@ -7,3 +7,5 @@ papers/
 .DS_Store
 # Prototypes (prototypes/proto-*): local only, never on GitHub
 prototypes/
+# Generated PDFs (explainers, literate docs): rebuilt from the Markdown
+*.pdf
