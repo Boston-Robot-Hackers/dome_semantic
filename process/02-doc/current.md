@@ -87,7 +87,8 @@ DOME packages is dome2's `stack/backlog-rank.md`; `make -C
   install `uv` (not yet decided).
 - `associate.py`'s comment on "nearest in gates" says the opposite of the
   code (the larger object wins a tie).
-- Literate docs stale: `06`, `08`, `10`, `12`; `/literate` when wanted.
+- Literate docs are deprecated (user, 2026-12-23); the explainers in
+  `process/06-algorithms/` replace them. See `notes.md`.
 
 ### Open issues
 
