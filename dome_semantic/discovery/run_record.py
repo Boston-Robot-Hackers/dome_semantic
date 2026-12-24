@@ -1,7 +1,7 @@
 #!/usr/bin/env python3
 # run_record — what a discovery run leaves on disk, to be scored afterwards
 # Author: Pito Salas and Claude Code
-# Version: 1
+# Version: 2
 # Created: 2026-12-23
 # Updated: 2026-12-23
 # Open Source Under MIT license
@@ -52,14 +52,17 @@ class RunRecord:
         (folder / "crops").mkdir(parents=True, exist_ok=True)
 
     def save_naming(self, result: NamingResult) -> None:
-        """Keep the crop that was sent and what came back for it."""
+        """Keep the crops that were sent and what came back for them."""
         self.request_count += 1
-        crop_file = f"crops/{self.request_count:04d}-{result.object_id}.jpg"
-        (self.folder / crop_file).write_bytes(result.crop.jpeg)
+        stem = f"crops/{self.request_count:04d}-{result.object_id}"
+        crop_files = [f"{stem}.jpg", f"{stem}-second.jpg"][: len(result.views)]
+        for crop_file, crop in zip(crop_files, result.views, strict=True):
+            (self.folder / crop_file).write_bytes(crop.jpeg)
         answer = {
             "request": self.request_count,
             "object_id": result.object_id,
-            "crop": crop_file,
+            "crop": crop_files[0],
+            "second_crop": crop_files[1] if len(crop_files) > 1 else "",
             "name": result.naming.name if result.naming else "",
             "description": result.naming.description if result.naming else "",
             "error": str(result.error) if result.error else "",

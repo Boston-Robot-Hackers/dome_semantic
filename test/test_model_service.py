@@ -1,9 +1,9 @@
 #!/usr/bin/env python3
 # test_model_service — the robot's model client against a fake model server
 # Author: Pito Salas and Claude Code
-# Version: 2
+# Version: 3
 # Created: 2026-12-21
-# Updated: 2026-12-22
+# Updated: 2026-12-23
 # Open Source Under MIT license
 """The client and the server's HTTP layer, with fake models, on localhost.
 
@@ -57,8 +57,8 @@ class FakeModels:
         self.calls.append(("nearest_words", embeddings, words, top_k))
         return [[wire.WordMatch(words[0], 0.5)] for _ in embeddings]
 
-    def name(self, jpeg, box, size_m):
-        self.calls.append(("name", jpeg, box, size_m))
+    def name(self, jpeg, box, size_m, second_jpeg):
+        self.calls.append(("name", jpeg, box, size_m, second_jpeg))
         return NAMING
 
 
@@ -134,8 +134,14 @@ def test_nearest_words_round_trip(url, models):
 
 def test_name_sends_box_and_size(url, models):
     reply = ModelClient(url).name(JPEG, (1, 2, 30, 40), (0.07, 0.07, 0.12))
-    assert models.calls == [("name", JPEG, (1, 2, 30, 40), (0.07, 0.07, 0.12))]
+    assert models.calls == [("name", JPEG, (1, 2, 30, 40), (0.07, 0.07, 0.12), None)]
     assert reply.value == NAMING
+
+
+def test_name_sends_a_second_view_when_given(url, models):
+    ModelClient(url).name(JPEG, (1, 2, 30, 40), (0.07, 0.07, 0.12), b"second view")
+    [(_, _, _, _, second_jpeg)] = models.calls
+    assert second_jpeg == b"second view"
 
 
 def test_unreadable_request_is_an_error_but_the_mac_stays_available(url, models):

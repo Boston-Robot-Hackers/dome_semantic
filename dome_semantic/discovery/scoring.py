@@ -1,22 +1,25 @@
 #!/usr/bin/env python3
 # scoring — a discovery run's object list, scored against an answer sheet
 # Author: Pito Salas and Claude Code
-# Version: 1
+# Version: 2
 # Created: 2026-12-23
 # Updated: 2026-12-23
 # Open Source Under MIT license
 """Found, missed and named: one run against one sheet. No ROS.
 
     python3 -m dome_semantic.discovery.scoring <run folder> <sheet.csv>
-                                               [--start_heading_deg D]
+            [--start_heading_deg D] [--start_right_m R] [--start_forward_m F]
 
 The sheet is a CSV, one row per thing in the room:
 
     label,right_m,forward_m,kind,radius_m,right_names,acceptable_names
 
 - `right_m`, `forward_m`: where it stands, from the robot's start. slam's
-  `map` begins at the start pose, so x is forward and y is left; a sheet
-  laid out at an angle to the start gives `--start_heading_deg`.
+  `map` begins at the start pose, so x is forward and y is left. When the
+  robot did not start on the sheet's origin facing its forward, the three
+  options say where it did: `--start_right_m` and `--start_forward_m` on
+  the sheet, and `--start_heading_deg`, the sheet's forward seen from the
+  robot's, positive to its left.
 - `kind`: `listed` for an object put there to be found, `fixed` for what
   the room holds anyway (furniture, posts), listed so that it is not
   counted as false.
@@ -46,6 +49,16 @@ from pathlib import Path
 
 MATCH_RADIUS_M = 0.25
 KINDS = ("listed", "fixed")
+
+
+@dataclass(frozen=True)
+class StartPose:
+    """Where the robot started, on the sheet."""
+
+    right_m: float = 0.0
+    forward_m: float = 0.0
+    # The sheet's forward, seen from the robot's; positive to its left.
+    heading_deg: float = 0.0
 
 
 @dataclass(frozen=True)
@@ -86,15 +99,16 @@ def names_in(cell: str) -> frozenset[str]:
     return frozenset(name.strip().lower() for name in cell.split("|") if name.strip())
 
 
-def read_sheet(path: Path, start_heading_deg: float) -> list[SheetRow]:
+def read_sheet(path: Path, start: StartPose) -> list[SheetRow]:
     """The sheet's rows, placed in `map`. Raises ValueError on an unknown kind."""
-    turn_rad = math.radians(start_heading_deg)
+    turn_rad = math.radians(start.heading_deg)
     rows = []
     with path.open(newline="") as sheet:
         for line in csv.DictReader(sheet):
             if line["kind"] not in KINDS:
                 raise ValueError(f"{line['label']}: kind is {line['kind']!r}")
-            ahead_m, left_m = float(line["forward_m"]), -float(line["right_m"])
+            ahead_m = float(line["forward_m"]) - start.forward_m
+            left_m = start.right_m - float(line["right_m"])
             rows.append(
                 SheetRow(
                     label=line["label"],
@@ -239,9 +253,12 @@ def main() -> None:
     parser.add_argument("run_folder", type=Path)
     parser.add_argument("sheet", type=Path)
     parser.add_argument("--start_heading_deg", type=float, default=0.0)
+    parser.add_argument("--start_right_m", type=float, default=0.0)
+    parser.add_argument("--start_forward_m", type=float, default=0.0)
     args = parser.parse_args()
     objects = json.loads((args.run_folder / "objects.json").read_text())["objects"]
-    score = score_run(objects, read_sheet(args.sheet, args.start_heading_deg))
+    start = StartPose(args.start_right_m, args.start_forward_m, args.start_heading_deg)
+    score = score_run(objects, read_sheet(args.sheet, start))
     print("\n".join(report_lines(score)))
 
 

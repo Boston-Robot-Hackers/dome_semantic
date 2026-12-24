@@ -517,6 +517,9 @@ object all came out as expected. Its test is for TF39.11.
     python3 -m dome_semantic.discovery.scoring process/07-runs/<run> \
         process/07-runs/<run>/sheet.csv [--start_heading_deg 162]   # sun01 only
 
+`room2` takes the start pose too (`--start_right_m`, `--start_forward_m`);
+its command is in `process/07-runs/room2/results.md`.
+
 | Run | Listed | Kept | Missed | Duplicates | Kept, on no row |
 |---|---|---|---|---|---|
 | `disc3-baseline` (replay) | 6 | 6 | 0 | 0 | 10 |
@@ -534,4 +537,146 @@ object all came out as expected. Its test is for TF39.11.
 - **`disc3`'s objects lie 0.13 to 0.24 m from their sheet spots,** close to
   the 0.25 m match radius. The spots are grid points the objects were set
   near by hand, so the sheet is the likelier source than the map.
+
+### The second room, `room2` (2026-12-23)
+
+Carpet, four free-standing objects not used before, no hard cases. All in
+`process/07-runs/room2/results.md`.
+
+| Run | Listed | Kept | Names of the kept | Kept, on no row |
+|---|---|---|---|---|
+| `room2` (live) | 4 | 4 | 1 right, 1 acceptable, 2 wrong | 14 |
+| `room2` (replay) | 4 | 4 | none sent | 15 |
+
+- **Of the 14, five are not objects** (the user, crop by crop): three
+  pieces of furniture, a rug's edge and bare carpet. Five are furniture
+  legs, which the user counts as real things.
+- **A post is a thing, by its footprint** (the user). The sheet's post was
+  wrongly ruled "unknown": TF39.14.
+- **Qwen3.5 2B on the same crops:** 3 right of 4. Now the server's model.
+- **Asking for a name later saves little** on three live logs: not built.
+
+## TF39.14 — Posts and the unknown-space rule (2026-12-23)
+
+**The rule.** Unknown cells that touch by a side form patches. A patch that
+does not reach the grid's edge and is no larger than a square of
+`min_structure_m` (0.16 m²) rules nothing out. The limit is the wall rule's
+own length, so no number was added.
+
+**What it rests on.** The never-seen patch under every object ruled
+"unknown", on the four recordings: the post's is closed and 0.01 m²; spots
+behind walls lie in patches of 9 m² and more that reach the edge.
+
+**The four recordings replayed, before and after:**
+
+| Recording | Listed kept | Objects whose status changed |
+|---|---|---|
+| `hard01` | 6 of 10, as before | #62, the room's column: unknown to kept |
+| `room2` | 4 of 4, as before | #55, the post: unknown to kept |
+| `disc3` | 6 of 6, as before | #38: unknown to kept; taken to be the same column, not checked |
+| `sun01` | 5 of 6, as before | #10, #81: unknown to wall, so still not kept |
+
+Tests: a hollow square the size of a post keeps an object at its centre; a
+hollow outline 0.8 m across still rules one out.
+
+## TF39.15 — Footprints (2026-12-23)
+
+Measured on `room2`, by a script in the scratchpad: for each object, the
+median of its sightings' width across the view and depth along it.
+
+| What the user judged | Width across the view | Height |
+|---|---|---|
+| not objects: folding legs, wicker piece, chair | 0.12, 0.22, 0.14 m | 0.46, 0.45, 0.53 m |
+| legs, real things (five) | 0.12 to 0.28 m | 0.25 to 0.51 m |
+| the two posts | 0.11, 0.12 m | 0.30, 0.35 m |
+| listed objects (four) | 0.05 to 0.11 m | 0.07 to 0.17 m |
+
+- **Furniture and legs measure the same.** Discovery sees what stands on the
+  floor, and of a chair that is its legs. The verdict "not an object" came
+  from the crop, which shows the whole chair.
+- **Nothing was added to the package.** A footprint field would not carry
+  the rule it was wanted for.
+- Depth along the view is 0.02 to 0.05 m for nearly everything: only the
+  near side is seen.
+
+## TF39.16 — Joining copies (2026-12-23)
+
+**Distance and height do not work.** On `hard01` the roll of tape's copies
+lie 0.24 and 0.33 m from it; the tape dispenser, a different thing of the
+same height, lies 0.36 m from it.
+
+**Frames that saw both** (a scratchpad script: for each pair of kept
+objects under 0.6 m apart, the depth frames with a sighting of each):
+
+| Pair on `hard01` | Apart | Frames with both |
+|---|---|---|
+| dispenser #4 and roll #17: two things | 0.36 m | 12 |
+| roll #17 and #51: one thing | 0.24 m | 1 |
+| dispenser #4 and #51 | 0.25 m | 1 |
+| roll #17 and #13, called a copy in `hard01/results.md` | 0.33 m | 8 |
+
+- **Two things are seen together; a copy is not.** That holds for the one
+  pair known to be a copy.
+- **Not built.** #51 lies between the dispenser and the roll and is never
+  seen with either, so joining it would join those two. And #13, seen with
+  the roll in 8 frames, is then not a copy but something else beside it.
+- **Needed:** a recording where the copies are known.
+
+## TF39.13 — Which crop, and two views (2026-12-23)
+
+Qwen3.5 2B, the usual prompt, on the kept objects of `hard01` and `room2`
+replayed with colour; crops chosen at the end of the recording. Three ways:
+
+- **today:** the sharpest usable crop;
+- **by size:** the crop showing the object largest, among those at least
+  half as sharp as the sharpest;
+- **two views:** the by-size crop and the largest sharp crop taken from at
+  least 0.5 m away, side by side in one picture, the prompt saying both
+  show the same object.
+
+| Object | Today | By size | Two views |
+|---|---|---|---|
+| `room2` nesting doll | matryoshka doll | matryoshka doll | matryoshka doll |
+| `room2` roll of tape | cable | white ceramic bowl | **tape** |
+| `room2` white box | sink | concrete block | white block |
+| `room2` squishy doll | statue | statue | **small Buddha figurine** |
+| `hard01` Fresca can | beer can | can | beer can |
+| `hard01` small box | box | wooden tea box | box |
+| `hard01` photo box | box | box | box |
+| `hard01` tape dispenser | tape dispenser | **baseboard** | tape dispenser |
+| `hard01` Diet Coke can | Diet Coke can | Diet Coke can | no second view |
+| `hard01` roll of tape | tape | tape | no second view |
+
+- **The sharpest crop is the smallest view.** In 24 of 29 kept objects a
+  larger sharp crop exists; the tape's sharpest is 43 pixels across, and
+  shows a cable.
+- **By size names no better:** one name better (can), one worse
+  (baseboard). Not built; the change was written and taken back.
+- **Two views:** better on 3 of 7, worse on none. The tape was named from a
+  pair whose second picture shows the cable.
+- **Two views is built** (the user's go, 2026-12-23). At promotion an
+  object often has no second view 0.5 m away (3 of the 10 above had none
+  even at the end), so an object named from one crop is asked about once
+  more when it has two: at most two requests an object.
+- Ten objects, one judge (Claude), crops chosen with the whole recording
+  in hand: a live run would choose earlier and worse.
+
+### Two views, built and replayed (2026-12-23)
+
+`room2` and `hard01` replayed through the model server with the new code,
+names asked at the end of the recording:
+
+| Recording | Requests | With two views | Errors | Listed objects kept and named |
+|---|---|---|---|---|
+| `room2` | 15 | 7 | 0 | matryoshka doll, tape, white block, small Buddha figurine |
+| `hard01` | 14 | 4 | 0 | box, box, tape dispenser, tape, Diet Coke can, beer can (the Fresca can) |
+
+- **The names are those of the trial above,** so the pieces fit together:
+  the pair choice, the second picture through client and server, the
+  side-by-side prompt.
+- **The scorer counts four of these as wrong** ("white block", "small
+  Buddha figurine", "Diet Coke can", "beer can"): it matches a sheet's
+  names exactly. The sheets have not been widened for them.
+- **Not shown:** a live run, where the first name comes at promotion and
+  the second request follows; and how often a live object gets two views.
 

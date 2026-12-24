@@ -1,9 +1,9 @@
 #!/usr/bin/env python3
 # crops — a small colour picture of each candidate, for naming it
 # Author: Pito Salas and Claude Code
-# Version: 1
+# Version: 2
 # Created: 2026-12-22
-# Updated: 2026-12-22
+# Updated: 2026-12-23
 # Open Source Under MIT license
 """Cuts each candidate out of the colour picture taken with its depth frame.
 
@@ -61,6 +61,8 @@ class ObjectCrop:
     sharpness: float
     # The candidate's width in that frame.
     width_m: float
+    # The longer side of the candidate's box in the picture.
+    object_px: float
 
 
 def candidate_box_px(
@@ -104,9 +106,9 @@ def crop_square(picture: Image.Image, box, width_m: float) -> ObjectCrop | None:
     picture.crop((x0, y0, x0 + side, y0 + side)).save(
         jpeg, "JPEG", quality=JPEG_QUALITY
     )
-    return ObjectCrop(
-        jpeg.getvalue(), side, side, float(ndimage.laplace(grey).var()), width_m
-    )
+    sharpness = float(ndimage.laplace(grey).var())
+    object_px = float(max(right - left, bottom - top))
+    return ObjectCrop(jpeg.getvalue(), side, side, sharpness, width_m, object_px)
 
 
 def crop_candidates(

@@ -18,8 +18,11 @@
 | TF39.9 | H5: naming, with size and a verdict | in progress (2026-12-22): built, and tried on 12 `disc3` photos: crops, `ObjectNamer`, name and description in `DiscoveredObject`, off unless `--model_server_url` is given. One photo an object for now (user). Left: a live run with names, for the user to accept or reject. `TF39-results.md` |
 | TF39.10 | The hard-case held-out recording | not done |
 | TF39.11 | Write the tests | not done |
-| TF39.12 | Measure accuracy: found, missed and named | in progress (approved 2026-12-23): run record, scorer and replay built; `disc3`, `sun01`, `name01` and the hard-case run `hard01` scored (`hard01`: 6 of 10 listed kept, live and replayed). Left: a second room, recorded and scored the same way, before any rule changes (the user's overfitting concern). `process/07-runs/hard01/results.md`, `TF39-results.md` |
-| TF39.13 | Better names from the same model | proposed (2026-12-23), not approved. After TF39.12 |
+| TF39.12 | Measure accuracy: found, missed and named | in progress (approved 2026-12-23): run record, scorer and replay built; `disc3`, `sun01`, `name01` and the hard-case run `hard01` scored (`hard01`: 6 of 10 listed kept, live and replayed). The second room `room2` scored: 4 of 4 free-standing objects kept, names 1 right and 1 acceptable of 4, no hard cases. The scorer takes the robot's start pose on the sheet. Left: the hard cases in the second room, before any rule changes (the user's overfitting concern). `process/07-runs/hard01/results.md`, `process/07-runs/room2/results.md`, `TF39-results.md` |
+| TF39.13 | Better names | in part (the user's go, 2026-12-23): the server asks Qwen3.5 2B, better on the crops of `hard01` and `room2`; no live run with it yet. Asking later, tried on three logs, does not save requests: not built. The crop that shows the object largest, tried on 10 objects, names no better: not built. **Two views side by side in one request** names better on 3 of 7 and worse on none: built on the user's go (2026-12-23), at most two requests an object; checked by replaying `room2` and `hard01` through the server, not yet live. Voting and the CLIP check are still proposed. `TF39-results.md` |
+| TF39.14 | The unknown-space rule spares the inside of a small closed outline | done (the user's go, 2026-12-23): on four recordings only the `room2` post and the first room's column change, to kept; no listed object changes. `TF39-results.md` |
+| TF39.15 | Measure each object's footprint on the floor | done (2026-12-23), measured and nothing built: furniture and legs have the same footprint, since only the legs stand on the floor. `TF39-results.md` |
+| TF39.16 | Join the copies of one thing | tried (2026-12-23), not built: distance and height cannot tell a copy from a neighbour; frames that saw both can, on one case. Waits for a recording with known copies. `TF39-results.md` |
 
 ## TF39.0 — Record the experiments so far
 
@@ -301,7 +304,11 @@ posegraph.
 **Test**: the scorer on a small made-up object list and sheet gives the
 counts worked out by hand.
 
-## TF39.13 — Better names from the same model
+## TF39.13 — Better names
+
+**Done here (2026-12-23):** the naming model is Qwen3.5 2B
+(`roboflow_models.NAMING_MODEL`). What follows was written for the first
+model and is still proposed.
 
 **Description**: Four changes to `discovery/naming.py` and
 `discovery/crops.py`, each scored on TF39.12's recording against the
@@ -330,3 +337,46 @@ scores after this step call for it.
 
 **Test**: with a fake server, an object's name follows the larger crop, the
 majority of three, and turns unsure when the answers disagree.
+
+## TF39.14 — The unknown-space rule spares the inside of a small closed outline
+
+**Why:** `room2`'s post, 17 cm square, was seen in 31 frames from 4
+viewpoints and never seen through, then ruled "unknown": its centre lies
+in the never-seen middle of its own outline on the map. The user's view
+(2026-12-23): a post's footprint is like a table leg's, so it is a thing
+to be found.
+
+**Description**: In `discovery/structure.py`, a spot in unknown space is
+not ruled out when that unknown patch is closed in by occupied cells and
+small. Worked out on `hard01`, `disc3` and `sun01`; `room2` only scored.
+
+**Test**: a made-up grid with a hollow square the size of a post keeps an
+object at its centre; one behind a wall or past the map's edge is still
+ruled out.
+
+## TF39.15 — Measure each object's footprint on the floor
+
+**Why:** the user's rule from `room2`'s crops: a table or a chair is not an
+object, one leg can be, and the footprint tells them apart. The one size
+kept for an object does not: the furniture kept there is 0.43 to 0.53 m,
+the legs 0.25 to 0.52 m.
+
+**Description**: Keep, for each object, how far its points reach along the
+floor, apart from its height. Then look at what it is for the legs and the
+furniture of `hard01` and `room2`, before any rule. `dome_viz` F24 wants
+the same footprint as a rotated rectangle.
+
+**Test**: none yet; it is a measurement.
+
+## TF39.16 — Join the copies of one thing
+
+**Why:** one thing is often several objects (`hard01`: the roll of tape
+three, an office chair six; `room2`: the black thing three).
+
+**Description**: A rule that joins two objects that are one thing, without
+joining two things that stand close. What was tried is in
+`TF39-results.md`.
+
+**Test**: two objects built from sightings of one thing are joined; two
+seen together in the same frames are not.
+

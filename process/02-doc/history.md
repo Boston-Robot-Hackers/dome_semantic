@@ -3,6 +3,21 @@
 Completed-work log, moved out of `current.md` to keep session handoff lean.
 New entries go at the top, newest first; older entries below are in date order.
 
+## 2026-12-23 — F39: the second room, posts, two-view naming
+
+- **TF39.12:** scorer built; `disc3`, `sun01`, `name01`, `hard01` (6 of
+  10 listed kept) and `room2` (4 of 4) scored. The scorer takes the
+  robot's start pose.
+- **TF39.14:** a closed never-seen patch no larger than a 0.40 m square
+  rules nothing out. Four recordings replayed: listed objects unchanged;
+  the `room2` post and the `hard01` column kept.
+- **Naming:** Qwen3.5 2B replaces Qwen3-VL 2B. Two views side by side in
+  one request named 3 of 7 better and none worse, and is built; replayed
+  on `room2` and `hard01` through the server without error.
+- **Not built, with the measurements:** footprints, joining copies,
+  asking later, the largest crop. `TF39-results.md`.
+- **Run files** (`process/07-runs/`) left the repo; they stay on the Pi.
+
 ## 2026-12-22 — TF39.7: Roboflow as a model host
 
 - **Tried, then chosen by the user** for describe, nearest word and name.

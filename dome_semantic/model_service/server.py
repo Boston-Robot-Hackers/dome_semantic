@@ -1,9 +1,9 @@
 #!/usr/bin/env python3
 # server — the Mac's model server: segment, describe, nearest word, name
 # Author: Pito Salas and Claude Code
-# Version: 2
+# Version: 3
 # Created: 2026-12-21
-# Updated: 2026-12-22
+# Updated: 2026-12-23
 # Open Source Under MIT license
 """A stateless HTTP server in front of the models, for the robot (F39 H0).
 
@@ -17,7 +17,8 @@ Endpoints, all JSON (shapes in `wire`):
 - `POST /segment`: a whole frame in, its outlines out.
 - `POST /describe`: a frame and boxes in, one embedding per box out.
 - `POST /nearest_word`: embeddings and words in, the best words out.
-- `POST /name`: a frame, a box and the measured size in, a name out.
+- `POST /name`: a frame, a box and the measured size in, a name out; with
+  `second_image`, another view of the same object, the name is for both.
 
 Every reply carries `server_s`, the time the model took. A request that
 cannot be read gets 400, a model that fails 500, each with an `error` text.
@@ -50,7 +51,11 @@ class ModelSet(Protocol):
     ) -> list[list[wire.WordMatch]]: ...
 
     def name(
-        self, jpeg: bytes, box: wire.Box, size_m: tuple[float, float, float]
+        self,
+        jpeg: bytes,
+        box: wire.Box,
+        size_m: tuple[float, float, float],
+        second_jpeg: bytes | None,
     ) -> wire.Naming: ...
 
 
@@ -82,10 +87,12 @@ def nearest_word_reply(models: ModelSet, body: dict) -> dict:
 
 def name_reply(models: ModelSet, body: dict) -> dict:
     width_m, depth_m, height_m = (float(value) for value in body["size_m"])
+    second = body.get("second_image")
     naming = models.name(
         wire.decode_bytes(body["image"]),
         wire.box_from_json(body["box"]),
         (width_m, depth_m, height_m),
+        None if second is None else wire.decode_bytes(second),
     )
     return wire.naming_to_json(naming)
 

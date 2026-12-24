@@ -1,9 +1,9 @@
 #!/usr/bin/env python3
 # test_discovery_parts — the map verdict, the saved medians, and the message
 # Author: Pito Salas and Claude Code
-# Version: 4
+# Version: 5
 # Created: 2026-12-21
-# Updated: 2026-12-22
+# Updated: 2026-12-23
 """Unit tests for the pieces of label-free discovery changed in TF39.4:
 `StructureMap.verdict`, the medians `TrackedObject` keeps until a sighting
 is added, `ObjectCatalogue.settle` counting only objects with new
@@ -23,11 +23,11 @@ from dome_semantic.discovery_messages import object_markers, object_message, tim
 from dome_semantic.model_service.wire import Naming
 
 # 1 m square at 10 cm, origin (0, 0): a 0.6 m wall along row 2, a 0.2 m
-# stub at row 7, and an unknown cell at (5, 5).
+# stub at row 7, and unknown from (5, 5) to the grid's right edge.
 VALUES = np.zeros((10, 10), dtype=np.int8)
 VALUES[2, 1:7] = 100
 VALUES[7, 1:3] = 100
-VALUES[5, 5] = -1
+VALUES[5, 5:] = -1
 MAP = StructureMap.from_grid(VALUES, 0.1, (0.0, 0.0))
 
 
@@ -39,9 +39,29 @@ def test_verdict_by_place():
     assert verdict(0.35, 0.25) == "wall"
     assert verdict(0.15, 0.75) is None  # the stub is shorter than 0.40 m
     assert verdict(0.55, 0.55) == "unknown"
-    assert verdict(0.85, 0.55) is None
+    assert verdict(0.85, 0.45) is None
     assert verdict(1.5, 0.5) == "unknown"  # off the grid
     assert verdict(-0.1, 0.5) == "unknown"
+
+
+def hollow_square(side_cells: int) -> StructureMap:
+    """A 2 m map at 5 cm with one square outline, unknown inside."""
+    values = np.zeros((40, 40), dtype=np.int8)
+    values[10 : 10 + side_cells, 10 : 10 + side_cells] = 100
+    values[11 : 9 + side_cells, 11 : 9 + side_cells] = -1
+    return StructureMap.from_grid(values, 0.05, (0.0, 0.0))
+
+
+def test_the_inside_of_a_post_is_not_unknown_space():
+    centre_xy_m = np.array([0.6, 0.6])
+    post = hollow_square(4)
+    assert post.verdict(centre_xy_m, StructureTuning()) is None
+
+
+def test_the_inside_of_a_room_sized_outline_is_unknown_space():
+    centre_xy_m = np.array([0.9, 0.9])
+    cabinet = hollow_square(16)
+    assert cabinet.verdict(centre_xy_m, StructureTuning()) == "unknown"
 
 
 def test_occupied_threshold():

@@ -1,9 +1,9 @@
 #!/usr/bin/env python3
 # mac_models — the models behind the Mac's model server, and its entry point
 # Author: Pito Salas and Claude Code
-# Version: 6
+# Version: 7
 # Created: 2026-12-21
-# Updated: 2026-12-22
+# Updated: 2026-12-23
 # Open Source Under MIT license
 """The real models for `server`, run natively on the Mac (F39 H0).
 
@@ -168,10 +168,16 @@ class MacModels:
         return rank_words(embeddings, words, self.embed_words(words), top_k)
 
     def name(
-        self, jpeg: bytes, box: wire.Box, size_m: tuple[float, float, float]
+        self,
+        jpeg: bytes,
+        box: wire.Box,
+        size_m: tuple[float, float, float],
+        second_jpeg: bytes | None,
     ) -> wire.Naming:
         if self.vlm is None:
             raise ModelReplyError("the server was started without --vlm")
+        if second_jpeg is not None:
+            raise ModelReplyError("this server names from one picture only")
         import mlx_vlm  # loaded already by `load`, which needed --vlm
         from mlx_vlm.prompt_utils import apply_chat_template
 

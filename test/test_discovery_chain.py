@@ -1,9 +1,9 @@
 #!/usr/bin/env python3
 # test_discovery_chain — the live discovery chain on a synthetic depth stream
 # Author: Pito Salas and Claude Code
-# Version: 2
+# Version: 3
 # Created: 2026-12-21
-# Updated: 2026-12-22
+# Updated: 2026-12-23
 """TF39.4's test, one level below ROS: a fake robot drives past one small
 box on an empty floor, the camera's depth images are rendered by ray
 casting, and the chain must end with one promoted object at the box.
@@ -125,7 +125,8 @@ def grid_map(cells: dict[tuple[int, int], int]) -> StructureMap:
 
 
 # The box's cell, and a 1 m wall through it, along y. Around the box, in
-# the unknown test, 5x5 cells: its centre lands within a cell or two of it.
+# the unknown test, a band of 5 rows from one edge of the map to the other:
+# its centre lands within a cell or two of it.
 BOX_CELL = (40, 44)
 WALL = {(row, BOX_CELL[1]): 100 for row in range(30, 50)}
 
@@ -145,9 +146,7 @@ def test_a_wall_under_the_object_rules_it_out_and_a_later_map_clears_it():
 def test_an_object_in_unknown_space_is_ruled_out():
     chain = drive_past_box()
     around_box = {
-        (BOX_CELL[0] + row, BOX_CELL[1] + col): -1
-        for row in range(-2, 3)
-        for col in range(-2, 3)
+        (BOX_CELL[0] + row, col): -1 for row in range(-2, 3) for col in range(80)
     }
     chain.set_map(grid_map(around_box))
     (box,) = [tracked for tracked in chain.objects if tracked.is_promoted]

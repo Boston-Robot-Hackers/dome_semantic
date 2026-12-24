@@ -1,9 +1,9 @@
 #!/usr/bin/env python3
 # client — the robot's client for the Mac's model server
 # Author: Pito Salas and Claude Code
-# Version: 2
+# Version: 3
 # Created: 2026-12-21
-# Updated: 2026-12-22
+# Updated: 2026-12-23
 # Open Source Under MIT license
 """Calls the Mac's model server (F39 H0) from the robot. No ROS.
 
@@ -98,14 +98,21 @@ class ModelClient:
         return self.reply(matches, fields)
 
     def name(
-        self, jpeg: bytes, box: wire.Box, size_m: tuple[float, float, float]
+        self,
+        jpeg: bytes,
+        box: wire.Box,
+        size_m: tuple[float, float, float],
+        second_jpeg: bytes | None = None,
     ) -> Reply[wire.Naming]:
-        """A name for the object in the box; size_m is (width, depth, height)."""
+        """A name for the object in the box; size_m is (width, depth, height).
+        `second_jpeg` is another view of the same object, all of it."""
         body = {
             "image": wire.encode_bytes(jpeg),
             "box": list(box),
             "size_m": list(size_m),
         }
+        if second_jpeg is not None:
+            body["second_image"] = wire.encode_bytes(second_jpeg)
         fields = self.call("/name", body)
         return self.reply(wire.naming_from_json(fields), fields)
 

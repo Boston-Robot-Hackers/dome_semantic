@@ -1,6 +1,0 @@
-label,right_m,forward_m,kind,radius_m,right_names,acceptable_names
-Fresca can,0,1,listed,,can,
-little box,1,1,listed,,box,block
-big box,1,0,listed,,box,
-photo box,0,-1,listed,,box,
-Diet Coke can,1,-1,listed,,can,

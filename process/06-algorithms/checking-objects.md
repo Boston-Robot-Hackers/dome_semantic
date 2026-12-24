@@ -1,12 +1,12 @@
 ---
 system: "The Catalog of Objects, the lidar Occupancy Grid and Depth Frames placed in the map frame go in; each Object's Map Ruling (on a wall, in unknown space, or neither) and its Hit and Miss counts come out"
-version: 1
-last_update: 2026-12-22
+version: 2
+last_update: 2026-12-23
 ---
 
 # Checking Objects against the Map and the Camera
 
-*Version 1. Last updated 2026-12-22.*
+*Version 2. Last updated 2026-12-23.*
 
 ## Abstract
 
@@ -20,8 +20,9 @@ in the Catalog is evidence against one.
 
 **Approach.** Two independent checks add that evidence. The *Map Check*
 compares each Object with the lidar *Occupancy Grid* and rules it out when
-it lies on a long run of occupied cells, a wall, or in a cell the lidar
-has never seen. The *Hit and Miss Votes* let every *Depth Frame*, a depth
+it lies on a long run of occupied cells, a wall, or in a region the lidar
+has never seen that is too large to be the inside of a post. The *Hit and
+Miss Votes* let every *Depth Frame*, a depth
 image with the camera's pose on the map, vote on each Object in view: a
 *Hit* when the camera sees something at the Object's place, a *Miss* when
 it sees past it. An Object with more Misses than Hits is dropped. Neither
@@ -53,7 +54,7 @@ other's result.
 
 | Stage | Inputs | Outputs | Assumes about its inputs |
 |---|---|---|---|
-| 1. Map Check | every Object's Sightings; the Occupancy Grid | each Object's Map Ruling: on a wall, in unknown space, or neither | walls appear in the Occupancy Grid as occupied Pieces at least 0.40 m long; no free-standing object does, or touches one; the lidar has seen the cell every physical object stands in |
+| 1. Map Check | every Object's Sightings; the Occupancy Grid | each Object's Map Ruling: on a wall, in unknown space, or neither | walls appear in the Occupancy Grid as occupied Pieces at least 0.40 m long; no free-standing object does, or touches one; the lidar has seen the cell every physical object stands in, unless it sees the object all round and the object is under 0.40 m across |
 | 2. Hit and Miss Votes | Depth Frames; every Object, as it stands when the Depth Frame is placed | Hit and Miss counts per Object; dropped when Misses outnumber Hits | the Object's center and size cover where the physical object stands, to within 0.05 m; the physical object did not move |
 
 The assumption of stage 2 is the tightest: a center placed wrongly, or a
@@ -93,6 +94,21 @@ occupied (inferred; measured for nine Objects below). An Object in a cell
 the lidar has never seen, or off the grid, has been placed behind a wall
 or past the map's edge.
 
+There is one exception. The lidar never sees inside a thing it sees all
+round, so a post appears in the map as a ring of occupied cells with
+never-seen cells in the middle, and an Object placed on the post's center
+would be ruled out. Never-seen cells that touch by a side form a *Patch*.
+A Patch that does not reach the edge of the grid and is no larger than a
+0.40 m square is the inside of something too small to be a wall, and
+rules nothing out.
+
+![The post of room2 on the Occupancy Grid](img/checking-objects-post-room2.png)
+
+*The Occupancy Grid of `room2` around a post 0.17 m square; each cell is
+0.05 m. Black cells are occupied, white free, gray never seen. Green
+circle: the center of the Object found there. The four gray cells are one
+Patch of 0.01 m², closed in by occupied and free cells.*
+
 An Object is not judged at its center. Association sometimes joins the
 Sightings of two neighbors, and the center then lies between them. The
 Object is judged at its *usual-height place*: the mean position of the
@@ -128,6 +144,7 @@ N in all:
 | Field | Kind | Unit | Holds |
 |---|---|---|---|
 | `is_unknown` | array (rows, cols) of boolean | none | whether the lidar has never seen each cell |
+| `unknown_patch_m2` | array (rows, cols) | m² | for each cell, the area of its Patch: 0 for a cell that has been seen, infinite for a Patch that reaches the edge of the grid |
 | `cell_m`, `origin_xy_m` | scalar; pair (x, y) | m | as in the Occupancy Grid |
 | `centre_xy_m` | array (N, 2) | m | the center of each occupied cell in the map frame |
 | `piece_length_m` | array (N,) | m | for each occupied cell, the longer side of the bounding box of its Piece |
@@ -135,7 +152,7 @@ N in all:
 ### The algorithms
 
 **FROM-GRID.** Build the Piece table from an Occupancy Grid
-(`structure.py:91`).
+(`structure.py:111`).
 
 - **In:** *values*, *cell_m*, *origin_xy_m*, the Occupancy Grid
 - **Out:** the Piece table
@@ -144,24 +161,41 @@ N in all:
 2. *is_occupied* ← the cells with *values* ≥ 65
 3. *pieces* ← the cells of *is_occupied*, numbered by groups that touch,
    corners included (connected-component labeling, 8 neighbors)
-4. **for each** occupied cell, at row *row* and column *col*, **do**
+4. *unknown_patch_m2* ← PATCH-AREAS-M2(*is_unknown*, *cell_m*)
+5. **for each** occupied cell, at row *row* and column *col*, **do**
    1. its entry of *centre_xy_m* ← *origin_xy_m* + (*col* + 0.5,
       *row* + 0.5) · *cell_m*
    2. its entry of *piece_length_m* ← *cell_m* × the larger of the row
       count and the column count of the bounding box of its Piece
 
-**IS-UNMAPPED.** Whether a position lies in a cell the lidar has never
-seen (`structure.py:97`).
+**PATCH-AREAS-M2.** Measure the Patch each cell belongs to
+(`structure.py:58`).
+
+- **In:** *is_unknown*, array (rows, cols) of boolean
+- **In:** *cell_m*, the side of one cell, m
+- **Out:** *unknown_patch_m2*, array (rows, cols), m²
+
+1. *patches* ← the cells of *is_unknown*, numbered by groups that touch by
+   a side (connected-component labeling, 4 neighbors)
+2. *area_m2* of each Patch ← its number of cells · *cell_m*²
+3. *area_m2* ← infinite, for each Patch with a cell in the first or last
+   row or column of the grid
+4. **return** for each cell the *area_m2* of its Patch, and 0 for a cell
+   in no Patch
+
+**IS-UNMAPPED.** Whether a position lies in unknown space: off the grid,
+or in a Patch too large to be the inside of a small thing
+(`structure.py:117`).
 
 - **In:** *map_xy_m*, a position in the map frame, m
 - **Out:** true or false
 
 1. *col*, *row* ← (*map_xy_m* − *origin_xy_m*) / *cell_m*, rounded down
 2. **if** *row*, *col* is off the grid **then return** true
-3. **return** *is_unknown* at *row*, *col*
+3. **return** *unknown_patch_m2* at *row*, *col* > (0.40 m)²
 
 **IS-STRUCTURE.** Whether a position lies on a long Piece
-(`structure.py:113`).
+(`structure.py:134`).
 
 - **In:** *map_xy_m*, a position in the map frame, m
 - **Out:** true or false; false when no cell is occupied
@@ -172,7 +206,7 @@ seen (`structure.py:97`).
 3. **return** *distance_m* of *nearest* ≤ 0.15 m and *piece_length_m* of
    *nearest* ≥ 0.40 m
 
-**VERDICT.** The Map Ruling for a position (`structure.py:105`).
+**VERDICT.** The Map Ruling for a position (`structure.py:126`).
 
 - **In:** *map_xy_m*, a position in the map frame, m
 - **Out:** "unknown", "wall" or none
@@ -207,7 +241,17 @@ Occupancy Grid (`live_chain.py:138`).
    2. *tracked.structure* ← VERDICT(*place_xy_m*)
 
 The unknown test comes first, so the two Map Rulings never overlap: an
-Object in a never-seen cell within reach of a wall is "unknown".
+Object in unknown space within reach of a wall is "unknown". An Object in
+a small closed Patch goes on to the wall test. The post of `room2` passes
+it: its ring is one Piece 0.25 m long, under the 0.40 m of a wall.
+
+The Patch rule was introduced for that post, whose Object was ruled
+"unknown". The limit was not fitted: across four recordings, the Patch
+under the post is 0.01 m², and every other Object ruled "unknown" lies in
+a Patch of 9 m² or more that reaches the edge of the grid (results file).
+Replayed with the rule, the post and the column of `hard01` are kept, one
+Object of `disc3` is kept, and two Objects of `sun01` change from
+"unknown" to "wall" (results file).
 
 The usual-height place was introduced for the second Fresca can of
 `disc3`, which stood about 0.2 m from the end of a row of standing record
@@ -235,15 +279,15 @@ an Object, drawn at its `size_m`, with its `object_id` beside it. Green:
 kept. Orange: ruled "wall". Purple: ruled "unknown"; most lie in the gray
 beyond the right-hand wall. Red: dropped by the votes of stage 2. Gray
 circles: Objects with at least three Sightings that were never promoted.
-The run predates the usual-height place: each Object was judged at its
-center.*
+The run predates the usual-height place and the Patch rule: each Object
+was judged at its center, and any never-seen cell ruled it "unknown".*
 
 ### Tunable constants
 
 | Tunable constant | Value | How it was chosen |
 |---|---|---|
 | `reach_m`, how near the nearest occupied cell must be | 0.15 m | fitted to `disc1` |
-| `min_structure_m`, the shortest Piece that counts as a wall | 0.40 m | fitted to `disc1`, where the box's Piece was 0.25 m and the shortest wall Piece marked 0.45 m: a thin margin (results file) |
+| `min_structure_m`, the shortest Piece that counts as a wall | 0.40 m | fitted to `disc1`, where the box's Piece was 0.25 m and the shortest wall Piece marked 0.45 m: a thin margin (results file). Its square, 0.16 m², is also the largest closed Patch that rules nothing out: reused, not fitted |
 | `OCCUPIED_AT`, the grid value from which a cell is occupied | 65 | the default of the tool that saves the SLAM system's maps; not tuned |
 | `SIZE_SLACK`, how far a Sighting's height may differ from the Object's and still agree | 0.3 of the Object's height | a guess, not tuned; it separated the can from the covers on `disc3` |
 | `min_sightings`, the fewest agreeing Sightings for a usual-height place | 5 | the number of Sightings needed for promotion, reused; not tuned |
@@ -275,6 +319,13 @@ center.*
 - **A neighbor of the same height is not left out.** The usual-height
   place separates joined neighbors only when their heights differ by more
   than 30% (read from the code).
+- **A closed Patch of up to 0.16 m² rules nothing out, whatever closes
+  it.** The rule takes the ring for a post. A gap in the map behind a
+  wall, closed in by occupied cells and as small, would pass too (read
+  from the code; not observed).
+- **A Patch is closed only by cells the lidar has seen.** One never-seen
+  cell in the ring joins the inside to the never-seen cells outside it,
+  and the Object is "unknown" again (read from the code).
 - **An Object ahead of the map is "unknown" for a while.** If the camera
   places an Object before the lidar map covers its cell, the Map Ruling
   stands until a later Occupancy Grid clears it (read from the code; not
@@ -498,10 +549,10 @@ Building and maintaining long term spatial models in a dynamic world,"
 
 | Stage | File | Function or class |
 |---|---|---|
-| 1. Map Check | `dome_semantic/discovery/structure.py` | `StructureTuning`, `StructureMap`, `StructureMap.from_grid`, `StructureMap.is_unmapped`, `StructureMap.is_structure`, `StructureMap.verdict` |
+| 1. Map Check | `dome_semantic/discovery/structure.py` | `StructureTuning`, `patch_areas_m2`, `StructureMap`, `StructureMap.from_grid`, `StructureMap.is_unmapped`, `StructureMap.is_structure`, `StructureMap.verdict` |
 | 1. Map Check, the usual-height place | `dome_semantic/discovery/objects.py` | `SIZE_SLACK`, `agrees`, `TrackedObject.usual_height_xy_m` |
 | 1. Map Check, when it runs | `dome_semantic/discovery/live_chain.py` | `LiveChain.set_map`, `LiveChain.judge_structure` |
 | 2. Hit and Miss Votes | `dome_semantic/discovery/see_through.py` | `SeeThroughTuning`, `Cylinder`, `DepthView`, `cylinder_for`, `window_px`, `pixel_points_in_map`, `frame_verdict`, `add_votes`, `is_dropped` |
 | The order within a batch, both stages | `dome_semantic/discovery/live_chain.py` | `LiveChain.place_held`, `dropped`, `status_of` |
 
-Checked against commit `47857d4`.
+Checked against commit `cbeb1c1` and the uncommitted changes on top of it.

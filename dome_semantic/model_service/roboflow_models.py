@@ -1,9 +1,9 @@
 #!/usr/bin/env python3
 # roboflow_models — Roboflow's hosted models behind the model server
 # Author: Pito Salas and Claude Code
-# Version: 2
+# Version: 3
 # Created: 2026-12-22
-# Updated: 2026-12-22
+# Updated: 2026-12-23
 # Open Source Under MIT license
 """Describe, nearest word and name through Roboflow's Serverless Cloud API.
 
@@ -21,16 +21,22 @@ is sent, never the frame around it.
   cannot be compared with the Mac's, which are SigLIP's.
 - *Nearest word:* CLIP's text side, "a photo of a {word}"; word embeddings
   are remembered between requests.
-- *Name:* Qwen3-VL 2B. The measured size is not put in the prompt, where it
-  did not help, nor is the robot mentioned: the model then names the object
-  "robot". `is_one_object` is None: asked, this model always says yes.
+- *Name:* Qwen3.5 2B, which named the crops of two rooms better than
+  Qwen3-VL 2B did, as fast. The prompt was settled with Qwen3-VL: the
+  measured size is not in it, where it did not help, nor is the robot
+  mentioned, since the model then names the object "robot". With a second
+  view of the object, the two are put side by side in one picture and the
+  prompt says both show the same object: on ten objects of two rooms that
+  named three better and none worse.
+  `is_one_object` is None: asked, Qwen3-VL always said yes.
 - *Segment:* not offered; Roboflow's segmenters outline only what they are
   pointed at. Answered with 500.
 
 CLIP takes about 8 s to answer after some minutes unused, longer than the
-client waits, and Qwen3-VL has also been seen to take too long. So each is
-called once before serving, Qwen3-VL with a blank picture. If one goes cold
-later, the first call times out, which wakes it for the client's next try.
+client waits, and the naming model has also been seen to take too long. So
+each is called once before serving, the naming model with a blank picture.
+If one goes cold later, the first call times out, which wakes it for the
+client's next try.
 """
 
 import argparse
@@ -59,15 +65,32 @@ logger = logging.getLogger("model_server")
 BASE_URL = "https://serverless.roboflow.com"
 KEY_VARIABLE = "ROBOFLOW_API_KEY"
 CLIP_VERSION = "ViT-B-16"
-NAMING_MODEL = "qwen3vl-2b-instruct"
+NAMING_MODEL = "qwen3_5-2b"
 NAME_PROMPT = (
     "Name the main object in this picture. Reply with JSON only: "
     '{"name": a short common noun, "description": one sentence}.'
 )
+# For two views of one object, shown side by side in one picture.
+PAIR_PROMPT = (
+    "The two pictures side by side show the same object from two directions. "
+    "Name that object. Reply with JSON only: "
+    '{"name": a short common noun, "description": one sentence}.'
+)
+PAIR_SIDE_PX = 320
+PAIR_GAP_PX = 16
 MAX_NAME_TOKENS = 200
 PARALLEL_CROPS = 8
 # Long enough for a model that has gone cold.
 TIMEOUT_S = 30.0
+
+
+def side_by_side(left: Image.Image, right: Image.Image) -> Image.Image:
+    """Both pictures at one size in one picture, a white gap between them."""
+    sheet = Image.new("RGB", (2 * PAIR_SIDE_PX + PAIR_GAP_PX, PAIR_SIDE_PX), "white")
+    square = (PAIR_SIDE_PX, PAIR_SIDE_PX)
+    sheet.paste(left.resize(square), (0, 0))
+    sheet.paste(right.resize(square), (PAIR_SIDE_PX + PAIR_GAP_PX, 0))
+    return sheet
 
 
 def image_field(picture: Image.Image) -> dict:
@@ -124,10 +147,20 @@ class RoboflowModels:
         return rank_words(embeddings, words, self.embed_words(words), top_k)
 
     def name(
-        self, jpeg: bytes, box: wire.Box, size_m: tuple[float, float, float]
+        self,
+        jpeg: bytes,
+        box: wire.Box,
+        size_m: tuple[float, float, float],
+        second_jpeg: bytes | None,
     ) -> wire.Naming:
-        """A name for the box's object; `size_m` is not used (see the module)."""
-        raw_text = self.ask_for_name(crop(decode_rgb(jpeg), box))
+        """A name for the box's object, from that picture or from it and a
+        second view; `size_m` is not used (see the module)."""
+        picture = crop(decode_rgb(jpeg), box)
+        if second_jpeg is None:
+            raw_text = self.ask_for_name(picture, NAME_PROMPT)
+        else:
+            pair = side_by_side(picture, decode_rgb(second_jpeg))
+            raw_text = self.ask_for_name(pair, PAIR_PROMPT)
         fields = json_answer(raw_text)
         if "name" not in fields or "description" not in fields:
             raise ModelReplyError(f"no name or description in {raw_text!r}")
@@ -138,12 +171,12 @@ class RoboflowModels:
             raw_text=raw_text,
         )
 
-    def ask_for_name(self, picture: Image.Image) -> str:
+    def ask_for_name(self, picture: Image.Image, prompt: str) -> str:
         """The naming model's answer, as it wrote it."""
         body = {
             "image": image_field(picture),
             "model_id": NAMING_MODEL,
-            "prompt": NAME_PROMPT,
+            "prompt": prompt,
             "max_new_tokens": MAX_NAME_TOKENS,
         }
         return self.ask("/infer/lmm", body, "response")
@@ -151,7 +184,7 @@ class RoboflowModels:
     def wake(self) -> None:
         """Call each model once. What they answer does not matter."""
         self.embed_words(["object"])
-        self.ask_for_name(Image.new("RGB", (96, 96), "white"))
+        self.ask_for_name(Image.new("RGB", (96, 96), "white"), NAME_PROMPT)
 
     def ask(self, path: str, body: dict, field: str):
         """One request to Roboflow; the named field of its JSON reply.

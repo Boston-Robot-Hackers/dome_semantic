@@ -11,3 +11,5 @@ prototypes/
 *.pdf
 # Node packages for process/06-algorithms/pdf: restored with npm install
 node_modules/
+# Run folders (crops, object lists, results of one run): local only
+process/07-runs/

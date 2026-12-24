@@ -1,9 +1,9 @@
 #!/usr/bin/env python3
 # test_roboflow_models — the Roboflow models against a fake Roboflow
 # Author: Pito Salas and Claude Code
-# Version: 2
+# Version: 3
 # Created: 2026-12-22
-# Updated: 2026-12-22
+# Updated: 2026-12-23
 # Open Source Under MIT license
 """`RoboflowModels` talking to a fake Roboflow on localhost.
 
@@ -116,15 +116,24 @@ def test_describe_gives_unit_embeddings_in_the_order_of_the_boxes(models):
 
 
 def test_only_the_crop_is_sent_with_the_key(models, roboflow):
-    models.name(frame_jpeg(), RED_BOX, SIZE_M)
+    models.name(frame_jpeg(), RED_BOX, SIZE_M, None)
     [(_, authorization, body)] = roboflow.requests
     assert sent_picture(body).size == (40, 30)
     assert authorization == "Bearer test-key"
 
 
+def test_two_views_go_as_one_picture_with_their_own_prompt(models, roboflow):
+    models.name(frame_jpeg(), RED_BOX, SIZE_M, None)
+    models.name(frame_jpeg(), RED_BOX, SIZE_M, frame_jpeg())
+    [(_, _, one_view), (_, _, two_views)] = roboflow.requests
+    pair = sent_picture(two_views)
+    assert pair.width > 2 * pair.height
+    assert two_views["prompt"] != one_view["prompt"]
+
+
 def test_a_box_outside_the_picture_sends_nothing(models, roboflow):
     with pytest.raises(ValueError):
-        models.name(frame_jpeg(), (60, 0, 101, 50), SIZE_M)
+        models.name(frame_jpeg(), (60, 0, 101, 50), SIZE_M, None)
     assert roboflow.requests == []
 
 
@@ -146,7 +155,7 @@ def test_name_reaches_the_client_with_one_object_unknown(client):
 def test_an_answer_that_is_not_the_json_asked_for_is_an_error(models, roboflow, answer):
     roboflow.answer = answer
     with pytest.raises(ModelReplyError):
-        models.name(frame_jpeg(), RED_BOX, SIZE_M)
+        models.name(frame_jpeg(), RED_BOX, SIZE_M, None)
 
 
 def test_roboflow_refusing_is_an_error_but_the_server_stays_available(client, roboflow):

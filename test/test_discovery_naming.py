@@ -1,9 +1,9 @@
 #!/usr/bin/env python3
 # test_discovery_naming — crops of candidates, and asking for their names
 # Author: Pito Salas and Claude Code
-# Version: 1
+# Version: 2
 # Created: 2026-12-22
-# Updated: 2026-12-22
+# Updated: 2026-12-23
 # Open Source Under MIT license
 """What is cut out of the colour picture, which crop is sent, and what
 happens to an object when the model server answers, fails or is absent.
@@ -23,7 +23,7 @@ from dome_semantic.discovery.crops import (
     crop_candidates,
 )
 from dome_semantic.discovery.live_chain import LiveChain, LiveTuning
-from dome_semantic.discovery.naming import ObjectNamer, best_crop
+from dome_semantic.discovery.naming import ObjectNamer, best_crop, two_views
 from dome_semantic.discovery.objects import Sighting, TrackedObject
 from dome_semantic.discovery.placement import KeyScan, planar_matrix
 from dome_semantic.discovery.proposer import Candidate, Intrinsics
@@ -119,8 +119,10 @@ def test_the_chain_keeps_each_sightings_crop():
     assert [s.crop is not None for s in tracked.sightings] == [True, False]
 
 
-def crop_of(sharpness: float, width_m: float = 0.1) -> ObjectCrop:
-    return ObjectCrop(b"jpeg", 120, 120, sharpness, width_m)
+def crop_of(
+    sharpness: float, width_m: float = 0.1, object_px: float = 60.0
+) -> ObjectCrop:
+    return ObjectCrop(b"jpeg", 120, 120, sharpness, width_m, object_px)
 
 
 def promoted(object_id: int, crops: list[ObjectCrop | None]) -> TrackedObject:
@@ -147,9 +149,11 @@ class FakeClient:
         self.answer = answer
         self.is_available = True
         self.requests = 0
+        self.second_jpegs = []
 
-    def name(self, jpeg, box, size_m):
+    def name(self, jpeg, box, size_m, second_jpeg):
         self.requests += 1
+        self.second_jpegs.append(second_jpeg)
         if isinstance(self.answer, Exception):
             raise self.answer
         return Reply(self.answer, 0.1, 0.1)
@@ -180,6 +184,48 @@ def test_a_promoted_object_is_named_once(namer):
     objects[0].add(Sighting(3.0, np.zeros(2), np.ones(2), 0.1, 0.12, crop_of(9.0)))
     assert ask(namer, objects) == []
     assert namer.client.requests == 1
+
+
+def seen_from(robot_x_m: float, crop: ObjectCrop) -> Sighting:
+    return Sighting(1.0, np.zeros(2), np.array([robot_x_m, 0.0]), 0.1, 0.12, crop)
+
+
+def test_two_views_are_the_largest_sharp_crops_from_places_apart():
+    small_and_sharpest = crop_of(10.0, object_px=40.0)
+    large = crop_of(6.0, object_px=170.0)
+    large_from_the_same_place = crop_of(6.0, object_px=160.0)
+    far = crop_of(7.0, object_px=90.0)
+    largest_but_blurred = crop_of(2.0, object_px=260.0)
+    tracked = TrackedObject(1, is_promoted=True)
+    for robot_x_m, crop in [
+        (0.0, small_and_sharpest),
+        (0.0, large),
+        (0.2, large_from_the_same_place),
+        (1.0, far),
+        (1.0, largest_but_blurred),
+    ]:
+        tracked.add(seen_from(robot_x_m, crop))
+    assert two_views(tracked) == (large, far)
+    assert best_crop(tracked) is small_and_sharpest
+
+
+def test_one_place_gives_no_two_views():
+    tracked = promoted(1, [crop_of(5.0), crop_of(4.0)])
+    assert two_views(tracked) is None
+
+
+def test_an_object_named_from_one_crop_is_asked_once_more_with_two_views(namer):
+    tracked = TrackedObject(7, is_promoted=True)
+    tracked.add(seen_from(0.0, crop_of(5.0)))
+    ask(namer, [tracked])
+    assert namer.client.second_jpegs == [None]
+    tracked.add(seen_from(1.0, crop_of(5.0)))
+    [result] = ask(namer, [tracked])
+    assert len(result.views) == 2
+    assert namer.client.second_jpegs[1] is not None
+    tracked.add(seen_from(2.0, crop_of(9.0, object_px=200.0)))
+    assert ask(namer, [tracked]) == []
+    assert namer.client.requests == 2
 
 
 def test_only_promoted_objects_that_stand_are_sent(namer):
