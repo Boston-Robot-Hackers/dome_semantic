@@ -531,4 +531,4 @@ Recognition*, vol. 3, 314–317, 2000.
 | Asking for the Name, requests | `dome_semantic/model_service/client.py`, `dome_semantic/model_service/wire.py` | `ModelClient`, `Naming` |
 | Asking for the Name, Model Server | `dome_semantic/model_service/server.py`, `dome_semantic/model_service/roboflow_models.py`, `dome_semantic/model_service/model_common.py` | `name_reply`, `RoboflowModels`, `side_by_side`, `json_answer` |
 
-Checked against commit `cbeb1c1` and the uncommitted changes on top of it.
+Checked against commit `afa0ed7`.

@@ -555,4 +555,4 @@ Building and maintaining long term spatial models in a dynamic world,"
 | 2. Hit and Miss Votes | `dome_semantic/discovery/see_through.py` | `SeeThroughTuning`, `Cylinder`, `DepthView`, `cylinder_for`, `window_px`, `pixel_points_in_map`, `frame_verdict`, `add_votes`, `is_dropped` |
 | The order within a batch, both stages | `dome_semantic/discovery/live_chain.py` | `LiveChain.place_held`, `dropped`, `status_of` |
 
-Checked against commit `cbeb1c1` and the uncommitted changes on top of it.
+Checked against commit `afa0ed7`.
