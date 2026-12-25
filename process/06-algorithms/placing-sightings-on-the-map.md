@@ -1,24 +1,25 @@
 ---
 system: "Candidates and Depth Images relative to the robot, with the robot's odometry pose, and the SLAM system's Key Scans go in; Sightings and Depth Frames placed in the map frame come out"
-version: 6
+version: 7
 last_update: 2026-12-25
 ---
 
 # Placing Sightings on the Map
 
-*Version 6. Last updated 2026-12-25.*
+*Version 7. Last updated 2026-12-25.*
 
 ## Abstract
 
-A *Candidate*, something the Proposer found standing on the floor in one
-*Depth Image*, is located relative to the robot. Its position on the map
-therefore depends on the robot's pose in the map frame at the time of the
-image. The SLAM system determines that pose only at its Key Scans. A *Key
-Scan* is a lidar scan that the SLAM system retains as a node of its pose
-graph, one per 0.3 m of travel. For each Key Scan it records both the
-robot's odometry pose and its estimated pose in the map. Between Key
-Scans, the published pose carries the most recent Key Scan's Correction
-while odometry accumulates drift.
+A *Candidate* is a compact shape standing on the floor in one *Depth
+Image*, found from the image's geometry alone by the Proposer, the stage
+of *Proposing Candidates from a Depth Image*. It is located relative to
+the robot. Its position on the map therefore depends on the robot's pose
+in the map frame at the time of the image. The SLAM system determines that
+pose only at its Key Scans. A *Key Scan* is a lidar scan that the SLAM
+system retains as a node of its pose graph, one per 0.3 m of travel. For
+each Key Scan it records both the robot's odometry pose and its estimated
+pose in the map. Between Key Scans, the published pose carries the most
+recent Key Scan's Correction while odometry accumulates drift.
 
 **Approach.** At each Key Scan, the *Correction* from odometry to the map
 follows exactly from the scan's two poses. Between two consecutive Key
@@ -33,9 +34,11 @@ timestamp and the robot's odometry pose at that time: Candidates, from the
 Proposer, and whole Depth Images, kept for a later visibility check. The
 Key Scans arrive alongside them, from the SLAM system. The outputs are
 *Sightings*, Candidates with their centers in the map frame, which the
-Association and Promotion stage consumes; and *Depth Frames*, Depth Images
-with the camera's pose in the map frame, which the Hit and Miss Votes
-stage consumes.
+Association and Promotion stage of *From Sightings to a Catalog* groups
+into Objects; and *Depth Frames*, Depth Images with the camera's pose in
+the map frame, which the Hit and Miss Votes stage of *Checking Objects
+against the Map and the Camera* uses to test whether the camera sees each
+Object where it should.
 
 This Mechanism is one of five in the label-free discovery chain. *The
 Label-Free Discovery Chain*, the overview, shows how they connect.
@@ -204,7 +207,9 @@ The code has no class for it; the two values travel together.
 **Data structure: Color Picture**
 
 A Color Picture (`ColourFrame`) is the picture the color camera takes at
-the same moment as a Depth Image, used by Naming Objects.
+the same moment as a Depth Image, used by *Naming Objects*, the Mechanism
+that cuts each Candidate out of it and asks a vision-language model what
+the Object is.
 
 **Data structure: Candidate**
 

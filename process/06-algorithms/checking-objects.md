@@ -1,22 +1,23 @@
 ---
 system: "The Catalog of Objects, the lidar Occupancy Grid and Depth Frames placed in the map frame go in; each Object's Map Ruling (on a wall, in unknown space, or neither) and its Hit and Miss counts come out"
-version: 3
+version: 4
 last_update: 2026-12-25
 ---
 
 # Checking Objects against the Map and the Camera
 
-*Version 3. Last updated 2026-12-25.*
+*Version 4. Last updated 2026-12-25.*
 
 ## Abstract
 
-The *Catalog* is the list of *Objects* that Association and Promotion
-builds from *Sightings*, the shapes the depth camera found standing on the
-floor, placed on the map. An Object is promoted once it has been seen
-often enough from two places. Promotion alone is not enough: a stretch of
-wall is seen as often as a box, and a patch of depth noise seen from two
-places is promoted too. Sightings are only evidence for an Object; nothing
-in the Catalog is evidence against one.
+The *Catalog* is the list of *Objects* that the Association and Promotion
+stage of *From Sightings to a Catalog* builds by grouping *Sightings*, the
+shapes the depth camera found standing on the floor, placed on the map. An
+Object is promoted once it has been seen often enough from two places.
+Promotion alone is not enough: a stretch of wall is seen as often as a
+box, and a patch of depth noise seen from two places is promoted too.
+Sightings are only evidence for an Object; nothing in the Catalog is
+evidence against one.
 
 **Approach.** Two independent checks add that evidence. The *Map Check*
 compares each Object with the lidar *Occupancy Grid* and rules it out when
@@ -31,11 +32,13 @@ either result can be reversed.
 
 **Inputs and outputs.** The Catalog comes from Association and Promotion,
 the Occupancy Grid from the SLAM system, and the Depth Frames from the
-Placement stage. The outputs are two marks on each Object: its *Map
-Ruling* and its Hit and Miss counts. An Object is *kept* when it is
-promoted, has no Map Ruling and is not dropped. Kept Objects are intended
-for the mission layer, which does not yet consume them, and are the ones
-Naming Objects names.
+Placement stage of *Placing Sightings on the Map*, which puts each Depth
+Image on the map through the robot's corrected pose. The outputs are two
+marks on each Object: its *Map Ruling* and its Hit and Miss counts. An
+Object is *kept* when it is promoted, has no Map Ruling and is not
+dropped. Kept Objects are intended for the mission layer, which does not
+yet consume them, and are the ones *Naming Objects* names, by showing
+their pictures to a vision-language model.
 
 This Mechanism is one of five in the label-free discovery chain. *The
 Label-Free Discovery Chain*, the overview, shows how they connect.
@@ -110,11 +113,12 @@ Object.
 
 ### The idea
 
-The Proposer reports walls as readily as free-standing objects, and the
-lidar map, an Occupancy Grid [1], already holds the walls. "Is this spot
-occupied" is not the test: the lidar can see a box too. What distinguishes
-a wall is length. Occupied cells that touch form a *Piece*; an Object that
-lies near a long Piece is on a wall.
+The Proposer, the stage of *Proposing Candidates from a Depth Image* that
+finds compact shapes rising from the floor, reports walls as readily as
+free-standing objects, and the lidar map, an Occupancy Grid [1], already
+holds the walls. "Is this spot occupied" is not the test: the lidar can
+see a box too. What distinguishes a wall is length. Occupied cells that
+touch form a *Piece*; an Object that lies near a long Piece is on a wall.
 
 The map gives a second test. The lidar sweeps the floor the camera looks
 at, so the cell a physical object stands in has been seen: it is free or

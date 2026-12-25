@@ -1,12 +1,12 @@
 ---
 system: "One Depth Image and the camera's fixed pose on the robot go in; Candidates standing on the floor, relative to the robot, come out"
-version: 8
+version: 9
 last_update: 2026-12-25
 ---
 
 # Proposing Candidates from a Depth Image
 
-*Version 8. Last updated 2026-12-25.*
+*Version 9. Last updated 2026-12-25.*
 
 ## Abstract
 
@@ -28,8 +28,9 @@ size band, and is not cut off by the edge of the image.
 **Inputs and outputs.** The input is one Depth Image from the depth
 camera, with the camera's lens parameters and its fixed pose on the robot.
 The output is a list of Candidates, each with a center on the floor
-relative to the robot, a size and a height, which the Placement stage puts
-on the map.
+relative to the robot, a size and a height, which the Placement stage of
+*Placing Sightings on the Map* puts on the map through the robot's pose at
+the moment of the Depth Image.
 
 This Mechanism is one of five in the label-free discovery chain. *The
 Label-Free Discovery Chain*, the overview, shows how they connect.
@@ -133,7 +134,9 @@ The Cluster holds 5,040 points. Its Candidate: `x_m` 0.62, `y_m` 0.07,
 **Data structure: Color Picture**
 
 A Color Picture (`ColourFrame`) is the picture the color camera takes at
-the same moment as a Depth Image, used by Naming Objects.
+the same moment as a Depth Image, used by *Naming Objects*, the Mechanism
+that cuts each Candidate out of it and asks a vision-language model what
+it shows.
 
 ### The algorithms
 

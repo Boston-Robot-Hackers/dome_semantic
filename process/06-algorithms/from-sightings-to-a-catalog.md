@@ -1,21 +1,22 @@
 ---
 system: "Sightings placed in the map frame go in; a Catalog of Objects comes out, each with its center, size, height, Viewpoint count and promotion"
-version: 6
+version: 7
 last_update: 2026-12-25
 ---
 
 # From Sightings to a Catalog
 
-*Version 6. Last updated 2026-12-25.*
+*Version 7. Last updated 2026-12-25.*
 
 ## Abstract
 
-The *Proposer*, the stage that finds compact shapes standing on the floor
-in one Depth Image, reports each shape as a *Candidate*. A Candidate placed
-on the map is a *Sighting*. One physical object yields hundreds of
-Sightings, scattered by depth and pose error, alongside Sightings of
-walls, furniture and noise. A list of Sightings is not a list of objects:
-it must be grouped, and the groups filtered for persistence.
+The *Proposer*, the stage of *Proposing Candidates from a Depth Image*
+that finds compact shapes standing on the floor in one Depth Image,
+reports each shape as a *Candidate*. A Candidate placed on the map is a
+*Sighting*. One physical object yields hundreds of Sightings, scattered by
+depth and pose error, alongside Sightings of walls, furniture and noise. A
+list of Sightings is not a list of objects: it must be grouped, and the
+groups filtered for persistence.
 
 **Approach.** Sightings are grouped into *Objects* by nearest-neighbor
 gating: a Sighting joins the nearest Object whose center lies within that
@@ -24,12 +25,17 @@ and 0.40 m. Objects that come to overlap are joined. An Object is
 *promoted*, counted as real, once it has five Sightings from two distinct
 *Viewpoints*.
 
-**Inputs and outputs.** The input is the Sightings produced by the
-Placement stage, in batches. The output is the *Catalog*: the list of
-Objects, each with a center, size, height, Viewpoint count and promotion.
-Two later Mechanisms consume it. Checking Objects compares each Object
-with the lidar map and with what the depth camera sees at its place, and
-Naming Objects gives each promoted Object a name.
+**Inputs and outputs.** The input is the Sightings made by the Placement
+stage of a separate Mechanism, *Placing Sightings on the Map*. It places
+each Candidate on the map through the robot's pose at the moment of its
+Depth Image, as corrected by the SLAM system, and releases the Sightings
+in batches, one per *Key Scan*: a lidar scan the SLAM system keeps as a
+node of its pose graph, about one per 0.3 m of travel. The output is the
+*Catalog*: the list of Objects, each with a center, size, height,
+Viewpoint count and promotion. Two later Mechanisms consume it. *Checking
+Objects against the Map and the Camera* compares each Object with the
+lidar map and with what the depth camera sees at its place, and *Naming
+Objects* gives each promoted Object a name.
 
 This Mechanism is one of five in the label-free discovery chain. *The
 Label-Free Discovery Chain*, the overview, shows how they connect.
@@ -247,9 +253,9 @@ An Object that gained no Sightings, by ADD or by a join, keeps its
 `viewpoint_count` and `is_promoted`: both depend only on its Sightings
 (read from the code).
 
-The Placement stage releases Sightings in batches. The Sightings of a
-batch are added in time order and the Catalog is then settled once. The
-same order holds when a recording is replayed and when the robot drives
+The Placement stage releases one batch of Sightings per Key Scan. The
+Sightings of a batch are added in time order and the Catalog is then
+settled once. The same order holds when a recording is replayed and when the robot drives
 (read from the code).
 
 ![The Catalog on sun01](img/catalog-sun01.png)

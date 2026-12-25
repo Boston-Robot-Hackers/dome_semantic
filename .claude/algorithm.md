@@ -219,7 +219,10 @@ paper, not like a program. It is never put in a code fence.
   update, YYYY-MM-DD). No references of any kind: no literature, no commit.
 * **Every doc stands alone.** A reader who opens only one explainer can
   follow it: terms and data structures from other Mechanisms are defined
-  again where this doc uses them, not left to a link.
+  again where this doc uses them, not left to a link. A stage or
+  Mechanism from another doc, when named, gets one sentence where it
+  first appears: what it does to produce this doc's input or consume its
+  output, and the title of the doc that describes it, in italics.
 * **Overview docs.** Several Mechanisms that feed one another get one
   overview, named `<chain>-overview.md` so it reads as one:
   title, version line and abstract as above, a diagram of how they connect,

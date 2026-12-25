@@ -1,12 +1,12 @@
 ---
 system: "Candidates with the Color Picture taken alongside their Depth Image, and the Catalog's promoted Objects, go in; a name and a one-sentence description for each Object come out"
-version: 6
+version: 7
 last_update: 2026-12-25
 ---
 
 # Naming Objects
 
-*Version 6. Last updated 2026-12-25.*
+*Version 7. Last updated 2026-12-25.*
 
 ## Abstract
 
@@ -26,10 +26,12 @@ failing that the single sharpest Crop. They are sent to the *Naming
 Model*, Qwen3.5 2B, the two Views as one picture. An Object named from one
 Crop is asked about once more when it has two Views.
 
-**Inputs and outputs.** Candidates come from the Proposer, Color Pictures
-from the camera, and Objects from the Catalog. The output is one *Naming*
-per Object, published with the Object, intended for the mission layer, and shown on
-the operator's map.
+**Inputs and outputs.** Candidates come from the Proposer, the stage of
+*Proposing Candidates from a Depth Image* that finds compact shapes rising
+from the floor by geometry alone; Color Pictures come from the camera; and
+Objects come from the Catalog, built by *From Sightings to a Catalog*. The
+output is one *Naming* per Object, published with the Object, intended for
+the mission layer, and shown on the operator's map.
 
 This Mechanism is one of five in the label-free discovery chain. *The
 Label-Free Discovery Chain*, the overview, shows how they connect.
@@ -228,7 +230,8 @@ Object has one, and the sharpest Crop otherwise.
 **Data structure: Sighting**
 
 A Sighting (`Sighting`) is one Candidate placed on the map, made by the
-Placement stage. This stage reads these fields:
+Placement stage of *Placing Sightings on the Map*. This stage reads these
+fields:
 
 | Field | Kind | Holds |
 |---|---|---|
@@ -394,8 +397,9 @@ Object is not ruled out as a wall or unknown space, and not dropped.
 **Data structure: Depth Frame**
 
 A Depth Frame (`DepthView`) is one Depth Image with the camera's pose on
-the map, made by the Placement stage; Checking Objects uses it to drop
-Objects after they are named. This stage does not read it.
+the map, made by the Placement stage; *Checking Objects against the Map
+and the Camera* uses it to drop Objects the camera sees past, even after
+they are named. This stage does not read it.
 
 The state kept between rounds:
 
