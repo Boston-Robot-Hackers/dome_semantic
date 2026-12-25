@@ -1,12 +1,12 @@
 ---
 system: "Sightings placed in the map frame go in; a Catalog of Objects comes out, each with its center, size, height, Viewpoint count and promotion"
-version: 5
-last_update: 2026-12-22
+version: 6
+last_update: 2026-12-25
 ---
 
 # From Sightings to a Catalog
 
-*Version 5. Last updated 2026-12-22.*
+*Version 6. Last updated 2026-12-25.*
 
 ## Abstract
 
@@ -30,6 +30,9 @@ Objects, each with a center, size, height, Viewpoint count and promotion.
 Two later Mechanisms consume it. Checking Objects compares each Object
 with the lidar map and with what the depth camera sees at its place, and
 Naming Objects gives each promoted Object a name.
+
+This Mechanism is one of five in the label-free discovery chain. *The
+Label-Free Discovery Chain*, the overview, shows how they connect.
 
 ## The stages
 
@@ -60,46 +63,73 @@ only after five Sightings from two Viewpoints.
 
 ### The data structures
 
-A **Sighting** (`Sighting`) is the input, one per Candidate, from the
+**Data structure: Depth Image**
+
+A Depth Image is one image from the depth camera: a distance at every
+pixel, `depth_mm`, with the lens parameters `intrinsics` (`Intrinsics`).
+The code has no class for it; the two values travel together.
+
+**Data structure: Color Picture**
+
+A Color Picture (`ColourFrame`) is the picture the color camera takes at
+the same moment as a Depth Image, used by Naming Objects.
+
+**Data structure: Candidate**
+
+A Candidate (`Candidate`) is one compact shape standing on the floor in
+one Depth Image, found by the Proposer and located relative to the robot.
+
+**Data structure: Crop**
+
+A Crop (`ObjectCrop`) is a Candidate cut out of the Color Picture taken
+with its Depth Image, made by Naming Objects for its own use.
+
+**Data structure: Sighting**
+
+A Sighting (`Sighting`) is the input, one per Candidate, from the
 Placement stage:
 
-| Field | Kind | Unit | Holds |
-|---|---|---|---|
-| `stamp_s` | scalar | s | when the Depth Image was taken |
-| `map_xy_m` | pair (x, y) | m | the Candidate's center in the map frame |
-| `robot_xy_m` | pair (x, y) | m | the robot's position in the map frame at that moment |
-| `size_m` | scalar | m | the Candidate's largest dimension |
-| `height_m` | scalar | m | its highest point above the floor |
-| `crop` | a Crop | none | the Candidate cut out of the color picture, for Naming Objects; missing when naming is off or the picture does not show it whole. Not read here |
+| Field | Kind | Holds |
+|---|---|---|
+| `stamp_s` | scalar, s | when the Depth Image was taken |
+| `map_xy_m` | pair (x, y), m | the Candidate's center in the map frame |
+| `robot_xy_m` | pair (x, y), m | the robot's position in the map frame at that moment |
+| `size_m` | scalar, m | the Candidate's largest dimension |
+| `height_m` | scalar, m | its highest point above the floor |
+| `crop` | a Crop | the Candidate cut out of the Color Picture, for Naming Objects; missing when naming is off or the picture does not show it whole. Not read here |
 
 A real Sighting from `sun01`, the first of the Fresca can: `map_xy_m`
 (−1.11, 0.38), `robot_xy_m` (0.00, 0.00), `size_m` 0.13, `height_m` 0.13.
 
-An **Object** (`TrackedObject`) is a group of Sightings taken to be one
+**Data structure: Object**
+
+An Object (`TrackedObject`) is a group of Sightings taken to be one
 physical object:
 
-| Field | Kind | Unit | Holds |
-|---|---|---|---|
-| `object_id` | scalar | none | a number given when the Object is made and kept for good |
-| `sightings` | list of Sighting | none | its Sightings, in time order; never empty |
-| `xy_m` | pair (x, y) | m | its center: the mean of its Sightings' `map_xy_m` |
-| `size_m` | scalar | m | the median of its Sightings' `size_m` |
-| `height_m` | scalar | m | the median of its Sightings' `height_m` |
-| `has_new_sightings` | boolean | none | whether it gained Sightings since its Viewpoints were last counted |
-| `viewpoint_count` | scalar | count | how many Viewpoints it was seen from; 0 until first counted, then at least 1 |
-| `is_promoted` | boolean | none | whether it counts as real |
-| `structure`, `hit_frames`, `miss_frames` | scalar, two counts | none | the marks Checking Objects sets: missing, 0 and 0 in a new Object. Not read here, but the two counts are added when Objects are joined |
+| Field | Kind | Holds |
+|---|---|---|
+| `object_id` | scalar | a number given when the Object is made and kept for good |
+| `sightings` | list of Sighting | its Sightings, in time order; never empty |
+| `xy_m` | pair (x, y), m | its center: the mean of its Sightings' `map_xy_m` |
+| `size_m` | scalar, m | the median of its Sightings' `size_m` |
+| `height_m` | scalar, m | the median of its Sightings' `height_m` |
+| `has_new_sightings` | boolean | whether it gained Sightings since its Viewpoints were last counted |
+| `viewpoint_count` | scalar, count | how many Viewpoints it was seen from; 0 until first counted, then at least 1 |
+| `is_promoted` | boolean | whether it counts as real |
+| `structure`, `hit_frames`, `miss_frames` | scalar, two counts | the marks Checking Objects sets: missing, 0 and 0 in a new Object. Not read here, but the two counts are added when Objects are joined |
 
 `xy_m` is a mean so that it moves smoothly as Sightings arrive; `size_m`
 and `height_m` are medians so that a few Sightings merged with a wall
 behind the physical object do not inflate them.
 
-The **Catalog** (`ObjectCatalogue`) is the output:
+**Data structure: Catalog**
 
-| Field | Kind | Unit | Holds |
-|---|---|---|---|
-| `objects` | list of Object | none | every Object so far, oldest first; one is never deleted, only joined to another |
-| `next_id` | scalar | none | the `object_id` the next new Object gets; starts at 0 |
+The Catalog (`ObjectCatalogue`) is the output:
+
+| Field | Kind | Holds |
+|---|---|---|
+| `objects` | list of Object | every Object so far, oldest first; one is never deleted, only joined to another |
+| `next_id` | scalar | the `object_id` the next new Object gets; starts at 0 |
 
 Real values from `sun01`, at the end of the run:
 
@@ -112,7 +142,7 @@ Real values from `sun01`, at the end of the run:
 
 ### The algorithms
 
-**GATE-FOR.** The Object's Gate: its size, held within fixed limits
+**Algorithm 1. GATE-FOR.** The Object's Gate: its size, held within fixed limits
 (`objects.py:186`).
 
 - **In:** *tracked*, an Object
@@ -121,7 +151,7 @@ Real values from `sun01`, at the end of the run:
 1. **return** *tracked.size_m*, raised to 0.20 m if smaller and lowered to
    0.40 m if larger
 
-**ADD.** Join one Sighting to the nearest Object, measured in Gates, or
+**Algorithm 2. ADD.** Join one Sighting to the nearest Object, measured in Gates, or
 start a new Object (`objects.py:200`).
 
 - **In:** *sighting*, one Sighting, later than any already added
@@ -143,7 +173,7 @@ start a new Object (`objects.py:200`).
 5. append *sighting* to *nearest.sightings*
 6. *nearest.has_new_sightings* ← true
 
-**OVERLAPPING-PAIR.** Find two Objects that lie closer than the smaller
+**Algorithm 3. OVERLAPPING-PAIR.** Find two Objects that lie closer than the smaller
 one's Gate (`objects.py:217`).
 
 - **In:** *objects*, the Catalog's Objects
@@ -158,7 +188,7 @@ one's Gate (`objects.py:217`).
          *limit_m* **then return** *kept*, *absorbed*
 2. **return** none
 
-**SETTLE.** Join overlapping Objects, then decide promotion
+**Algorithm 4. SETTLE.** Join overlapping Objects, then decide promotion
 (`objects.py:229`).
 
 - **In:** *objects*, after a batch of ADD calls
@@ -179,7 +209,7 @@ one's Gate (`objects.py:217`).
    3. *tracked.is_promoted* ← *tracked* has at least 5 Sightings and
       *tracked.viewpoint_count* ≥ 2
 
-**COUNT-VIEWPOINTS.** Count the distinct places and directions an Object
+**Algorithm 5. COUNT-VIEWPOINTS.** Count the distinct places and directions an Object
 was seen from (`objects.py:162`).
 
 - **In:** *tracked*, an Object

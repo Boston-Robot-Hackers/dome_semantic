@@ -1,12 +1,12 @@
 ---
 system: "Candidates and Depth Images relative to the robot, with the robot's odometry pose, and the SLAM system's Key Scans go in; Sightings and Depth Frames placed in the map frame come out"
-version: 5
-last_update: 2026-12-22
+version: 6
+last_update: 2026-12-25
 ---
 
 # Placing Sightings on the Map
 
-*Version 5. Last updated 2026-12-22.*
+*Version 6. Last updated 2026-12-25.*
 
 ## Abstract
 
@@ -36,6 +36,9 @@ Key Scans arrive alongside them, from the SLAM system. The outputs are
 Association and Promotion stage consumes; and *Depth Frames*, Depth Images
 with the camera's pose in the map frame, which the Hit and Miss Votes
 stage consumes.
+
+This Mechanism is one of five in the label-free discovery chain. *The
+Label-Free Discovery Chain*, the overview, shows how they connect.
 
 ## The stages
 
@@ -76,26 +79,30 @@ those of slam_toolbox [2].
 All poses lie on the floor plane: a position in meters and a heading in
 radians, or the equivalent 4×4 homogeneous matrix.
 
-A **Key Scan** (`KeyScan`) is the input, as the SLAM system reports it:
+**Data structure: Key Scan**
 
-| Field | Kind | Unit | Holds |
-|---|---|---|---|
-| `stamp_s` | scalar | s since 1970 | the scan's own timestamp |
-| `odom_pose` | triple (x, y, yaw) | m, m, rad | the robot's pose in the odometry frame at `stamp_s` |
-| `map_pose` | triple (x, y, yaw) | m, m, rad | the SLAM system's pose of the robot in the map frame for that scan |
+A Key Scan (`KeyScan`) is the input, as the SLAM system reports it:
 
-The **Correction Track** (`CorrectionTrack`) is the output: the Correction
+| Field | Kind | Holds |
+|---|---|---|
+| `stamp_s` | scalar, s since 1970 | the scan's own timestamp |
+| `odom_pose` | triple (x, y, yaw), m, m, rad | the robot's pose in the odometry frame at `stamp_s` |
+| `map_pose` | triple (x, y, yaw), m, m, rad | the SLAM system's pose of the robot in the map frame for that scan |
+
+**Data structure: Correction Track**
+
+The Correction Track (`CorrectionTrack`) is the output: the Correction
 over time.
 
-| Field | Kind | Unit | Holds |
-|---|---|---|---|
-| `stamps_s` | list of scalars | s since 1970 | one time per entry. The first is the start of the run, 1 ms before the first Key Scan |
-| `corrections` | list of triples (x, y, yaw), parallel to `stamps_s` | m, m, rad | the Correction at each time. The first is (0, 0, 0) |
-| `last_stamp_s` | scalar | s since 1970 | the last entry of `stamps_s`. The Correction Track is defined from the start of the run up to this time, and nothing is placed beyond it |
+| Field | Kind | Holds |
+|---|---|---|
+| `stamps_s` | list of scalars, s since 1970 | one time per entry. The first is the start of the run, 1 ms before the first Key Scan |
+| `corrections` | list of triples (x, y, yaw), parallel to `stamps_s`, m, m, rad | the Correction at each time. The first is (0, 0, 0) |
+| `last_stamp_s` | scalar, s since 1970 | the last entry of `stamps_s`. The Correction Track is defined from the start of the run up to this time, and nothing is placed beyond it |
 
 ### The algorithms
 
-**ADD.** Add one Key Scan's Correction to the end of the Correction
+**Algorithm 1. ADD.** Add one Key Scan's Correction to the end of the Correction
 Track (`placement.py:92`).
 
 - **In:** *scan*, the next Key Scan
@@ -111,7 +118,7 @@ Track (`placement.py:92`).
 5. append *scan.stamp_s* to *stamps_s*
 6. append the *x* and *y* of *correction*, and *yaw_rad*, to *corrections*
 
-**HOLD.** Keep the last Correction until a given time, with no Key Scan
+**Algorithm 2. HOLD.** Keep the last Correction until a given time, with no Key Scan
 (`placement.py:109`).
 
 - **In:** *stamp_s*, a time later than *last_stamp_s*, s
@@ -120,7 +127,7 @@ Track (`placement.py:92`).
 1. append *stamp_s* to *stamps_s*
 2. append the last entry of *corrections* to *corrections*
 
-**AT.** The Correction at a given time, interpolated between entries
+**Algorithm 3. AT.** The Correction at a given time, interpolated between entries
 (`placement.py:122`).
 
 - **In:** *stamp_s*, a time from the start of the run to *last_stamp_s*, s
@@ -188,47 +195,82 @@ is placed.
 
 ### The data structures
 
-A **Held Sighting** (`HeldSighting`) is one Candidate waiting to be
+**Data structure: Depth Image**
+
+A Depth Image is the second input: one image from the depth camera: a distance at every
+pixel, `depth_mm`, with the lens parameters `intrinsics` (`Intrinsics`).
+The code has no class for it; the two values travel together.
+
+**Data structure: Color Picture**
+
+A Color Picture (`ColourFrame`) is the picture the color camera takes at
+the same moment as a Depth Image, used by Naming Objects.
+
+**Data structure: Candidate**
+
+A Candidate (`Candidate`) is the input: one compact shape standing on the floor in
+one Depth Image, found by the Proposer and located relative to the robot.
+
+**Data structure: Crop**
+
+A Crop (`ObjectCrop`) is a Candidate's picture, a Candidate cut out of the Color Picture taken
+with its Depth Image, made by Naming Objects; this stage only
+carries it along.
+
+**Data structure: Object**
+
+An Object (`TrackedObject`) is a group of Sightings taken to be one
+physical object, made by Association and Promotion.
+
+**Data structure: Held Sighting**
+
+A Held Sighting (`HeldSighting`) is one Candidate waiting to be
 placed:
 
-| Field | Kind | Unit | Holds |
-|---|---|---|---|
-| `stamp_s` | scalar | s since 1970 | the Depth Image's timestamp |
-| `base_in_odom` | array (4, 4) | m and rotation | the robot's pose in the odometry frame at `stamp_s` |
-| `in_base_xy_m` | pair (x, y) | m | the Candidate's center on the floor, relative to the robot: ahead, left |
-| `size_m` | scalar | m | the Candidate's largest dimension; passed through unchanged |
-| `height_m` | scalar | m | the Candidate's height; passed through unchanged |
-| `crop` | a Crop | none | the Candidate cut out of the color picture, for Naming Objects; missing when naming is off or the picture does not show it whole; passed through unchanged |
+| Field | Kind | Holds |
+|---|---|---|
+| `stamp_s` | scalar, s since 1970 | the Depth Image's timestamp |
+| `base_in_odom` | array (4, 4), m and rotation | the robot's pose in the odometry frame at `stamp_s` |
+| `in_base_xy_m` | pair (x, y), m | the Candidate's center on the floor, relative to the robot: ahead, left |
+| `size_m` | scalar, m | the Candidate's largest dimension; passed through unchanged |
+| `height_m` | scalar, m | the Candidate's height; passed through unchanged |
+| `crop` | a Crop | the Candidate cut out of the Color Picture, for Naming Objects; missing when naming is off or the picture does not show it whole; passed through unchanged |
 
-A **Held Depth Frame** (`HeldView`) is one Depth Image waiting to be
+**Data structure: Held Depth Frame**
+
+A Held Depth Frame (`HeldView`) is one Depth Image waiting to be
 placed:
 
-| Field | Kind | Unit | Holds |
-|---|---|---|---|
-| `stamp_s` | scalar | s since 1970 | the Depth Image's timestamp |
-| `base_in_odom` | array (4, 4) | m and rotation | the robot's pose in the odometry frame at `stamp_s` |
-| `depth_mm` | array (rows, cols) of unsigned 16-bit integers | mm | the Depth Image: distance along the lens axis at each pixel, 0 where the camera has no reading |
-| `intrinsics` | four scalars: `fx_px`, `fy_px`, `cx_px`, `cy_px` | pixels | focal lengths and principal point of that image |
+| Field | Kind | Holds |
+|---|---|---|
+| `stamp_s` | scalar, s since 1970 | the Depth Image's timestamp |
+| `base_in_odom` | array (4, 4), m and rotation | the robot's pose in the odometry frame at `stamp_s` |
+| `depth_mm` | array (rows, cols) of unsigned 16-bit integers, mm | the Depth Image: distance along the lens axis at each pixel, 0 where the camera has no reading |
+| `intrinsics` | four scalars: `fx_px`, `fy_px`, `cx_px`, `cy_px`, pixels | focal lengths and principal point of that image |
 
-A **Sighting** (`Sighting`) is the first output, consumed by Association
+**Data structure: Sighting**
+
+A Sighting (`Sighting`) is the first output, consumed by Association
 and Promotion, which joins Sightings into Objects and uses `robot_xy_m` to
 count Viewpoints:
 
-| Field | Kind | Unit | Holds |
-|---|---|---|---|
-| `stamp_s` | scalar | s since 1970 | the Depth Image's timestamp |
-| `map_xy_m` | pair (x, y) | m | the Candidate's center in the map frame |
-| `robot_xy_m` | pair (x, y) | m | the robot's position in the map frame at `stamp_s` |
-| `size_m`, `height_m`, `crop` | two scalars; a Crop | m; none | as in the Held Sighting |
+| Field | Kind | Holds |
+|---|---|---|
+| `stamp_s` | scalar, s since 1970 | the Depth Image's timestamp |
+| `map_xy_m` | pair (x, y), m | the Candidate's center in the map frame |
+| `robot_xy_m` | pair (x, y), m | the robot's position in the map frame at `stamp_s` |
+| `size_m`, `height_m`, `crop` | two scalars, m; a Crop | as in the Held Sighting |
 
-A **Depth Frame** (`DepthView`) is the second output, consumed by Hit and
+**Data structure: Depth Frame**
+
+A Depth Frame (`DepthView`) is the second output, consumed by Hit and
 Miss Votes, which projects each Object's place into the image:
 
-| Field | Kind | Unit | Holds |
-|---|---|---|---|
-| `depth_mm`, `intrinsics` | as in the Held Depth Frame | | unchanged |
-| `camera_in_map` | array (4, 4) | m and rotation | the camera's pose in the map frame |
-| `map_in_camera` | array (4, 4) | m and rotation | its inverse |
+| Field | Kind | Holds |
+|---|---|---|
+| `depth_mm`, `intrinsics` | as in the Held Depth Frame | unchanged |
+| `camera_in_map` | array (4, 4), m and rotation | the camera's pose in the map frame |
+| `map_in_camera` | array (4, 4), m and rotation | its inverse |
 
 The order of events, for one Sighting (a schematic, not data from a run):
 
@@ -247,7 +289,7 @@ sequenceDiagram
 
 ### The algorithms
 
-**SPLIT-READY.** Separate the held inputs the Correction Track now covers
+**Algorithm 4. SPLIT-READY.** Separate the held inputs the Correction Track now covers
 from the rest (`placement.py:131`).
 
 - **In:** *held*, Held Sightings or Held Depth Frames, in any order
@@ -258,7 +300,7 @@ from the rest (`placement.py:131`).
 1. *ready* ← the entries of *held* with *stamp_s* ≤ *track.last_stamp_s*
 2. *waiting* ← the entries of *held* with *stamp_s* > *track.last_stamp_s*
 
-**PLACE-READY.** Place the Held Sightings the Correction Track now covers
+**Algorithm 5. PLACE-READY.** Place the Held Sightings the Correction Track now covers
 (`placement.py:138`).
 
 - **In:** *held*, the Held Sightings; *track*, the Correction Track
@@ -277,7 +319,7 @@ from the rest (`placement.py:131`).
       - *robot_xy_m* ← the position of *base_in_map*
       - *size_m*, *height_m*, *crop* ← those of *item*
 
-**PLACE-READY-VIEWS.** Place the Held Depth Frames the Correction Track
+**Algorithm 6. PLACE-READY-VIEWS.** Place the Held Depth Frames the Correction Track
 now covers (`placement.py:164`).
 
 - **In:** *held*, the Held Depth Frames; *track*, the Correction Track
@@ -293,7 +335,7 @@ now covers (`placement.py:164`).
    2. append to *placed* a Depth Frame with *item.depth_mm*,
       *item.intrinsics*, *camera_in_map* and its inverse
 
-**PLACE-IF-IDLE.** Keep the last Correction when no Key Scan has come for
+**Algorithm 7. PLACE-IF-IDLE.** Keep the last Correction when no Key Scan has come for
 10 s, and place what is held (`live_chain.py:118`).
 
 - **In:** *now_s*, the timestamp of the newest Depth Image, s

@@ -1,12 +1,12 @@
 ---
 system: "Candidates with the Color Picture taken alongside their Depth Image, and the Catalog's promoted Objects, go in; a name and a one-sentence description for each Object come out"
-version: 5
-last_update: 2026-12-23
+version: 6
+last_update: 2026-12-25
 ---
 
 # Naming Objects
 
-*Version 5. Last updated 2026-12-23.*
+*Version 6. Last updated 2026-12-25.*
 
 ## Abstract
 
@@ -30,6 +30,9 @@ Crop is asked about once more when it has two Views.
 from the camera, and Objects from the Catalog. The output is one *Naming*
 per Object, published with the Object, intended for the mission layer, and shown on
 the operator's map.
+
+This Mechanism is one of five in the label-free discovery chain. *The
+Label-Free Discovery Chain*, the overview, shows how they connect.
 
 ## The stages
 
@@ -64,28 +67,58 @@ of them missed the physical object (results file).
 
 ### The data structures
 
+**Data structure: Depth Image**
+
+A Depth Image is one image from the depth camera: a distance at every
+pixel, `depth_mm`, with the lens parameters `intrinsics` (`Intrinsics`).
+The code has no class for it; the two values travel together.
+
+**Data structure: Color Picture**
+
+A Color Picture (`ColourFrame`) is the input: the picture the color camera
+takes at the same moment as a Depth Image.
+
+| Field | Kind | Holds |
+|---|---|---|
+| `jpeg` | a compressed picture, 512 × 512 pixels | the picture; Cropping decodes it into `picture` |
+| `intrinsics` | four scalars: `fx_px`, `fy_px`, `cx_px`, `cy_px`, pixels | its focal lengths (651) and principal point; Cropping calls it `lens` |
+
+**Data structure: Candidate**
+
+A Candidate (`Candidate`) is one compact shape standing on the floor in
+one Depth Image, made by the Proposer. Cropping reads these fields:
+
+| Field | Kind | Holds |
+|---|---|---|
+| `x_m`, `y_m` | two scalars, m | the center of its bounding box on the floor: ahead, left |
+| `width_m` | scalar, m | its extent across the view |
+| `depth_m` | scalar, m | its extent along the view |
+| `height_m` | scalar, m | its highest point above the floor |
+
 The inputs:
 
-| Field | Kind | Unit | Holds |
-|---|---|---|---|
-| `candidate` | a Candidate | m | from the Proposer: center `x_m` (ahead) and `y_m` (left) on the floor, `width_m` across the view, `depth_m` along it, `height_m` above the floor |
-| `picture` | array (512, 512, 3) | none | the Color Picture |
-| `lens` | four scalars: `fx_px`, `fy_px`, `cx_px`, `cy_px` | pixels | the Color Picture's focal lengths (651) and principal point |
-| `camera_in_base` | array (4, 4) | m and rotation | the camera's fixed pose in the robot's frame: x ahead, y left, z up from the floor |
+| Field | Kind | Holds |
+|---|---|---|
+| `candidate` | a Candidate | from the Proposer |
+| `picture` | array (512, 512, 3) | the Color Picture's `jpeg`, decoded |
+| `lens` | four scalars: `fx_px`, `fy_px`, `cx_px`, `cy_px`, pixels | the Color Picture's `intrinsics` |
+| `camera_in_base` | array (4, 4), m and rotation | the camera's fixed pose in the robot's frame: x ahead, y left, z up from the floor |
 
 The intermediate is `box`, a list of four scalars in pixels: the left, top,
 right and bottom of the Candidate in the Color Picture. It is missing when
 part of the Candidate is too near the lens to project.
 
-A **Crop** (`ObjectCrop`) is the output, kept with the Candidate's Sighting:
+**Data structure: Crop**
 
-| Field | Kind | Unit | Holds |
-|---|---|---|---|
-| `jpeg` | a compressed picture | none | the square cut from the Color Picture |
-| `width_px`, `height_px` | two scalars | pixels | its size; always equal |
-| `sharpness` | scalar | none | how much fine detail lies inside `box`; higher is sharper |
-| `width_m` | scalar | m | the Candidate's `width_m` |
-| `object_px` | scalar | pixels | the longer side of `box`: how large the Candidate appears |
+A Crop (`ObjectCrop`) is the output, kept with the Candidate's Sighting:
+
+| Field | Kind | Holds |
+|---|---|---|
+| `jpeg` | a compressed picture | the square cut from the Color Picture |
+| `width_px`, `height_px` | two scalars, pixels | its size; always equal |
+| `sharpness` | scalar | how much fine detail lies inside `box`; higher is sharper |
+| `width_m` | scalar, m | the Candidate's `width_m` |
+| `object_px` | scalar, pixels | the longer side of `box`: how large the Candidate appears |
 
 A Sighting with no Crop still counts as a Sighting. If the Color Picture did
 not arrive, none of that Depth Image's Candidates has a Crop. A real example, the can
@@ -105,7 +138,7 @@ Crop, enlarged.*
 
 ### The algorithms
 
-**CANDIDATE-BOX-PX.** Find where a Candidate appears in the Color Picture
+**Algorithm 1. CANDIDATE-BOX-PX.** Find where a Candidate appears in the Color Picture
 (`crops.py:68`).
 
 - **In:** *candidate*, *camera_in_base*, *lens*, as above
@@ -122,7 +155,7 @@ Crop, enlarged.*
 6. **return** the smallest *cols*, smallest *rows*, largest *cols* and
    largest *rows*
 
-**CROP-SQUARE.** Cut out the square around the box, and measure its
+**Algorithm 2. CROP-SQUARE.** Cut out the square around the box, and measure its
 sharpness (`crops.py:92`).
 
 - **In:** *picture*, *box*, as above
@@ -192,24 +225,37 @@ Object has one, and the sharpest Crop otherwise.
 
 ### The data structures
 
-The input is an **Object** (`TrackedObject`), of which this stage uses:
+**Data structure: Sighting**
 
-| Field | Kind | Unit | Holds |
-|---|---|---|---|
-| `height_m` | scalar | m | the median height of all its Sightings |
-| `sightings` | list of Sightings | none | every Sighting of the Object. Each has its own `height_m`; `robot_xy_m`, a pair in m, where the robot stood on the map; and `crop`, which is empty when Cropping gave none |
+A Sighting (`Sighting`) is one Candidate placed on the map, made by the
+Placement stage. This stage reads these fields:
+
+| Field | Kind | Holds |
+|---|---|---|
+| `height_m` | scalar, m | the Candidate's highest point above the floor |
+| `robot_xy_m` | pair (x, y), m | where the robot stood on the map |
+| `crop` | a Crop | the Crop made in Stage 1; missing when Cropping gave none |
+
+**Data structure: Object**
+
+The input is an Object (`TrackedObject`), of which this stage uses:
+
+| Field | Kind | Holds |
+|---|---|---|
+| `height_m` | scalar, m | the median height of all its Sightings |
+| `sightings` | list of Sighting | every Sighting of the Object |
 
 The intermediates:
 
-| Field | Kind | Unit | Holds |
-|---|---|---|---|
-| `pictured` | list of Sightings | none | the Sightings that have a Crop |
-| `usual_width_m` | scalar | m | the median `width_m` of their Crops |
-| `usable` | list of Sightings | none | those whose height and width are usual for the Object |
-| `sharp_from` | scalar | none | the lowest `sharpness` that counts as sharp |
-| `sharp` | list of Sightings | none | the usable Sightings whose Crop is at least that sharp |
-| `first`, `second` | two Sightings | none | the two whose Crops are sent |
-| `apart` | list of Sightings | none | the sharp Sightings taken far enough from `first` |
+| Field | Kind | Holds |
+|---|---|---|
+| `pictured` | list of Sightings | the Sightings that have a Crop |
+| `usual_width_m` | scalar, m | the median `width_m` of their Crops |
+| `usable` | list of Sightings | those whose height and width are usual for the Object |
+| `sharp_from` | scalar | the lowest `sharpness` that counts as sharp |
+| `sharp` | list of Sightings | the usable Sightings whose Crop is at least that sharp |
+| `first`, `second` | two Sightings | the two whose Crops are sent |
+| `apart` | list of Sightings | the sharp Sightings taken far enough from `first` |
 
 The output is `views`: two Crops, one Crop, or none.
 
@@ -218,7 +264,7 @@ For the can of Stage 1, 298 of its 331 Sightings on `disc3` have a Crop, and
 
 ### The algorithms
 
-**USABLE-SIGHTINGS.** Set aside the Sightings whose Crop does not show the
+**Algorithm 3. USABLE-SIGHTINGS.** Set aside the Sightings whose Crop does not show the
 Object at its usual size (`naming.py:70`).
 
 - **In:** *tracked*, an Object
@@ -235,7 +281,7 @@ The height rule comes from a real failure: in an early trial, the Crop used
 for one can came from a flat Sighting 5 cm tall that had been grouped with it,
 and missed the can.
 
-**BEST-CROP.** Choose the one Crop to send for an Object (`naming.py:85`).
+**Algorithm 4. BEST-CROP.** Choose the one Crop to send for an Object (`naming.py:85`).
 
 - **In:** *tracked*, an Object
 - **Out:** a Crop, or none
@@ -250,7 +296,7 @@ sharpest, set aside because its measurements are not typical of the Object;
 it shows the foot of a panel and the carpet. Right: the one chosen. It is
 blurred, but shows the shelves.*
 
-**TWO-VIEWS.** Choose two Crops of an Object taken from places apart
+**Algorithm 5. TWO-VIEWS.** Choose two Crops of an Object taken from places apart
 (`naming.py:91`).
 
 - **In:** *tracked*, an Object
@@ -267,7 +313,7 @@ blurred, but shows the shelves.*
 8. *second* ← the Sighting in *apart* with the largest *crop.object_px*
 9. **return** *first.crop*, *second.crop*
 
-**VIEWS-TO-SEND.** Choose what to send for an Object (`naming.py:111`).
+**Algorithm 6. VIEWS-TO-SEND.** Choose what to send for an Object (`naming.py:111`).
 
 - **In:** *tracked*, an Object
 - **Out:** *views*: two Crops, one Crop, or none
@@ -333,28 +379,44 @@ wrong names became right and none became wrong.
 
 ### The data structures
 
-The input is the Catalog's list of Objects. From each, this stage uses
-`object_id`, its number, and its status. The status is "promoted" only if the
+**Data structure: Catalog**
+
+The Catalog (`ObjectCatalogue`) is the input, made by Association and
+Promotion:
+
+| Field | Kind | Holds |
+|---|---|---|
+| `objects` | list of Object | every Object so far |
+
+From each Object, this stage uses `object_id`, its number, and its status. The status is "promoted" only if the
 Object is not ruled out as a wall or unknown space, and not dropped.
+
+**Data structure: Depth Frame**
+
+A Depth Frame (`DepthView`) is one Depth Image with the camera's pose on
+the map, made by the Placement stage; Checking Objects uses it to drop
+Objects after they are named. This stage does not read it.
 
 The state kept between rounds:
 
-| Field | Kind | Unit | Holds |
-|---|---|---|---|
-| `names` | map from `object_id` to a Naming | none | the answers so far; one is replaced only by a name from two Views |
-| `view_counts` | map from `object_id` to a count | none | how many Crops the Object's name came from: 1 or 2 |
-| `pending` | map from `object_id` to `views` and their request | none | what has been asked and not yet collected |
-| `refused` | map from `object_id` to `views` | none | the last Crops answered with an error |
-| `absent_until_s` | scalar | s | until when the Model Server counts as absent; empty if it has not failed to answer since its last good answer |
+| Field | Kind | Holds |
+|---|---|---|
+| `names` | map from `object_id` to a Naming | the answers so far; one is replaced only by a name from two Views |
+| `view_counts` | map from `object_id` to a count | how many Crops the Object's name came from: 1 or 2 |
+| `pending` | map from `object_id` to `views` and their request | what has been asked and not yet collected |
+| `refused` | map from `object_id` to `views` | the last Crops answered with an error |
+| `absent_until_s` | scalar, s | until when the Model Server counts as absent; empty if it has not failed to answer since its last good answer |
 
-A **Naming** (`Naming`) is the output:
+**Data structure: Naming**
 
-| Field | Kind | Unit | Holds |
-|---|---|---|---|
-| `name` | text | none | a short common noun |
-| `description` | text | none | one sentence |
-| `is_one_object` | boolean | none | whether the picture shows a single object; always empty, since the question is not asked |
-| `raw_text` | text | none | the answer as the Naming Model wrote it |
+A Naming (`Naming`) is the output:
+
+| Field | Kind | Holds |
+|---|---|---|
+| `name` | text | a short common noun |
+| `description` | text | one sentence |
+| `is_one_object` | boolean | whether the picture shows a single object; always empty, since the question is not asked |
+| `raw_text` | text | the answer as the Naming Model wrote it |
 
 A real example, from a Crop of the live run `room2`: `name` "white box",
 `description` "A simple white rectangular box with a visible lid or top
@@ -362,7 +424,7 @@ surface."
 
 ### The algorithms
 
-**UPDATE.** Collect finished answers and ask for missing names, once a
+**Algorithm 7. UPDATE.** Collect finished answers and ask for missing names, once a
 second (`naming.py:131`).
 
 - **In:** *objects*, the Catalog's Objects
@@ -380,7 +442,7 @@ second (`naming.py:131`).
    6. queue a request to name *views*, and add both to *pending*
 4. **return** *results*
 
-**COLLECT.** Take in the finished requests (`naming.py:156`).
+**Algorithm 8. COLLECT.** Take in the finished requests (`naming.py:156`).
 
 - **In:** *pending*, as above
 - **Out:** *results*, one Naming or error per finished request
@@ -399,7 +461,7 @@ answer, the Object is asked about again only when VIEWS-TO-SEND chooses
 differently. An Object named from two Views is never asked about again, so
 an Object costs at most two answered requests.
 
-**CALL.** Send one request to the Model Server (`client.py:122`).
+**Algorithm 9. CALL.** Send one request to the Model Server (`client.py:122`).
 
 - **In:** the request
 - **Out:** the answer, or an error of one of the two kinds
@@ -414,7 +476,7 @@ an Object costs at most two answered requests.
 
 An absent server therefore costs one 2 s wait every 30 s, not one per Object.
 
-**NAME.** Ask the Naming Model about one Crop or two Views, on the Model
+**Algorithm 10. NAME.** Ask the Naming Model about one Crop or two Views, on the Model
 Server (`roboflow_models.py:149`).
 
 - **In:** *jpeg*, the picture of the first Crop
@@ -435,7 +497,7 @@ Server (`roboflow_models.py:149`).
    lacks *name* or *description*, **then** fail with an error
 5. **return** a Naming with *name*, *description* and *raw_text*
 
-**SIDE-BY-SIDE.** Put two pictures in one (`roboflow_models.py:87`).
+**Algorithm 11. SIDE-BY-SIDE.** Put two pictures in one (`roboflow_models.py:87`).
 
 - **In:** *left*, *right*, two pictures
 - **Out:** one picture, 656 × 320 pixels

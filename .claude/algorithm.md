@@ -83,9 +83,22 @@ stage gets something wrong.
   real values from a run where possible. A diagram, where one is needed, is
   simplified, and a schematic is labelled as one. Neither names nor data are made up.
 * **One format for every data structure: a table.** One row per field,
-  with columns *Field*, *Kind*, *Unit* and *Holds*. *Kind* says whether
-  the field is a scalar, a pair, a list (of what), an array (with its
-  shape) or a boolean. A structure is never described in a sentence in one
+  with columns *Field*, *Kind* and *Holds*; no *Unit* column. *Kind* says
+  whether the field is a scalar, a pair, a list (of what), an array (with
+  its shape) or a boolean, and ends with its unit after a comma where it
+  has one: "scalar, m", "array (4, 4), m and rotation". Each named structure opens with a label in bold on
+  a line of its own, **Data structure: Catalog**, then a sentence saying
+  what it is, its name in the code and whether it is input or output, then
+  the table.
+* **Every data structure a doc mentions is defined in that doc**, under
+  its label, and every mention uses the label's exact spelling and
+  capitalization (a plural adds only "s"). A structure whose fields the
+  doc's algorithms read gets a table of those fields. One that is only
+  mentioned gets the label and one sentence: what it is, which Mechanism
+  produces it, and its name in the code; no table. A structure the code
+  has no class for (a Depth Image is `depth_mm` and `intrinsics`, passed
+  together) says so and names the values it travels as. The overview is
+  exempt from the blocks, not from the spelling. A structure is never described in a sentence in one
   place and a table in another. Real values from a run follow the table.
 * **Capitalize every defined term.** A noun that names something this doc
   or another explainer defines (a data structure, a stage, a term such as
@@ -124,9 +137,11 @@ stage gets something wrong.
 Pseudocode is typeset Markdown that reads like the algorithm listing of a
 paper, not like a program. It is never put in a code fence.
 
-* **One listing per function.** It opens with the function's name in
-  bold upper case, underscores turned to hyphens (`drop_depth_steps` is
-  **DROP-DEPTH-STEPS.**), followed on the same line by one sentence on
+* **One listing per function.** It opens with a bold label: the word
+  Algorithm, the listing's number in the doc, counting from 1 in the order
+  the listings appear, and the function's name in upper case, underscores
+  turned to hyphens (`drop_depth_steps` is **Algorithm 3.
+  DROP-DEPTH-STEPS.**), followed on the same line by one sentence on
   what it does. The sentence ends with the file name and the line the
   function starts on, in parentheses and in code font, as of the `checked`
   commit: "Measure one Cluster (`proposer.py:269`)." Where the function is
@@ -202,9 +217,16 @@ paper, not like a program. It is never put in a code fence.
   in, what comes out), `version` (a whole number, 1 for a new doc, raised
   by 1 each time the doc is updated) and `last_update` (the date of that
   update, YYYY-MM-DD). No references of any kind: no literature, no commit.
-* **Overview docs.** Several Mechanisms that feed one another get one overview:
+* **Every doc stands alone.** A reader who opens only one explainer can
+  follow it: terms and data structures from other Mechanisms are defined
+  again where this doc uses them, not left to a link.
+* **Overview docs.** Several Mechanisms that feed one another get one
+  overview, named `<chain>-overview.md` so it reads as one:
   title, version line and abstract as above, a diagram of how they connect,
-  and a table of the Mechanisms with each one's inputs, outputs and doc. No
+  and a table of the Mechanisms with each one's inputs, outputs and doc,
+  each doc named by its title in italics. Each Mechanism doc in turn names
+  the overview by its title, in a sentence closing its abstract. References
+  between docs are textual, never Markdown links. No
   stage detail and no references. It has no *Where it lives* table, so it is never stale; update it when a doc
   in its table is added, renamed or split.
 * A doc is stale when `git diff` from its `checked` commit, over the files

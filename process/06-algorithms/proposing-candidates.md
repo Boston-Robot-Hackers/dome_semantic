@@ -1,12 +1,12 @@
 ---
 system: "One Depth Image and the camera's fixed pose on the robot go in; Candidates standing on the floor, relative to the robot, come out"
-version: 7
-last_update: 2026-12-22
+version: 8
+last_update: 2026-12-25
 ---
 
 # Proposing Candidates from a Depth Image
 
-*Version 7. Last updated 2026-12-22.*
+*Version 8. Last updated 2026-12-25.*
 
 ## Abstract
 
@@ -30,6 +30,9 @@ camera, with the camera's lens parameters and its fixed pose on the robot.
 The output is a list of Candidates, each with a center on the floor
 relative to the robot, a size and a height, which the Placement stage puts
 on the map.
+
+This Mechanism is one of five in the label-free discovery chain. *The
+Label-Free Discovery Chain*, the overview, shows how they connect.
 
 ## The stages
 
@@ -62,33 +65,43 @@ the picture is only partly seen, so its size is unknown; it is dropped.
 
 ### The data structures
 
-The inputs:
+**Data structure: Depth Image**
 
-| Field | Kind | Unit | Holds |
-|---|---|---|---|
-| `depth_mm` | array (360, 640) of unsigned 16-bit integers | mm | the Depth Image: at each pixel, the distance along the lens axis to the surface seen through it. 0 means no reading: the surface was too dark, shiny or plain, or only one of the camera's two lenses saw it |
-| `intrinsics` | four scalars: `fx_px`, `fy_px`, `cx_px`, `cy_px` | pixels | the focal lengths (457.7 for this image size) and the principal point, the pixel where the lens axis meets the image. With a depth they turn a pixel into a point |
-| `camera_in_base` | array (4, 4) | m and rotation | the camera's fixed pose in the robot's frame, whose origin is on the floor under the robot's center, x ahead, y left, z up. It carries the lens height and the camera's pitch |
+A Depth Image is the input: one image from the depth camera. The code has
+no class for it; its two fields travel together:
+
+| Field | Kind | Holds |
+|---|---|---|
+| `depth_mm` | array (360, 640) of unsigned 16-bit integers, mm | at each pixel, the distance along the lens axis to the surface seen through it. 0 means no reading: the surface was too dark, shiny or plain, or only one of the camera's two lenses saw it |
+| `intrinsics` | four scalars: `fx_px`, `fy_px`, `cx_px`, `cy_px`, pixels | the focal lengths (457.7 for this image size) and the principal point, the pixel where the lens axis meets the image. With a depth they turn a pixel into a point |
+
+The other input:
+
+| Field | Kind | Holds |
+|---|---|---|
+| `camera_in_base` | array (4, 4), m and rotation | the camera's fixed pose in the robot's frame, whose origin is on the floor under the robot's center, x ahead, y left, z up. It carries the lens height and the camera's pitch |
 
 The intermediates, for the N pixels that have a reading:
 
-| Field | Kind | Unit | Holds |
-|---|---|---|---|
-| `points` | array (N, 3) | m | one point (x, y, z) per pixel, in the robot's frame |
-| `rows`, `cols` | two arrays (N,) | pixels | the pixel each point came from |
-| `counts` | array (cells ahead, cells left) | count | the Top-Down Grid: the floor around the robot cut into 3 cm cells, each holding the number of points above it at any height. A cell with 3 or more is occupied |
-| `labels` | array (N,) | none | the number of each point's Cluster, 0 for none. A Cluster is the points of a group of occupied cells that touch, corners included |
+| Field | Kind | Holds |
+|---|---|---|
+| `points` | array (N, 3), m | one point (x, y, z) per pixel, in the robot's frame |
+| `rows`, `cols` | two arrays (N,), pixels | the pixel each point came from |
+| `counts` | array (cells ahead, cells left), count | the Top-Down Grid: the floor around the robot cut into 3 cm cells, each holding the number of points above it at any height. A cell with 3 or more is occupied |
+| `labels` | array (N,) | the number of each point's Cluster, 0 for none. A Cluster is the points of a group of occupied cells that touch, corners included |
 
-A **Candidate** (`Candidate`) is the output, one per Cluster that passes:
+**Data structure: Candidate**
 
-| Field | Kind | Unit | Holds |
-|---|---|---|---|
-| `x_m`, `y_m` | two scalars | m | the center of the Cluster's bounding box on the floor: ahead, left |
-| `range_m` | scalar | m | the distance from the robot's center to that point, along the floor |
-| `width_m`, `depth_m` | two scalars | m | the extent across the view (y) and along it (x) |
-| `height_m` | scalar | m | the height of the highest point above the floor |
-| `point_count` | scalar | count | the number of depth pixels in the Cluster |
-| `size_m` | scalar | m | the largest of `width_m`, `depth_m` and `height_m` |
+A Candidate (`Candidate`) is the output, one per Cluster that passes:
+
+| Field | Kind | Holds |
+|---|---|---|
+| `x_m`, `y_m` | two scalars, m | the center of the Cluster's bounding box on the floor: ahead, left |
+| `range_m` | scalar, m | the distance from the robot's center to that point, along the floor |
+| `width_m`, `depth_m` | two scalars, m | the extent across the view (y) and along it (x) |
+| `height_m` | scalar, m | the height of the highest point above the floor |
+| `point_count` | scalar, count | the number of depth pixels in the Cluster |
+| `size_m` | scalar, m | the largest of `width_m`, `depth_m` and `height_m` |
 
 Only the face toward the camera is seen, so `depth_m` is usually too
 small, and the center lies nearer the robot than the physical object's
@@ -117,9 +130,14 @@ below; a cell under 3 counts as empty:
 The Cluster holds 5,040 points. Its Candidate: `x_m` 0.62, `y_m` 0.07,
 `width_m` 0.09, `depth_m` 0.12, `height_m` 0.14, `size_m` 0.14.
 
+**Data structure: Color Picture**
+
+A Color Picture (`ColourFrame`) is the picture the color camera takes at
+the same moment as a Depth Image, used by Naming Objects.
+
 ### The algorithms
 
-**DROP-DEPTH-STEPS.** Remove the pixels that lie on a border between near
+**Algorithm 1. DROP-DEPTH-STEPS.** Remove the pixels that lie on a border between near
 and far (`proposer.py:116`).
 
 - **In:** *depth_mm*, the Depth Image, mm, 0 = no reading
@@ -132,7 +150,7 @@ and far (`proposer.py:116`).
    3. *spread_mm* ← *farthest_mm* − *nearest_mm*
    4. **if** *spread_mm* > 50 mm **then** set the pixel to 0
 
-**DEPTH-TO-POINTS.** Turn every pixel with a reading into a point in the
+**Algorithm 2. DEPTH-TO-POINTS.** Turn every pixel with a reading into a point in the
 robot's frame (`proposer.py:145`).
 
 - **In:** *depth_mm*, the Depth Image, mm
@@ -149,7 +167,7 @@ robot's frame (`proposer.py:145`).
    5. append *camera_in_base* · *in_camera* to *points*
    6. append *row* to *rows* and *col* to *cols*
 
-**PROPOSE.** The Candidates standing on the floor in one Depth Image
+**Algorithm 3. PROPOSE.** The Candidates standing on the floor in one Depth Image
 (`proposer.py:182`).
 
 - **In:** *depth_mm*, *intrinsics*, *camera_in_base*, as above
@@ -176,7 +194,7 @@ robot's frame (`proposer.py:145`).
    6. **drop** the Cluster **unless** 0.05 m ≤ *candidate.size_m* ≤ 1.5 m
    7. append *candidate* to *candidates*
 
-**CLUSTER-LABELS.** Number the points by the touching occupied cells of the
+**Algorithm 4. CLUSTER-LABELS.** Number the points by the touching occupied cells of the
 Top-Down Grid (`proposer.py:241`).
 
 - **In:** *points*, (N, 3) m; only *x* and *y* are used
@@ -194,7 +212,7 @@ Top-Down Grid (`proposer.py:241`).
    (connected-component labeling, 8 neighbors)
 4. **return**, for each point, the *grid_labels* value of its cell
 
-**DESCRIBE.** Measure one Cluster (`proposer.py:269`).
+**Algorithm 5. DESCRIBE.** Measure one Cluster (`proposer.py:269`).
 
 - **In:** *points*, (N, 3) m, the Cluster's points, N ≥ 1
 - **Out:** a Candidate, the bounding box of *points*: center on the
@@ -223,7 +241,7 @@ the robot is cut off there and is still worth proposing. It covers a wide
 band down the left, 60 of 640 columns, because there the two lenses barely
 overlap and depth is missing or wrong.
 
-![The Proposer on one color picture from disc3](img/proposing-candidates-disc3.png)
+![The Proposer on one Color Picture from disc3](img/proposing-candidates-disc3.png)
 
 *One frame of `disc3`, as the color camera saw it, with each Cluster's
 depth pixels shaded where they fall in the picture; the two images line

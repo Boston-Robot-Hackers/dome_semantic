@@ -1,12 +1,12 @@
 ---
 system: "The Catalog of Objects, the lidar Occupancy Grid and Depth Frames placed in the map frame go in; each Object's Map Ruling (on a wall, in unknown space, or neither) and its Hit and Miss counts come out"
-version: 2
-last_update: 2026-12-23
+version: 3
+last_update: 2026-12-25
 ---
 
 # Checking Objects against the Map and the Camera
 
-*Version 2. Last updated 2026-12-23.*
+*Version 3. Last updated 2026-12-25.*
 
 ## Abstract
 
@@ -22,8 +22,8 @@ in the Catalog is evidence against one.
 compares each Object with the lidar *Occupancy Grid* and rules it out when
 it lies on a long run of occupied cells, a wall, or in a region the lidar
 has never seen that is too large to be the inside of a post. The *Hit and
-Miss Votes* let every *Depth Frame*, a depth
-image with the camera's pose on the map, vote on each Object in view: a
+Miss Votes* let every *Depth Frame*, a Depth
+Image with the camera's pose on the map, vote on each Object in view: a
 *Hit* when the camera sees something at the Object's place, a *Miss* when
 it sees past it. An Object with more Misses than Hits is dropped. Neither
 check deletes an Object, and both are repeated as the run goes on, so
@@ -36,6 +36,9 @@ Ruling* and its Hit and Miss counts. An Object is *kept* when it is
 promoted, has no Map Ruling and is not dropped. Kept Objects are intended
 for the mission layer, which does not yet consume them, and are the ones
 Naming Objects names.
+
+This Mechanism is one of five in the label-free discovery chain. *The
+Label-Free Discovery Chain*, the overview, shows how they connect.
 
 ## The stages
 
@@ -60,23 +63,48 @@ other's result.
 The assumption of stage 2 is the tightest: a center placed wrongly, or a
 size inflated by merged Sightings, turns Hits into Misses.
 
-Both stages read these fields of an **Object** (`TrackedObject`), which
+**Data structure: Object**
+
+Both stages read these fields of an Object (`TrackedObject`), which
 Association and Promotion maintains:
 
-| Field | Kind | Unit | Holds |
-|---|---|---|---|
-| `sightings` | list of Sighting | none | its Sightings; each has a center `map_xy_m` (pair, m) and a `height_m` (scalar, m) |
-| `xy_m` | pair (x, y) | m | its center: the mean of its Sightings' `map_xy_m` |
-| `size_m` | scalar | m | the median of its Sightings' largest dimensions |
-| `height_m` | scalar | m | the median of its Sightings' `height_m` |
+| Field | Kind | Holds |
+|---|---|---|
+| `sightings` | list of Sighting | its Sightings, in time order |
+| `xy_m` | pair (x, y), m | its center: the mean of its Sightings' `map_xy_m` |
+| `size_m` | scalar, m | the median of its Sightings' largest dimensions |
+| `height_m` | scalar, m | the median of its Sightings' `height_m` |
 
 and write these:
 
-| Field | Kind | Unit | Holds |
-|---|---|---|---|
-| `structure` | scalar | none | stage 1's Map Ruling: "wall", "unknown", or missing when the Occupancy Grid does not rule the Object out, or none has arrived |
-| `hit_frames` | scalar | count | stage 2's Hits, 0 until a Depth Frame votes |
-| `miss_frames` | scalar | count | stage 2's Misses, 0 until a Depth Frame votes |
+| Field | Kind | Holds |
+|---|---|---|
+| `structure` | scalar | stage 1's Map Ruling: "wall", "unknown", or missing when the Occupancy Grid does not rule the Object out, or none has arrived |
+| `hit_frames` | scalar, count | stage 2's Hits, 0 until a Depth Frame votes |
+| `miss_frames` | scalar, count | stage 2's Misses, 0 until a Depth Frame votes |
+
+**Data structure: Sighting**
+
+A Sighting (`Sighting`) is one shape the depth camera found standing on
+the floor, placed on the map by the Placement stage, and kept in an
+Object's `sightings`. Stage 1 reads two of its fields:
+
+| Field | Kind | Holds |
+|---|---|---|
+| `map_xy_m` | pair (x, y), m | its center in the map frame |
+| `height_m` | scalar, m | its highest point above the floor |
+
+**Data structure: Depth Image**
+
+A Depth Image is one image from the depth camera: a distance at every
+pixel, `depth_mm`, with the lens parameters `intrinsics` (`Intrinsics`).
+The code has no class for it; the two values travel together.
+
+**Data structure: Catalog**
+
+The Catalog (`ObjectCatalogue`) is the list of every Object so far, which
+Association and Promotion builds; both stages go through it Object by
+Object.
 
 ## Stage 1: the Map Check
 
@@ -123,13 +151,15 @@ no longer holds is cleared.
 
 ### The data structures
 
-The **Occupancy Grid** is the input, from the SLAM system:
+**Data structure: Occupancy Grid**
 
-| Field | Kind | Unit | Holds |
-|---|---|---|---|
-| `values` | array (rows, cols) | none | for each square cell, −1 when the lidar has never seen it, otherwise 0 to 100; a cell is occupied at 65 or more |
-| `cell_m` | scalar | m | the side of one cell; 0.05 on these recordings |
-| `origin_xy_m` | pair (x, y) | m | the map position of the corner of cell (0, 0); rows run along y, columns along x |
+The Occupancy Grid is the input, from the SLAM system:
+
+| Field | Kind | Holds |
+|---|---|---|
+| `values` | array (rows, cols) | for each square cell, −1 when the lidar has never seen it, otherwise 0 to 100; a cell is occupied at 65 or more |
+| `cell_m` | scalar, m | the side of one cell; 0.05 on these recordings |
+| `origin_xy_m` | pair (x, y), m | the map position of the corner of cell (0, 0); rows run along y, columns along x |
 
 Until the first Occupancy Grid arrives, no Object has a Map Ruling.
 
@@ -137,21 +167,23 @@ Real values from `live1221c`, at the end of the run: 145 × 252 cells, of
 which 1,007 are occupied, 11,141 free and 24,392 never seen (counted on
 the run's saved map).
 
-From it the stage builds, once per Occupancy Grid, the **Piece table**
+**Data structure: Piece table**
+
+From it the stage builds, once per Occupancy Grid, the Piece table
 (`StructureMap`). The last two fields have one entry per occupied cell,
 N in all:
 
-| Field | Kind | Unit | Holds |
-|---|---|---|---|
-| `is_unknown` | array (rows, cols) of boolean | none | whether the lidar has never seen each cell |
-| `unknown_patch_m2` | array (rows, cols) | m² | for each cell, the area of its Patch: 0 for a cell that has been seen, infinite for a Patch that reaches the edge of the grid |
-| `cell_m`, `origin_xy_m` | scalar; pair (x, y) | m | as in the Occupancy Grid |
-| `centre_xy_m` | array (N, 2) | m | the center of each occupied cell in the map frame |
-| `piece_length_m` | array (N,) | m | for each occupied cell, the longer side of the bounding box of its Piece |
+| Field | Kind | Holds |
+|---|---|---|
+| `is_unknown` | array (rows, cols) of boolean | whether the lidar has never seen each cell |
+| `unknown_patch_m2` | array (rows, cols), m² | for each cell, the area of its Patch: 0 for a cell that has been seen, infinite for a Patch that reaches the edge of the grid |
+| `cell_m`, `origin_xy_m` | scalar; pair (x, y), m | as in the Occupancy Grid |
+| `centre_xy_m` | array (N, 2), m | the center of each occupied cell in the map frame |
+| `piece_length_m` | array (N,), m | for each occupied cell, the longer side of the bounding box of its Piece |
 
 ### The algorithms
 
-**FROM-GRID.** Build the Piece table from an Occupancy Grid
+**Algorithm 1. FROM-GRID.** Build the Piece table from an Occupancy Grid
 (`structure.py:111`).
 
 - **In:** *values*, *cell_m*, *origin_xy_m*, the Occupancy Grid
@@ -168,7 +200,7 @@ N in all:
    2. its entry of *piece_length_m* ← *cell_m* × the larger of the row
       count and the column count of the bounding box of its Piece
 
-**PATCH-AREAS-M2.** Measure the Patch each cell belongs to
+**Algorithm 2. PATCH-AREAS-M2.** Measure the Patch each cell belongs to
 (`structure.py:58`).
 
 - **In:** *is_unknown*, array (rows, cols) of boolean
@@ -183,7 +215,7 @@ N in all:
 4. **return** for each cell the *area_m2* of its Patch, and 0 for a cell
    in no Patch
 
-**IS-UNMAPPED.** Whether a position lies in unknown space: off the grid,
+**Algorithm 3. IS-UNMAPPED.** Whether a position lies in unknown space: off the grid,
 or in a Patch too large to be the inside of a small thing
 (`structure.py:117`).
 
@@ -194,7 +226,7 @@ or in a Patch too large to be the inside of a small thing
 2. **if** *row*, *col* is off the grid **then return** true
 3. **return** *unknown_patch_m2* at *row*, *col* > (0.40 m)²
 
-**IS-STRUCTURE.** Whether a position lies on a long Piece
+**Algorithm 4. IS-STRUCTURE.** Whether a position lies on a long Piece
 (`structure.py:134`).
 
 - **In:** *map_xy_m*, a position in the map frame, m
@@ -206,7 +238,7 @@ or in a Patch too large to be the inside of a small thing
 3. **return** *distance_m* of *nearest* ≤ 0.15 m and *piece_length_m* of
    *nearest* ≥ 0.40 m
 
-**VERDICT.** The Map Ruling for a position (`structure.py:126`).
+**Algorithm 5. VERDICT.** The Map Ruling for a position (`structure.py:126`).
 
 - **In:** *map_xy_m*, a position in the map frame, m
 - **Out:** "unknown", "wall" or none
@@ -215,7 +247,7 @@ or in a Patch too large to be the inside of a small thing
 2. **if** IS-STRUCTURE(*map_xy_m*) **then return** "wall"
 3. **return** none
 
-**USUAL-HEIGHT-XY-M.** The Object's usual-height place
+**Algorithm 6. USUAL-HEIGHT-XY-M.** The Object's usual-height place
 (`objects.py:140`).
 
 - **In:** *tracked*, an Object
@@ -228,7 +260,7 @@ or in a Patch too large to be the inside of a small thing
    return** *tracked.xy_m*
 3. **return** the mean of *agreeing_xy_m*
 
-**JUDGE-STRUCTURE.** Give every Object its Map Ruling from the newest
+**Algorithm 7. JUDGE-STRUCTURE.** Give every Object its Map Ruling from the newest
 Occupancy Grid (`live_chain.py:138`).
 
 - **In:** *objects*, every Object of the Catalog, promoted or not
@@ -350,49 +382,57 @@ join it and do not start a new Object.
 
 ### The data structures
 
-A **Depth Frame** (`DepthView`) is the input, from the Placement stage:
+**Data structure: Depth Frame**
 
-| Field | Kind | Unit | Holds |
-|---|---|---|---|
-| `depth_mm` | array (rows, cols); 360 × 640 here | mm | distance along the lens axis at each pixel; 0 where there is no reading |
-| `intrinsics` | four scalars: `fx_px`, `fy_px`, `cx_px`, `cy_px` | pixels | focal lengths and principal point; `fx_px` is 457.7 for this image |
-| `camera_in_map` | array (4, 4) | m and rotation | the camera's pose in the map frame: x right, y down, z along the lens axis |
-| `map_in_camera` | array (4, 4) | m and rotation | its inverse |
+A Depth Frame (`DepthView`) is the input, from the Placement stage:
 
-The **Cylinder** (`Cylinder`) stands for one Object:
+| Field | Kind | Holds |
+|---|---|---|
+| `depth_mm` | array (rows, cols); 360 × 640 here, mm | distance along the lens axis at each pixel; 0 where there is no reading |
+| `intrinsics` | four scalars: `fx_px`, `fy_px`, `cx_px`, `cy_px`, pixels | focal lengths and principal point; `fx_px` is 457.7 for this image |
+| `camera_in_map` | array (4, 4), m and rotation | the camera's pose in the map frame: x right, y down, z along the lens axis |
+| `map_in_camera` | array (4, 4), m and rotation | its inverse |
 
-| Field | Kind | Unit | Holds |
-|---|---|---|---|
-| `centre_xy_m` | pair (x, y) | m | the Object's `xy_m` |
-| `radius_m` | scalar | m | half the Object's `size_m`, plus 0.05 m of slack for position error |
-| `height_m` | scalar | m | the Object's `height_m` |
+**Data structure: Cylinder**
 
-The **Window** is the block of pixels the Cylinder covers in one Depth
+The Cylinder (`Cylinder`) stands for one Object:
+
+| Field | Kind | Holds |
+|---|---|---|
+| `centre_xy_m` | pair (x, y), m | the Object's `xy_m` |
+| `radius_m` | scalar, m | half the Object's `size_m`, plus 0.05 m of slack for position error |
+| `height_m` | scalar, m | the Object's `height_m` |
+
+**Data structure: Window**
+
+The Window is the block of pixels the Cylinder covers in one Depth
 Frame. It is missing when the Cylinder's center is out of the picture or
 outside the range band:
 
-| Field | Kind | Unit | Holds |
-|---|---|---|---|
-| `row_lo`, `row_hi` | two scalars | pixels | rows from the Cylinder's top down to the floor cut, 0.04 m above the floor |
-| `col_lo`, `col_hi` | two scalars | pixels | columns one `radius_m` either side of the Cylinder's center |
-| `centre_depth_m` | scalar | m | distance along the lens axis to the Cylinder's center |
+| Field | Kind | Holds |
+|---|---|---|
+| `row_lo`, `row_hi` | two scalars, pixels | rows from the Cylinder's top down to the floor cut, 0.04 m above the floor |
+| `col_lo`, `col_hi` | two scalars, pixels | columns one `radius_m` either side of the Cylinder's center |
+| `centre_depth_m` | scalar, m | distance along the lens axis to the Cylinder's center |
 
-The **readings** are the Window's pixels that have a reading, M in all:
+**Data structure: Readings**
 
-| Field | Kind | Unit | Holds |
-|---|---|---|---|
-| `depth_m` | array (M,) | m | each reading's distance along the lens axis |
-| `points` | array (M, 3) | m | each reading as a point (x, y, z) in the map frame; z is height above the floor |
+The Readings are the Window's pixels that have a reading, M in all:
+
+| Field | Kind | Holds |
+|---|---|---|
+| `depth_m` | array (M,), m | each reading's distance along the lens axis |
+| `points` | array (M, 3), m | each reading as a point (x, y, z) in the map frame; z is height above the floor |
 
 The **Verdict** (`Verdict`) is the output for one Depth Frame and one
 Object. It is one of four values, and missing when the Window is missing:
 
 | Value | Meaning |
 |---|---|
-| *Hit* | at least a tenth of the readings are *present*: above the floor cut and inside the Cylinder, with tolerance |
+| *Hit* | at least a tenth of the Readings are *present*: above the floor cut and inside the Cylinder, with tolerance |
 | *Miss* | at least half are *through*: not present, and further from the camera than the Cylinder's far side |
 | *blocked* | at least half are *in front*: nearer than the Cylinder's near side, so something hides the place |
-| *unknown* | none of the above, or fewer than five readings |
+| *unknown* | none of the above, or fewer than five Readings |
 
 Real counts from `sun01`, at the end of the run:
 
@@ -405,7 +445,7 @@ Real counts from `sun01`, at the end of the run:
 
 ### The algorithms
 
-**WINDOW-PX.** The Window a Cylinder covers in one Depth Frame
+**Algorithm 8. WINDOW-PX.** The Window a Cylinder covers in one Depth Frame
 (`see_through.py:108`).
 
 - **In:** *cylinder*, a Cylinder; *view*, a Depth Frame
@@ -433,7 +473,7 @@ Real counts from `sun01`, at the end of the run:
 12. **return** *row_lo*, *row_hi*, *col_lo*, *col_hi* and *depth_m*, as
     *centre_depth_m*
 
-**FRAME-VERDICT.** What one Depth Frame says about one Object
+**Algorithm 9. FRAME-VERDICT.** What one Depth Frame says about one Object
 (`see_through.py:161`).
 
 - **In:** *cylinder*, the Object's Cylinder; *view*, a Depth Frame
@@ -441,28 +481,28 @@ Real counts from `sun01`, at the end of the run:
 
 1. *window* ← WINDOW-PX(*cylinder*, *view*)
 2. **if** *window* is none **then return** none
-3. *depth_m*, *points* ← the readings of *window*: each pixel with a
+3. *depth_m*, *points* ← the Readings of *window*: each pixel with a
    reading, as its distance along the lens axis and as a point in the map
    frame, by *view.intrinsics* and *view.camera_in_map*
-4. **if** there are fewer than 5 readings **then return** unknown
+4. **if** there are fewer than 5 Readings **then return** unknown
 5. *step_m* ← *centre_depth_m*² / (*fx_px* · 0.075 m), one step of stereo
    depth at that range
 6. *tolerance_m* ← 2 · *step_m*
 7. *off_centre_m* ← the horizontal distance of each of *points* from
    *cylinder.centre_xy_m*
-8. *is_present* ← the readings with *z* ≥ 0.04 m and *off_centre_m* ≤
+8. *is_present* ← the Readings with *z* ≥ 0.04 m and *off_centre_m* ≤
    *cylinder.radius_m* + *tolerance_m*
-9. *is_through* ← the readings not in *is_present*, with *depth_m* >
+9. *is_through* ← the Readings not in *is_present*, with *depth_m* >
    *centre_depth_m* + *cylinder.radius_m* + *tolerance_m*
-10. *is_in_front* ← the readings with *depth_m* < *centre_depth_m* −
+10. *is_in_front* ← the Readings with *depth_m* < *centre_depth_m* −
     *cylinder.radius_m* − *tolerance_m*
-11. **if** the share of readings in *is_present* ≥ 0.10 **then return**
+11. **if** the share of Readings in *is_present* ≥ 0.10 **then return**
     Hit
 12. **if** the share in *is_through* ≥ 0.50 **then return** Miss
 13. **if** the share in *is_in_front* ≥ 0.50 **then return** blocked
 14. **return** unknown
 
-**ADD-VOTES.** Let one Depth Frame vote on every Object
+**Algorithm 10. ADD-VOTES.** Let one Depth Frame vote on every Object
 (`see_through.py:211`).
 
 - **In:** *objects*, every Object of the Catalog, promoted or not, as it
@@ -508,7 +548,7 @@ None of the numbers was fitted to a recording (from the code):
 | `tolerance_steps`, the depth tolerance | 2 stereo steps | from the camera's geometry |
 | `min_present_share`, the share present for a Hit | 0.10 | set before the experiment |
 | `min_verdict_share`, the share through for a Miss, or in front for blocked | 0.50 | set before the experiment |
-| `min_readings`, the fewest readings | 5 | set before the experiment |
+| `min_readings`, the fewest Readings | 5 | set before the experiment |
 | Dropped when Misses outnumber Hits (a rule, not a number) | | set before the experiment. Dropping at a Miss share of 25% or 40% was tried on the recordings and loses real objects: at 40%, still the Diet Coke can of `sun01` (results file) |
 
 ### What it gets wrong on its own
