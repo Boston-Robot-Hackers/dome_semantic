@@ -57,6 +57,9 @@ The order across DOME packages is dome2's `stack/backlog-rank.md`; `make
 
 **Ready, not approved**
 
+- **F42** (rank candidates by how clearly they stand out; written
+  2026-12-26, on the Mac, nothing measured). Its first steps, TF42.0 to
+  TF42.2, need the recordings, which are on the office computer.
 - **TF33.8** Parts B and C, **TF33.9** (Pi
   CPU), **TF33.10** (docs).
 
