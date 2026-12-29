@@ -38,9 +38,9 @@ commands and gotchas.
   14.5°, right −0.35 m, forward −0.24 m), not confirmed.
 - **Roboflow key:** the one pasted in chat on 2026-12-22 is revoked (user,
   2026-12-29); the one in `~/.bashrc` is the one in use.
-- **Standing-still slowdown: diagnosed, fix waiting on the user's go:**
-  `max_readings` in `SeeThroughTuning`, sampling at most 1,500 pixels a
-  patch (290 to 112 ms a batch on `sun01`, statuses unchanged).
+- **Placement slowdown fixed, not run live (TF39.17, 2026-12-29):**
+  the see-through test uses at most 1,500 readings a window. `sun01`: 133
+  to 65 ms a batch, statuses unchanged.
 - **Run:** `dm discover MAP=<new>` (dome2; its F26 is still open there).
   One pipeline per run: discovery or can/cup. A live run may send its
   photos to Roboflow (user, 2026-12-22).

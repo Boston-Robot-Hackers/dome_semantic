@@ -23,6 +23,7 @@
 | TF39.14 | The unknown-space rule spares the inside of a small closed outline | done (the user's go, 2026-12-23): on four recordings only the `room2` post and the first room's column change, to kept; no listed object changes. `TF39-results.md` |
 | TF39.15 | Measure each object's footprint on the floor | done (2026-12-23), measured and nothing built: furniture and legs have the same footprint, since only the legs stand on the floor. `TF39-results.md` |
 | TF39.16 | Join the copies of one thing | tried (2026-12-23), not built: distance and height cannot tell a copy from a neighbour; frames that saw both can, on one case. Waits for a recording with known copies. `TF39-results.md` |
+| TF39.17 | The see-through test reads at most 1,500 readings a window | done (the user's go, 2026-12-29): `max_readings` in `SeeThroughTuning`. `sun01` replayed on the Pi: placement 133 to 65 ms a batch mean, 429 to 166 ms at worst; no object's status changes, 6 of 90 gain or lose one vote. 5 new test cases. `TF39-results.md` |
 
 ## TF39.0 — Record the experiments so far
 
@@ -380,3 +381,14 @@ joining two things that stand close. What was tried is in
 **Test**: two objects built from sightings of one thing are joined; two
 seen together in the same frames are not.
 
+## TF39.17 — The see-through test reads at most 1,500 readings a window
+
+**Description**: Placement slows as objects grow because every placed frame
+votes on every object in view, and a near object's window is tens of
+thousands of pixels, each put back into the room. `SeeThroughTuning` gains
+`max_readings` (1,500): a window with more readings uses every *k*-th, in
+row order. The verdict is a matter of shares, which a sample keeps.
+
+**Test**: a window larger than the cap is sampled over its whole height;
+one within it keeps every reading; hit, miss and blocked come out the same
+sampled and whole. `sun01` replayed with and without: statuses compared.

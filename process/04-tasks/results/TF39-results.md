@@ -680,3 +680,25 @@ names asked at the end of the recording:
 - **Not shown:** a live run, where the first name comes at promotion and
   the second request follows; and how often a live object gets two views.
 
+## TF39.17 — At most 1,500 readings a window (2026-12-29)
+
+`sun01` replayed through the package on the Pi, one frame in five, no
+filter and no names, the base stack running beside it; once with
+`max_readings` at 1,500 and once with no cap.
+
+| Measure | No cap | 1,500 |
+|---|---|---|
+| Placement batches | 62 | 62 |
+| Mean time a batch | 133 ms | 65 ms |
+| Slowest batch | 429 ms | 166 ms |
+| Placement, whole run | 8.2 s | 4.0 s |
+| Objects at the end | 90 | 90 |
+
+- **No object's status changes:** 36 promoted, 28 candidates, 26 dropped,
+  both ways.
+- **6 of 90 objects differ by one vote** (a hit more and a miss fewer, or
+  the reverse); none is near its verdict's line.
+- The slowest batches placed 21 frames on 73 to 89 objects.
+- **Not measured:** the 900 ms hold at 88 objects of TF39.5 was on the
+  node, which this replay does not run; no live run with the cap yet.
+

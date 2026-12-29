@@ -1028,7 +1028,7 @@ Real counts from `sun01`, at the end of the run:
 ### The algorithms
 
 **Algorithm 20. WINDOW-PX.** The [Window](#window) a [Cylinder](#cylinder) covers in one [DepthView](#depthview)
-(`see_through.py:108`).
+(`see_through.py:112`).
 
 - **Inputs:** *cylinder*, a [Cylinder](#cylinder); *view*, a [DepthView](#depthview)
 - **Outputs:** a [Window](#window), or none
@@ -1058,7 +1058,7 @@ Real counts from `sun01`, at the end of the run:
 ---
 
 **Algorithm 21. FRAME-VERDICT.** What one [DepthView](#depthview) says about one [TrackedObject](#trackedobject)
-(`see_through.py:161`).
+(`see_through.py:172`).
 
 - **Inputs:** *cylinder*, the [TrackedObject's](#trackedobject) [Cylinder](#cylinder); *view*, a [DepthView](#depthview)
 - **Outputs:** a [FrameVerdict](#frameverdict), or none when the [TrackedObject's](#trackedobject) place is not in view
@@ -1067,7 +1067,9 @@ Real counts from `sun01`, at the end of the run:
 2. **if** *window* is none **then return** none
 3. *depth_m*, *points* ← the [Readings](#readings) of *window*: each pixel with a
    reading, as its distance along the lens axis and as a point in the map
-   frame, by *view.intrinsics* and *view.camera_in_map*
+   frame, by *view.intrinsics* and *view.camera_in_map*; when there are
+   more than 1,500, every *k*-th in row order, with *k* the smallest whole
+   number that leaves 1,500 or fewer
 4. **if** there are fewer than 5 [Readings](#readings) **then return** unknown
 5. *step_m* ← *centre_depth_m*² / (*fx_px* · 0.075 m), one step of stereo
    depth at that range
@@ -1089,7 +1091,7 @@ Real counts from `sun01`, at the end of the run:
 ---
 
 **Algorithm 22. ADD-VOTES.** Let one [DepthView](#depthview) vote on every [TrackedObject](#trackedobject)
-(`see_through.py:211`).
+(`see_through.py:222`).
 
 - **Inputs:** *objects*, every [TrackedObject](#trackedobject) of the [ObjectCatalogue](#objectcatalogue), promoted or not, as it
   stands
@@ -1148,6 +1150,7 @@ None of the numbers was fitted to a recording (from the code):
 | `min_present_share`, the share present for a Hit | 0.10 | set before the experiment |
 | `min_verdict_share`, the share through for a Miss, or in front for blocked | 0.50 | set before the experiment |
 | `min_readings`, the fewest [Readings](#readings) | 5 | set before the experiment |
+| `max_readings`, the most [Readings](#readings) used of one window | 1,500 | for speed; on `sun01` no [TrackedObject's](#trackedobject) status changes (results file) |
 | Dropped when Misses outnumber Hits (a rule, not a number) | | set before the experiment. Dropping at a Miss share of 25% or 40% was tried on the recordings and loses real objects: at 40%, still the Diet Coke can of `sun01` (results file) |
 
 ### What it gets wrong on its own

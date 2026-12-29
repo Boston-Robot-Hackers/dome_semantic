@@ -1,7 +1,7 @@
 #!/usr/bin/env python3
 # see_through — frames in which the camera sees past an object's place
 # Author: Pito Salas and Claude Code
-# Version: 4
+# Version: 5
 # Created: 2026-12-20
 # Updated: 2026-12-29
 # Open Source Under MIT license
@@ -73,6 +73,10 @@ class SeeThroughTuning:
     min_verdict_share: float = 0.5
     # A window with fewer readings than this is unknown.
     min_readings: int = 5
+    # At most this many of a window's readings are put back into the room,
+    # spread evenly over it: a near, large object fills tens of thousands
+    # of pixels, and the shares do not need them all.
+    max_readings: int = 1500
 
 
 @dataclass(frozen=True)
@@ -135,16 +139,23 @@ def window_px(cylinder: Cylinder, view: DepthView, tuning: SeeThroughTuning):
     return row_lo, row_hi, col_lo, col_hi, depth_m
 
 
-def pixel_points_in_map(view: DepthView, block) -> tuple[np.ndarray, np.ndarray]:
+def pixel_points_in_map(
+    view: DepthView, block, max_readings: int
+) -> tuple[np.ndarray, np.ndarray]:
     """The readings of a block of pixels, put back into the room.
 
-    In: the view, and (row_lo, row_hi, col_lo, col_hi).
+    In: the view, (row_lo, row_hi, col_lo, col_hi), and the most readings
+    to use.
     Out: depth along the lens axis (N,) and the points in `map` (N, 3), for
-    the pixels with a reading.
+    the pixels with a reading; every k-th of them, in row order, when there
+    are more than `max_readings`.
     """
     row_lo, row_hi, col_lo, col_hi = block
     patch_mm = view.depth_mm[row_lo:row_hi, col_lo:col_hi]
     rows, cols = np.nonzero(patch_mm)
+    every = -(-len(rows) // max_readings)
+    if every > 1:
+        rows, cols = rows[::every], cols[::every]
     depth_m = patch_mm[rows, cols] / 1000.0
     lens = view.intrinsics
     in_camera = np.stack(
@@ -169,7 +180,7 @@ def frame_verdict(
     if window is None:
         return None
     *block, centre_depth_m = window
-    depth_m, points = pixel_points_in_map(view, block)
+    depth_m, points = pixel_points_in_map(view, block, tuning.max_readings)
     if len(depth_m) < tuning.min_readings:
         return FrameVerdict.UNKNOWN
     # One depth step at this range: depth squared over focal length times
