@@ -1,7 +1,7 @@
 #!/usr/bin/env python3
 # test_discovery_node_classifier — what the node turns on with a classifier
 # Author: Pito Salas and Claude Code
-# Version: 1
+# Version: 2
 # Created: 2026-12-29
 # Updated: 2026-12-29
 # Open Source Under MIT license
@@ -14,15 +14,15 @@ from types import SimpleNamespace
 
 import pytest
 
-from dome_semantic import discovery_node
-from dome_semantic.discovery.object_filter import (
+from dome_semantic.discovery.frame.object_filter import (
     ACCEPTED,
     REJECTED,
     ClassifierUnavailable,
     ObjectFilter,
     Verdict,
 )
-from dome_semantic.discovery_node import DiscoveryNode
+from dome_semantic.ros import discovery_node
+from dome_semantic.ros.discovery_node import DiscoveryNode
 
 
 class FakeLogger:

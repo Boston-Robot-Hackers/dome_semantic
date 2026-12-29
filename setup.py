@@ -9,7 +9,7 @@ setup(
     version="0.1.0",
     packages=find_packages(exclude=["test"]),
     # The object classifier, beside the module that loads it.
-    package_data={"dome_semantic.discovery": ["models/*.onnx"]},
+    package_data={"dome_semantic.discovery.frame": ["models/*.onnx"]},
     data_files=[
         ("share/ament_index/resource_index/packages", ["resource/" + package_name]),
         ("share/" + package_name, ["package.xml"]),
@@ -26,8 +26,8 @@ setup(
     license="MIT",
     entry_points={
         "console_scripts": [
-            "semantic_map_node = dome_semantic.semantic_map_node:main",
-            "discovery_node = dome_semantic.discovery_node:main",
+            "semantic_map_node = dome_semantic.ros.semantic_map_node:main",
+            "discovery_node = dome_semantic.ros.discovery_node:main",
         ],
     },
 )

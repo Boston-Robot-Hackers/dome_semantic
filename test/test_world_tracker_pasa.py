@@ -1,10 +1,13 @@
 #!/usr/bin/env python3
 # test_world_tracker_pasa — F38 acceptance criteria tests (pure Python, no ROS)
 # Author: Pito Salas and Claude Code
+# Version: 1
+# Created: 2026-12-29
+# Updated: 2026-12-29
 # Open Source Under MIT license
 
-from dome_semantic.size_estimate import SizeEstimate, estimate_size_m
-from dome_semantic.world_tracker import WorldTracker, WorldTrackerConfig
+from dome_semantic.tracker.size_estimate import SizeEstimate, estimate_size_m
+from dome_semantic.tracker.world_tracker import WorldTracker, WorldTrackerConfig
 
 
 def pasa_cfg(**kwargs):

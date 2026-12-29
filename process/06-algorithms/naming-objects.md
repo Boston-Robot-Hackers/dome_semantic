@@ -1,12 +1,12 @@
 ---
-system: "Inputs: Candidates with the color image taken alongside their Depth Image and their object scores, and the ObjectCatalogue's promoted TrackedObjects. Outputs: a name and a one-sentence description for each TrackedObject."
-version: 8
+system: "Inputs: the ObjectCatalogue's promoted TrackedObjects, whose Sightings each carry an ObjectCrop with its object score. Outputs: a name and a one-sentence description for each TrackedObject."
+version: 9
 last_update: 2026-12-29
 ---
 
 # Naming Objects
 
-*Version 8. Last updated 2026-12-29.*
+*Version 9. Last updated 2026-12-29.*
 
 ## Abstract
 
@@ -18,27 +18,27 @@ vision-language model can name almost anything it is shown, but the result
 depends on the image: sent a whole camera image, or one cut in the wrong
 place, it names something else.
 
-**Approach.** Each [Candidate](#candidate), one thing proposed from one [Depth Image](#depth-image), is
-cut out of the color image taken at the same moment, a [ColourFrame](#colourframe). The
-cut-out is an [ObjectCrop](#objectcrop). Once a [TrackedObject](#trackedobject) is promoted (seen often
-enough, from enough directions), [ObjectCrops](#objectcrop) are chosen among its [Sightings](#sighting)
-(its [Candidates](#candidate) placed on the map): one or two *Views*, the [ObjectCrops](#objectcrop) to
-send. With object scores they are the highest scoring ones. Without, they
-are two large sharp [ObjectCrops](#objectcrop) taken from places apart, or failing that the
-single sharpest. They are sent to the *Naming Model*, Qwen3.5 2B, two Views
-as one image. A [TrackedObject](#trackedobject) named from one View is asked about once more
-when it has two.
+**Approach.** Each [Sighting](#sighting), one [Candidate](#candidate) (a compact shape standing on the
+floor in one [Depth Image](#depth-image)) placed on the map, carries an [ObjectCrop](#objectcrop): the
+part of a color image that shows it. Once a [TrackedObject](#trackedobject) is promoted (seen
+often enough, from enough directions), [ObjectCrops](#objectcrop) are chosen among its
+[Sightings](#sighting): one or two *Views*, the [ObjectCrops](#objectcrop) to send. With object scores
+they are the highest scoring ones. Without, they are two large sharp
+[ObjectCrops](#objectcrop) taken from places apart, or failing that the single sharpest. They
+are sent to the *Naming Model*, Qwen3.5 2B, two Views as one image. A
+[TrackedObject](#trackedobject) named from one View is asked about once more when it has two.
 
-**Inputs and outputs.** [Candidates](#candidate) come from the Proposer, the stage of
-*Proposing Candidates from a Depth Image* that finds compact shapes rising
-from the floor by geometry alone. Judging Candidates, described in *Judging
-Candidates*, gives each [Candidate](#candidate) a score from 0 to 1 with a classifier
-trained to tell an object from anything else and, when it is filtering,
-passes on only the [Candidates](#candidate) scoring 0.5 or more. [ColourFrames](#colourframe) come from
-the camera, and [TrackedObjects](#trackedobject) from the [ObjectCatalogue](#objectcatalogue), built by *From
-Sightings to a Catalog*. The output is one [Naming](#naming) per [TrackedObject](#trackedobject),
-published with it, intended for the mission layer, and shown on the
-operator's map.
+**Inputs and outputs.** The input is the promoted [TrackedObjects](#trackedobject) of the
+[ObjectCatalogue](#objectcatalogue), whose [Sightings](#sighting) each carry an [ObjectCrop](#objectcrop) with a score.
+*Finding Candidates in a Frame* produces the [ObjectCrops](#objectcrop): it finds
+[Candidates](#candidate) in each [Depth Image](#depth-image), scores each from 0 to 1 with a classifier
+trained to tell an object from anything else, and cuts each accepted one out of
+the color image taken at the same moment. With its filter on, only [Candidates](#candidate)
+scoring 0.5 or more are accepted; with it off, all are. *Building the Catalog*
+produces the [ObjectCatalogue](#objectcatalogue): it places the accepted [Candidates](#candidate) on the
+map, groups them into [TrackedObjects](#trackedobject), promotes those seen often enough and
+rules out some. The output is one [Naming](#naming) per [TrackedObject](#trackedobject), published
+with it, intended for the mission layer, and shown on the operator's map.
 
 This Mechanism is part of label-free discovery. *Label-Free Discovery:
 Overview* shows how its Mechanisms connect.
@@ -47,179 +47,17 @@ Overview* shows how its Mechanisms connect.
 
 ```mermaid
 flowchart LR
-    C[Candidates and scores] --> K[Cropping]
-    P[ColourFrame] --> K
-    K -->|ObjectCrops, kept with their Sightings| S[Choosing the Views]
-    O[(ObjectCatalogue)] -->|promoted TrackedObjects| S
+    O[(ObjectCatalogue)] -->|promoted TrackedObjects, Sightings with ObjectCrops| S[Choosing the Views]
     S -->|one or two Views per TrackedObject| A[Asking for the Name]
     A -->|Naming| R[name and description]
 ```
 
 | Stage | Inputs | Outputs | Assumes about its inputs |
 |---|---|---|---|
-| Cropping | the [Candidates](#candidate) of one [Depth Image](#depth-image), with their scores; its [ColourFrame](#colourframe); the camera's pose on the robot | one [ObjectCrop](#objectcrop) per [Candidate](#candidate), or none | both images were taken at the same moment, from the same point |
-| Choosing the Views | one [TrackedObject](#trackedobject) with its [Sightings](#sighting) | the Views: two [ObjectCrops](#objectcrop), one, or none | most [Sightings](#sighting) show the same physical thing; [ObjectCrops](#objectcrop) taken apart show it from different directions |
+| Choosing the Views | one [TrackedObject](#trackedobject) with its [Sightings](#sighting) and their [ObjectCrops](#objectcrop) | the Views: two [ObjectCrops](#objectcrop), one, or none | most [Sightings](#sighting) show the same physical thing; [ObjectCrops](#objectcrop) taken apart show it from different directions |
 | Asking for the Name | promoted [TrackedObjects](#trackedobject) and their Views | one [Naming](#naming) per [TrackedObject](#trackedobject) | each View shows one main object, the same one in both |
 
-## Stage 1: Cropping
-
-### The idea
-
-A [Candidate](#candidate) has a measured position, width, depth and height relative to the
-robot. These define an upright box standing on the floor. Projecting the box
-into the [ColourFrame](#colourframe)'s image shows where the [Candidate](#candidate) appears there, and a
-square around that area, with a margin, is the [ObjectCrop](#objectcrop). When [Candidates](#candidate)
-are filtered, only the accepted ones are cut out.
-
-The [Candidate](#candidate)'s position in its own [Depth Image](#depth-image) is used, never the
-[TrackedObject](#trackedobject)'s position on the map. In an early trial that placed
-[ObjectCrops](#objectcrop) from the map, half
-of them missed the physical object (results file).
-
-### The data structures
-
-**Data structure: <a id="depth-image" class="def">Depth Image</a>**
-
-A [Depth Image](#depth-image) is one image from the depth camera, an input: a distance at
-every pixel. The code has no class for it; it travels as `depth_mm` and
-`intrinsics`, the lens parameters.
-
-**Data structure: <a id="colourframe" class="def">ColourFrame</a>**
-
-A [ColourFrame](#colourframe) (`ColourFrame`) is an input: the image the color camera takes
-with a [Depth Image](#depth-image). The two are paired by their identical time stamp.
-
-| Field | Kind | Holds |
-|---|---|---|
-| `jpeg` | a compressed image, 512 × 512 pixels | as the camera sent it |
-| `intrinsics` | four scalars: `fx_px`, `fy_px`, `cx_px`, `cy_px`, pixels | the color camera's focal lengths (651) and principal point; Cropping calls them `lens` |
-| `image` | array (512, 512, 3) | `jpeg` decoded, once, for the classifier and Cropping; Cropping calls it `picture` |
-
-**Data structure: <a id="candidate" class="def">Candidate</a>**
-
-A [Candidate](#candidate) (`Candidate`) is one compact shape standing on the floor in one
-[Depth Image](#depth-image), made by the Proposer. Cropping reads these fields:
-
-| Field | Kind | Holds |
-|---|---|---|
-| `x_m`, `y_m` | two scalars, m | the center of its bounding box on the floor: ahead, left |
-| `width_m` | scalar, m | its extent across the view |
-| `depth_m` | scalar, m | its extent along the view |
-| `height_m` | scalar, m | its highest point above the floor |
-
-The other inputs:
-
-| Field | Kind | Holds |
-|---|---|---|
-| `camera_in_base` | array (4, 4), m and rotation | the camera's fixed pose in the robot's frame: x ahead, y left, z up from the floor |
-| `score` | scalar, 0 to 1 | the classifier's score of the [Candidate](#candidate), from Judging Candidates; empty when it was not judged |
-
-The intermediate is `box`, a list of four scalars in pixels: the left, top,
-right and bottom of the [Candidate](#candidate) in `image`. It is missing when part of the
-[Candidate](#candidate) is too near the lens to project.
-
-**Data structure: <a id="objectcrop" class="def">ObjectCrop</a>**
-
-An [ObjectCrop](#objectcrop) (`ObjectCrop`) is the output, kept with the [Candidate](#candidate)'s
-[Sighting](#sighting):
-
-| Field | Kind | Holds |
-|---|---|---|
-| `jpeg` | a compressed image | the square cut from the [ColourFrame](#colourframe)'s image |
-| `width_px`, `height_px` | two scalars, pixels | its size; always equal |
-| `sharpness` | scalar | how much fine detail lies inside `box`; higher is sharper |
-| `width_m` | scalar, m | the [Candidate](#candidate)'s `width_m` |
-| `object_px` | scalar, pixels | the longer side of `box`: how large the [Candidate](#candidate) appears |
-| `score` | scalar, 0 to 1 | the [Candidate](#candidate)'s `score`, added when the [Sighting](#sighting) is held; empty when not judged |
-
-A [Sighting](#sighting) with no [ObjectCrop](#objectcrop) still counts as a [Sighting](#sighting), but its score is
-not kept. A [Depth Image](#depth-image) whose [ColourFrame](#colourframe) did not arrive gives no
-[ObjectCrops](#objectcrop), and with the filter on none of its [Candidates](#candidate) is placed. A real
-example, the can in the figure below:
-
-| Name | Value |
-|---|---|
-| *candidate* | `x_m` 1.11, `y_m` 0.01, `width_m` 0.08, `depth_m` 0.06, `height_m` 0.12 |
-| *box* | 219.5, 224.3, 275.1, 309.4: 56 pixels wide, 85 high |
-| [ObjectCrop](#objectcrop) | 133 × 133 pixels, `sharpness` 1308, `object_px` 85 |
-
-![A can's measured box, the square around it, and the cut-out](img/naming-objects-crop-disc3.png)
-
-*Left: a color image from `disc3`. Orange: the can's `box`, projected from
-its measured size. Green: the square that is cut out. Right: the resulting
-[ObjectCrop](#objectcrop), enlarged.*
-
-### The algorithms
-
-**Algorithm 1. CANDIDATE-BOX-PX.** Find where a [Candidate](#candidate) appears in the color image
-(`crops.py:80`).
-
-- **Inputs:** *candidate*, *camera_in_base*, *lens*, as above
-- **Outputs:** *box*, in pixels, possibly reaching outside the image; or none
-
-1. *corners* ← the 8 corners of the upright box centered on
-   (*candidate.x_m*, *candidate.y_m*), *candidate.depth_m* long,
-   *candidate.width_m* wide, from the floor to *candidate.height_m*
-2. *in_camera* ← *corners* in the camera's frame, by the inverse of
-   *camera_in_base*: *x* right, *y* down, *z* along the lens axis
-3. **if** any corner has *z* ≤ 0.05 m **then return** none
-4. *cols* ← *cx_px* + *fx_px* · *x* / *z*, for each corner
-5. *rows* ← *cy_px* + *fy_px* · *y* / *z*, for each corner
-6. **return** the smallest *cols*, smallest *rows*, largest *cols* and
-   largest *rows*
-
-**Algorithm 2. CROP-SQUARE.** Cut out the square around the box, and measure its
-sharpness (`crops.py:104`).
-
-- **Inputs:** *picture*, *box*, as above
-- **Inputs:** *width_m*, the [Candidate](#candidate)'s width, m
-- **Outputs:** an [ObjectCrop](#objectcrop) without a score, or none
-
-1. **if** *box* reaches outside *picture* **then return** none
-2. *side* ← the longer side of *box*
-3. *side* ← *side* + 2 · max(24 pixels, 0.15 · *side*), the margin
-4. *side* ← *side* held between 96 pixels and the size of *picture*
-5. *x0*, *y0* ← the top left corner of a square of *side* centered on
-   *box*, moved as little as needed to lie inside *picture*
-6. *grey* ← the part of *picture* inside *box*, in shades of gray
-7. **return** an [ObjectCrop](#objectcrop) with
-   - *jpeg* ← the square of *picture* at *x0*, *y0*
-   - *width_px*, *height_px* ← *side*
-   - *sharpness* ← the variance of the Laplacian of *grey* [1]
-   - *width_m* ← *width_m*
-   - *object_px* ← the longer side of *box*
-
-The margin is deliberately small, since a loose [ObjectCrop](#objectcrop) lets the Naming
-Model name what is behind the object. Its minimum of 24 pixels allows for the
-disagreement between the color and depth images, up to about 20 pixels. For the can,
-15% of 85 pixels is only 13, so the minimum applies: 85 + 2 · 24 = 133.
-
-Sharpness is measured inside `box` only. Over the whole square, a detailed
-background would make a blurred object score well.
-
-### Tunable constants
-
-| Tunable constant | Value | How it was chosen |
-|---|---|---|
-| `PAD_SHARE`, the margin on each side | 0.15 of the longer side | a guess, after 0.40 with a looser box left a can filling a fifth of its Crop |
-| `MIN_PAD_PX`, the smallest margin | 24 pixels | just over the 20 pixels by which the two images disagree (checked on `disc1`) |
-| `MIN_CROP_PX`, the smallest [ObjectCrop](#objectcrop) | 96 pixels | a guess |
-| `MIN_LENS_DEPTH_M`, the nearest corner that is projected | 0.05 m | a guess |
-
-### What it gets wrong on its own
-
-- **Half of all [Candidates](#candidate) get no [ObjectCrop](#objectcrop).** The color image covers 43°
-  across and the [Depth Image](#depth-image) 70°, so a [Candidate](#candidate) toward either side is
-  measured but not wholly shown. On `disc3`, 2,144 of 4,288 [Candidates](#candidate) had
-  none (measured for this explainer, on one frame in five, without the
-  filter).
-- **A small, distant object fills little of its [ObjectCrop](#objectcrop).** At 2 m, a
-  10 cm object is about 33 pixels across, about a third of the 96-pixel
-  minimum.
-- **The box is only as good as the measurement.** When the Proposer sees one
-  edge of a large object, the [ObjectCrop](#objectcrop) is centered on that edge.
-
-## Stage 2: Choosing the Views
+## Stage 1: Choosing the Views
 
 ### The idea
 
@@ -255,17 +93,46 @@ choice by score is off, or the classifier scores without filtering.
 
 ### The data structures
 
+**Data structure: <a id="depth-image" class="def">Depth Image</a>**
+
+A [Depth Image](#depth-image) is one image from the depth camera, a distance at every pixel,
+from which *Finding Candidates in a Frame* takes its [Candidates](#candidate); the code has
+no class for it, and it travels as `depth_mm` and `intrinsics`.
+
+**Data structure: <a id="candidate" class="def">Candidate</a>**
+
+A [Candidate](#candidate) (`Candidate`) is one compact shape standing on the floor in one
+[Depth Image](#depth-image), made by *Finding Candidates in a Frame*.
+
+**Data structure: <a id="objectcrop" class="def">ObjectCrop</a>**
+
+An [ObjectCrop](#objectcrop) (`ObjectCrop`) is an input, made by *Finding Candidates in a
+Frame*: the square cut from a color image around the box in which one
+[Candidate](#candidate) appears there, with a small margin.
+
+| Field | Kind | Holds |
+|---|---|---|
+| `jpeg` | a compressed image | the square cut from the color image |
+| `width_px`, `height_px` | two scalars, pixels | its size; always equal |
+| `sharpness` | scalar | how much fine detail lies inside the [Candidate](#candidate)'s box; higher is sharper |
+| `width_m` | scalar, m | the [Candidate](#candidate)'s extent across the view |
+| `object_px` | scalar, pixels | the longer side of the box: how large the [Candidate](#candidate) appears |
+| `score` | scalar, 0 to 1 | the classifier's score of the [Candidate](#candidate); empty when not judged |
+
+A real example, a can on `disc3`: 133 × 133 pixels, `sharpness` 1308,
+`width_m` 0.08, `object_px` 85.
+
 **Data structure: <a id="sighting" class="def">Sighting</a>**
 
-A [Sighting](#sighting) (`Sighting`) is one [Candidate](#candidate) placed on the map, made by the
-Placement stage of *Placing Sightings on the Map*. This stage reads:
+A [Sighting](#sighting) (`Sighting`) is one [Candidate](#candidate) placed on the map, made by
+*Building the Catalog*. This stage reads:
 
 | Field | Kind | Holds |
 |---|---|---|
 | `stamp_s` | scalar, s | when its [Depth Image](#depth-image) was taken |
 | `height_m` | scalar, m | the [Candidate](#candidate)'s highest point above the floor |
 | `robot_xy_m` | pair (x, y), m | where the robot stood on the map |
-| `crop` | [ObjectCrop](#objectcrop) | the one made in Stage 1; missing when Cropping gave none |
+| `crop` | [ObjectCrop](#objectcrop) | its cut-out; missing when the color image did not show the whole [Candidate](#candidate) or did not arrive |
 
 **Data structure: <a id="trackedobject" class="def">TrackedObject</a>**
 
@@ -292,13 +159,13 @@ The intermediates:
 
 The output is `views`: two [ObjectCrops](#objectcrop), one, or none.
 
-For the can of Stage 1, 298 of its 331 [Sightings](#sighting) on `disc3` have an
+For that can, 298 of its 331 [Sightings](#sighting) on `disc3` have an
 [ObjectCrop](#objectcrop), and 280 of those are usable. Its `height_m` is 0.12 m and
 `usual_width_m` 0.08 m.
 
 ### The algorithms
 
-**Algorithm 3. USABLE-SIGHTINGS.** Set aside the [Sightings](#sighting) whose [ObjectCrop](#objectcrop) does not
+**Algorithm 1. USABLE-SIGHTINGS.** Set aside the [Sightings](#sighting) whose [ObjectCrop](#objectcrop) does not
 show the [TrackedObject](#trackedobject) at its usual size (`naming.py:80`).
 
 - **Inputs:** *tracked*, a [TrackedObject](#trackedobject)
@@ -317,7 +184,7 @@ and missed the can.
 
 ---
 
-**Algorithm 4. BEST-CROP.** Choose the one [ObjectCrop](#objectcrop) to send without scores
+**Algorithm 2. BEST-CROP.** Choose the one [ObjectCrop](#objectcrop) to send without scores
 (`naming.py:95`).
 
 - **Inputs:** *tracked*, a [TrackedObject](#trackedobject)
@@ -335,7 +202,7 @@ Right: the one chosen. It is blurred, but shows the shelves.*
 
 ---
 
-**Algorithm 5. TWO-VIEWS.** Choose two [ObjectCrops](#objectcrop) taken from places apart
+**Algorithm 3. TWO-VIEWS.** Choose two [ObjectCrops](#objectcrop) taken from places apart
 (`naming.py:101`).
 
 - **Inputs:** *tracked*, a [TrackedObject](#trackedobject)
@@ -354,7 +221,7 @@ Right: the one chosen. It is blurred, but shows the shelves.*
 
 ---
 
-**Algorithm 6. HIGHEST-SCORING.** Choose by the classifier's score (`naming.py:121`).
+**Algorithm 4. HIGHEST-SCORING.** Choose by the classifier's score (`naming.py:121`).
 
 - **Inputs:** *tracked*, a [TrackedObject](#trackedobject)
 - **Outputs:** two [ObjectCrops](#objectcrop), one, or none
@@ -371,7 +238,7 @@ Right: the one chosen. It is blurred, but shows the shelves.*
 
 ---
 
-**Algorithm 7. VIEWS-TO-SEND.** Choose what to send for a [TrackedObject](#trackedobject)
+**Algorithm 5. VIEWS-TO-SEND.** Choose what to send for a [TrackedObject](#trackedobject)
 (`naming.py:140`).
 
 - **Inputs:** *tracked*, a [TrackedObject](#trackedobject)
@@ -427,7 +294,7 @@ was "tape"; the sharpest [ObjectCrop](#objectcrop) alone gave "cable".*
 - **Sharpness favors pattern.** A plain surface has little detail even in
   perfect focus, so a printed side scores above a blank one (inferred).
 
-## Stage 3: Asking for the Name
+## Stage 2: Asking for the Name
 
 ### The idea
 
@@ -454,8 +321,8 @@ became right and none became wrong.
 
 **Data structure: <a id="objectcatalogue" class="def">ObjectCatalogue</a>**
 
-The [ObjectCatalogue](#objectcatalogue) (`ObjectCatalogue`) is the input, made by Association and
-Promotion:
+The [ObjectCatalogue](#objectcatalogue) (`ObjectCatalogue`) is the input, made by *Building
+the Catalog*:
 
 | Field | Kind | Holds |
 |---|---|---|
@@ -514,7 +381,7 @@ the run record:
 
 ### The algorithms
 
-**Algorithm 8. UPDATE.** Collect finished answers and ask for missing names, once a
+**Algorithm 6. UPDATE.** Collect finished answers and ask for missing names, once a
 second (`naming.py:165`).
 
 - **Inputs:** *objects*, the [ObjectCatalogue](#objectcatalogue)'s [TrackedObjects](#trackedobject)
@@ -534,7 +401,7 @@ second (`naming.py:165`).
 
 ---
 
-**Algorithm 9. COLLECT.** Take in the finished requests (`naming.py:190`).
+**Algorithm 7. COLLECT.** Take in the finished requests (`naming.py:190`).
 
 - **Inputs:** *pending*, as above
 - **Outputs:** *results*, one [NamingResult](#namingresult) per finished request
@@ -555,7 +422,7 @@ each costs at most two answered requests.
 
 ---
 
-**Algorithm 10. CALL.** Send one request to the Model Server (`client.py:126`).
+**Algorithm 8. CALL.** Send one request to the Model Server (`client.py:126`).
 
 - **Inputs:** the request
 - **Outputs:** the answer, or an error: "did not answer" or an error answer
@@ -573,7 +440,7 @@ An absent server therefore costs one 2 s wait every 30 s, not one per
 
 ---
 
-**Algorithm 11. NAME.** Ask the Naming Model about one or two Views, on the Model
+**Algorithm 9. NAME.** Ask the Naming Model about one or two Views, on the Model
 Server (`roboflow_models.py:151`).
 
 - **Inputs:** *jpeg*, the image of the first View
@@ -596,7 +463,7 @@ Server (`roboflow_models.py:151`).
 
 ---
 
-**Algorithm 12. SIDE-BY-SIDE.** Put two images in one (`roboflow_models.py:89`).
+**Algorithm 10. SIDE-BY-SIDE.** Put two images in one (`roboflow_models.py:89`).
 
 - **Inputs:** *left*, *right*, two images
 - **Outputs:** one image, 656 × 320 pixels
@@ -662,8 +529,8 @@ front of storage bins.*
   package.
 - **A request may go to a [TrackedObject](#trackedobject) that is not kept.** Its status is
   "promoted" at the time of asking, but the map can rule it out later, as the
-  lidar's grid grows, and *Checking Objects against the Map and
-  the Camera* drops one that later [Depth Images](#depth-image) see past. On `room2`, without
+  lidar's grid grows, and *Building the Catalog* also drops
+  one that later [Depth Images](#depth-image) see past. On `room2`, without
   the filter, 6 of 23 requests went to such ones. Asking later does not avoid
   this: on the logs of three live runs, a wait short enough to name every
   kept [TrackedObject](#trackedobject) saved a third of these requests at best.
@@ -682,17 +549,14 @@ Recognition*, vol. 3, 314–317, 2000.
 
 | Stage | File | Function or class |
 |---|---|---|
-| Cropping | `dome_semantic/discovery/crops.py` | [ColourFrame](#colourframe), [ObjectCrop](#objectcrop), `candidate_box_px`, `crop_square`, `crop_candidates` |
-| Cropping, the inputs | `dome_semantic/discovery/proposer.py`, `dome_semantic/discovery/object_filter.py` | [Candidate](#candidate), `ObjectFilter`, `ACCEPT_SCORE` |
-| Cropping, pairing the two images | `dome_semantic/discovery_node.py` | `colour_frame` |
-| Cropping, filtering and keeping each [ObjectCrop](#objectcrop) with its [Sighting](#sighting) | `dome_semantic/discovery/label_free_discovery_pipeline.py` | `add_frame`, `judge_candidates` |
-| Choosing the Views | `dome_semantic/discovery/naming.py` | `SHARP_SHARE`, `VIEW_APART_M`, `VIEW_APART_S`, `usable_sightings`, `best_crop`, `two_views`, `highest_scoring`, `views_to_send` |
-| Choosing the Views | `dome_semantic/discovery/objects.py` | [TrackedObject](#trackedobject), [Sighting](#sighting), [ObjectCatalogue](#objectcatalogue), `agrees` |
-| Choosing the Views, switching on the choice by score | `dome_semantic/discovery_node.py` | `start_judging` |
-| Asking for the Name | `dome_semantic/discovery/naming.py` | [ObjectNamer](#objectnamer), [NamingResult](#namingresult) |
-| Asking for the Name, status | `dome_semantic/discovery/label_free_discovery_pipeline.py` | `status_of` |
-| Asking for the Name, each round | `dome_semantic/discovery_node.py` | `update_names` |
+| Choosing the Views | `dome_semantic/discovery/naming/naming.py` | `SHARP_SHARE`, `VIEW_APART_M`, `VIEW_APART_S`, `usable_sightings`, `best_crop`, `two_views`, `highest_scoring`, `views_to_send` |
+| Choosing the Views | `dome_semantic/discovery/catalogue/objects.py` | [TrackedObject](#trackedobject), [Sighting](#sighting), [ObjectCatalogue](#objectcatalogue), `agrees` |
+| Choosing the Views, the inputs | `dome_semantic/discovery/frame/crops.py`, `dome_semantic/discovery/frame/object_filter.py` | [ObjectCrop](#objectcrop), `ACCEPT_SCORE` |
+| Choosing the Views, switching on the choice by score | `dome_semantic/ros/discovery_node.py` | `start_judging` |
+| Asking for the Name | `dome_semantic/discovery/naming/naming.py` | [ObjectNamer](#objectnamer), [NamingResult](#namingresult) |
+| Asking for the Name, status | `dome_semantic/discovery/catalogue/status.py` | `status_of` |
+| Asking for the Name, each round | `dome_semantic/ros/discovery_node.py` | `update_names` |
 | Asking for the Name, requests | `dome_semantic/model_service/client.py`, `dome_semantic/model_service/wire.py` | [ModelClient](#modelclient), [Naming](#naming) |
 | Asking for the Name, Model Server | `dome_semantic/model_service/server.py`, `dome_semantic/model_service/roboflow_models.py`, `dome_semantic/model_service/model_common.py` | `name_reply`, `RoboflowModels`, `side_by_side`, `json_answer` |
 
-Checked against commit `4ab224a`.
+Checked against commit `PENDING`.

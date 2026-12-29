@@ -57,7 +57,7 @@ bl dome_semantic robot.launch.py --unit discovery --model_server_url http://127.
 | What | Where |
 |---|---|
 | What the package is meant to do | `process/02-doc/spec.md` |
-| How discovery works, one document per mechanism | `process/06-algorithms/`, starting with `label-free-discovery-overview.md` |
+| How discovery works, one document per subpackage of `dome_semantic/discovery/` | `process/06-algorithms/`, starting with `label-free-discovery-overview.md` |
 | The can and cup tracker, module by module | `process/01-literate/`, starting with `00-overview.md` |
 | Results of recorded and live runs | `process/04-tasks/results/` and `process/07-runs/` |
 

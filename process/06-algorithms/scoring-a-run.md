@@ -1,12 +1,12 @@
 ---
 system: "Inputs: the objects a run saved, an Answer Sheet and the robot's start pose on it. Outputs: an outcome and a name verdict for each sheet row, and the false objects."
-version: 1
+version: 2
 last_update: 2026-12-29
 ---
 
 # Scoring a Run
 
-*Version 1. Last updated 2026-12-29.*
+*Version 2. Last updated 2026-12-29.*
 
 ## Abstract
 
@@ -178,7 +178,7 @@ used.
 **Data structure: <a id="objectcatalogue" class="def">ObjectCatalogue</a>**
 
 The [ObjectCatalogue](#objectcatalogue) is the list of objects that
-label-free discovery found, built by the Mechanism of *From Sightings to a
+label-free discovery found, built by the Mechanism of *Building the
 Catalog*; scoring reads it as saved, one [Object Record](#object-record) per
 entry, under `objects` in `objects.json`.
 
@@ -386,10 +386,10 @@ None.
 
 | Stage | File | Function or class |
 |---|---|---|
-| Place the Sheet | `dome_semantic/discovery/scoring.py` | `StartPose`, `SheetRow`, `names_in`, `read_sheet` |
-| Claim | `dome_semantic/discovery/scoring.py` | `distance_m`, `claims` |
-| Judge Rows | `dome_semantic/discovery/scoring.py` | `name_verdict`, `score_row`, `score_run`, `report_lines`, `RowScore`, `RunScore`, `main` |
-| Inputs: the saved objects | `dome_semantic/discovery/run_record.py` | `object_record`, `RunRecord.save_objects` |
-| Inputs: the status of an object | `dome_semantic/discovery/label_free_discovery_pipeline.py` | `status_of` |
+| Place the Sheet | `dome_semantic/discovery/record/scoring.py` | `StartPose`, `SheetRow`, `names_in`, `read_sheet` |
+| Claim | `dome_semantic/discovery/record/scoring.py` | `distance_m`, `claims` |
+| Judge Rows | `dome_semantic/discovery/record/scoring.py` | `name_verdict`, `score_row`, `score_run`, `report_lines`, `RowScore`, `RunScore`, `main` |
+| Inputs: the saved objects | `dome_semantic/discovery/record/run_record.py` | `object_record`, `RunRecord.save_objects` |
+| Inputs: the status of an object | `dome_semantic/discovery/catalogue/status.py` | `status_of` |
 
-Checked against commit `4ab224a`.
+Checked against commit `PENDING`.

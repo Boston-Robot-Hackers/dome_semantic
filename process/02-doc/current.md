@@ -28,8 +28,8 @@ commands and gotchas.
   could be; a post is like a leg, and the footprint is what tells both
   from a wall.
 - **`process/07-runs/` and `prototypes/` are gitignored,** local only.
-- **Explainers:** `naming-objects.md` and `checking-objects.md` rewritten
-  for the above, checked against `afa0ed7`.
+- **Explainers (F44, 2026-12-29):** four, one per `discovery/` subpackage,
+  plus the overview. Their `checked` commit is still to be filled in.
 - **Questions for the user:** is "statue", "white block" or "small Buddha
   figurine" acceptable on the `room2` sheet; "beer can" for the Fresca
   can; is the black thing one object or two, and what; is "table"
@@ -58,6 +58,12 @@ a live run with the rules above. Voting on names and the CLIP check
 (TF39.13) are proposed, not approved. TF39.8 (whole frames) is on hold.
 The order across DOME packages is dome2's `stack/backlog-rank.md`; `make
 -C ~/ros2_ws/src/dome2 backlog`.
+
+**F44 (package layout), approved and built 2026-12-29:** the code is in
+subpackages and the explainers are four. Left: **TF44.7**, the full suite
+on a machine with ROS (8 test files cannot be imported on the Mac), then
+close. Rebuild `dome_semantic` before the next run: the entry points
+moved to `dome_semantic.ros`.
 
 **Ready, not approved**
 

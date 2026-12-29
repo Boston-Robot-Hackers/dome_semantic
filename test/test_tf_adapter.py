@@ -1,6 +1,9 @@
 #!/usr/bin/env python3
 # test_tf_adapter — unit tests for TFAdapter using a mock tf2 Buffer
 # Author: Pito Salas and Claude Code
+# Version: 1
+# Created: 2026-12-29
+# Updated: 2026-12-29
 # Open Source Under MIT license
 
 import threading
@@ -10,7 +13,7 @@ import tf2_ros
 from builtin_interfaces.msg import Time
 from geometry_msgs.msg import PointStamped, TransformStamped
 
-from dome_semantic.tf_adapter import TFAdapter
+from dome_semantic.ros.tf_adapter import TFAdapter
 
 
 def make_point_stamped(x, y, z):

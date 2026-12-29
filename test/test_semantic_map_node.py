@@ -1,6 +1,9 @@
 #!/usr/bin/env python3
 # test_semantic_map_node — node wiring: TF, publishing, persistence
 # Author: Pito Salas and Claude Code
+# Version: 1
+# Created: 2026-12-29
+# Updated: 2026-12-29
 # Open Source Under MIT license
 
 import json
@@ -26,7 +29,7 @@ from vision_msgs.msg import (
 )
 from visualization_msgs.msg import Marker
 
-from dome_semantic.targets import ConfirmedTarget
+from dome_semantic.tracker.targets import ConfirmedTarget
 
 TEST_DOMAIN_ID = 87  # keeps test traffic off a live robot's graph
 
@@ -45,7 +48,7 @@ def isolate_semantic_map_dir(tmp_path):
     tests never depend on, or pollute, the developer's actual home directory.
     """
     with patch(
-        "dome_semantic.semantic_persistence.semantic_map_dir",
+        "dome_semantic.tracker.semantic_persistence.semantic_map_dir",
         return_value=str(tmp_path),
     ):
         yield
@@ -53,7 +56,7 @@ def isolate_semantic_map_dir(tmp_path):
 
 @pytest.fixture
 def node():
-    from dome_semantic.semantic_map_node import SemanticMapNode
+    from dome_semantic.ros.semantic_map_node import SemanticMapNode
 
     with patch("tf2_ros.TransformListener"):
         n = SemanticMapNode()
@@ -245,7 +248,7 @@ def test_node_loads_existing_semantic_map_on_construction(tmp_path):
     }
     (tmp_path / "unknown.json").write_text(json.dumps(envelope))
 
-    from dome_semantic.semantic_map_node import SemanticMapNode
+    from dome_semantic.ros.semantic_map_node import SemanticMapNode
 
     with patch("tf2_ros.TransformListener"):
         loaded_node = SemanticMapNode()
@@ -290,7 +293,7 @@ def test_detection_waits_for_tf_arriving_after_it():
     able to wait for it, so TF callbacks have to run while it blocks — even
     with the node on a single-threaded executor (the listener's own thread).
     """
-    from dome_semantic.semantic_map_node import SemanticMapNode
+    from dome_semantic.ros.semantic_map_node import SemanticMapNode
 
     node = SemanticMapNode()
     source = rclpy.create_node("tf_and_detection_source")
@@ -327,7 +330,7 @@ def test_main_spins_node_single_threaded():
     """A MultiThreadedExecutor cost ~40% of a core dispatching /tf; main must
     use plain rclpy.spin and leave TF to the listener's own thread.
     """
-    from dome_semantic import semantic_map_node
+    from dome_semantic.ros import semantic_map_node
 
     fake_node = MagicMock()
     with (
@@ -342,14 +345,14 @@ def test_main_spins_node_single_threaded():
 
 
 def test_short_label_uses_profile_abbrev():
-    from dome_semantic.semantic_map_node import short_label
+    from dome_semantic.ros.semantic_map_node import short_label
 
     profiles = {"can": MagicMock(abbrev="CN")}
     assert short_label("can", 4, profiles) == "CN4"
 
 
 def test_short_label_falls_back_to_first_two_letters():
-    from dome_semantic.semantic_map_node import short_label
+    from dome_semantic.ros.semantic_map_node import short_label
 
     profiles = {"cup": MagicMock(abbrev=None)}
     assert short_label("cup", 12, profiles) == "CU12"
@@ -403,7 +406,7 @@ def test_publish_targets_includes_lost_target(node):
 
 
 def test_publish_markers_draws_lost_target_dimmed(node):
-    from dome_semantic.semantic_map_node import LOST_TARGET_COLOR
+    from dome_semantic.ros.semantic_map_node import LOST_TARGET_COLOR
 
     node.tracker.confirmed.append(lost_can())
     node.pub_markers = MagicMock()

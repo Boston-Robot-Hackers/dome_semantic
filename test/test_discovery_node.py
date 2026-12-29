@@ -1,7 +1,7 @@
 #!/usr/bin/env python3
 # test_discovery_node — the discovery node starts, with naming off and on
 # Author: Pito Salas and Claude Code
-# Version: 2
+# Version: 3
 # Created: 2026-12-22
 # Updated: 2026-12-29
 # Open Source Under MIT license
@@ -17,9 +17,9 @@ from types import SimpleNamespace
 import pytest
 import rclpy
 
-from dome_semantic import discovery_node
-from dome_semantic.discovery.run_record import RunRecord
-from dome_semantic.discovery_node import COLOUR_TOPIC, DiscoveryNode
+from dome_semantic.discovery.record.run_record import RunRecord
+from dome_semantic.ros import discovery_node
+from dome_semantic.ros.discovery_node import COLOUR_TOPIC, DiscoveryNode
 
 
 @pytest.fixture

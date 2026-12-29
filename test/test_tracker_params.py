@@ -1,12 +1,18 @@
 #!/usr/bin/env python3
 # test_tracker_params — F33 T04: ROS-declared WorldTrackerConfig round-trip
 # Author: Pito Salas and Claude Code
+# Version: 1
+# Created: 2026-12-29
+# Updated: 2026-12-29
 # Open Source Under MIT license
 
 from types import SimpleNamespace
 
-from dome_semantic.tracker_config import WorldTrackerConfig
-from dome_semantic.tracker_params import EXCLUDED_TRACKER_FIELDS, declare_tracker_config
+from dome_semantic.ros.tracker_params import (
+    EXCLUDED_TRACKER_FIELDS,
+    declare_tracker_config,
+)
+from dome_semantic.tracker.tracker_config import WorldTrackerConfig
 
 
 class FakeNode:

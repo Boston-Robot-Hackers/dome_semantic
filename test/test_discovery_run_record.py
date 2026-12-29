@@ -1,7 +1,7 @@
 #!/usr/bin/env python3
 # test_discovery_run_record — what a run keeps on disk, and the verdict counts
 # Author: Pito Salas and Claude Code
-# Version: 1
+# Version: 2
 # Created: 2026-12-29
 # Updated: 2026-12-29
 # Open Source Under MIT license
@@ -12,17 +12,17 @@ from collections import Counter
 
 import pytest
 
-from dome_semantic.discovery.crops import ObjectCrop
-from dome_semantic.discovery.naming import NamingResult
-from dome_semantic.discovery.object_filter import (
+from dome_semantic.discovery.frame.crops import ObjectCrop
+from dome_semantic.discovery.frame.object_filter import (
     ACCEPTED,
     NOT_SHOWN,
     REJECTED,
     Verdict,
 )
-from dome_semantic.discovery.run_record import RunRecord
-from dome_semantic.discovery.telemetry import judged_counts, report_line
+from dome_semantic.discovery.naming.naming import NamingResult
+from dome_semantic.discovery.record.run_record import RunRecord
 from dome_semantic.model_service.wire import Naming
+from dome_semantic.ros.telemetry import judged_counts, report_line
 
 VERDICTS = [
     Verdict(1.0, 1.0, 0.2, 1.02, ACCEPTED, 0.75),

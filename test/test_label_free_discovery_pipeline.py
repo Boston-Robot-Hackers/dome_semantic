@@ -1,7 +1,7 @@
 #!/usr/bin/env python3
 # test_label_free_discovery_pipeline — the live discovery pipeline on a synthetic depth stream
 # Author: Pito Salas and Claude Code
-# Version: 5
+# Version: 6
 # Created: 2026-12-21
 # Updated: 2026-12-29
 """TF39.4's test, one level below ROS: a fake robot drives past one small
@@ -21,22 +21,22 @@ import numpy as np
 import pytest
 from PIL import Image
 
-from dome_semantic.discovery.crops import ColourFrame
-from dome_semantic.discovery.label_free_discovery_pipeline import (
-    LabelFreeDiscoveryPipeline,
-    LiveTuning,
-    status_of,
-)
-from dome_semantic.discovery.object_filter import (
+from dome_semantic.discovery.catalogue.placement import KeyScan, planar_matrix
+from dome_semantic.discovery.catalogue.status import status_of
+from dome_semantic.discovery.catalogue.structure import StructureMap
+from dome_semantic.discovery.frame.crops import ColourFrame
+from dome_semantic.discovery.frame.object_filter import (
     ACCEPTED,
     NO_COLOUR,
     NOT_SHOWN,
     REJECTED,
     ObjectFilter,
 )
-from dome_semantic.discovery.placement import KeyScan, planar_matrix
-from dome_semantic.discovery.proposer import Intrinsics
-from dome_semantic.discovery.structure import StructureMap
+from dome_semantic.discovery.frame.proposer import Intrinsics
+from dome_semantic.discovery.pipeline import (
+    LabelFreeDiscoveryPipeline,
+    LiveTuning,
+)
 
 # The OAK-D Lite's full depth image.
 INTRINSICS = Intrinsics(fx_px=457.7, fy_px=457.7, cx_px=320.0, cy_px=180.0)

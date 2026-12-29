@@ -19,6 +19,29 @@ docs this project keeps from now on. The literate docs in
 
 PDFs of the explainers come from `.claude/pdf/build.js`.
 
+## Package layout and the import rule (F44)
+
+One subpackage per Mechanism; `test/test_package_layout.py` enforces the
+rule below from the source, without ROS.
+
+| Part | Holds | May import |
+|---|---|---|
+| `tracker/` | the label-based tracker and its saved map | nothing else here |
+| `discovery/frame/` | one frame: proposer, tiles, classifier, crops | nothing else here |
+| `discovery/catalogue/` | placement, the object list, the two checks, `status_of` | `frame` |
+| `discovery/pipeline.py` | the order of the steps | `frame`, `catalogue` |
+| `discovery/naming/` | choosing views, asking for names | `frame`, `catalogue`, `model_service` |
+| `discovery/record/` | the run's saved files and the scorer | `frame`, `catalogue`, `naming`, `model_service` |
+| `model_service/` | the HTTP client, server and models | nothing else here |
+| `ros/` | both nodes, message adapters, log lines, `time_h0` | everything |
+
+- **Only `ros/` imports `rclpy` or a message package.** Nothing imports
+  `ros/`.
+- Each `discovery/` part has one explainer in `process/06-algorithms/`.
+- Two classes are named `Intrinsics` on purpose: `tracker/geometry.py`
+  (`fx`) and `discovery/frame/proposer.py` (`fx_px`). The tracker and
+  discovery share no code.
+
 ## Dependency discipline
 
 `WorldTracker`'s pure closure needs `pydantic`, `pyyaml`, `numpy` — all

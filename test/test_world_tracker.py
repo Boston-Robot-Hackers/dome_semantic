@@ -1,6 +1,9 @@
 #!/usr/bin/env python3
 # test_world_tracker — unit tests for WorldTracker, PotentialTarget, ConfirmedTarget
 # Author: Pito Salas and Claude Code
+# Version: 1
+# Created: 2026-12-29
+# Updated: 2026-12-29
 # Open Source Under MIT license
 
 import json
@@ -8,10 +11,10 @@ import json
 import numpy as np
 import pytest
 
-from dome_semantic.class_profiles import build_label_map, load_class_profiles
-from dome_semantic.size_estimate import SizeEstimate, estimate_size_m
-from dome_semantic.targets import Observation
-from dome_semantic.world_tracker import (
+from dome_semantic.tracker.class_profiles import build_label_map, load_class_profiles
+from dome_semantic.tracker.size_estimate import SizeEstimate, estimate_size_m
+from dome_semantic.tracker.targets import Observation
+from dome_semantic.tracker.world_tracker import (
     ConfirmedTarget,
     PotentialTarget,
     WorldTracker,

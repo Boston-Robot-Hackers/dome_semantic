@@ -1,12 +1,12 @@
 ---
 system: "Inputs: Depth Images, color images, the robot's odometry, the SLAM system's KeyScans and the lidar Occupancy Grid. Outputs: an ObjectCatalogue of the TrackedObjects standing on the floor, with no fixed list of classes, each named from a color image when naming is on."
-version: 6
+version: 7
 last_update: 2026-12-29
 ---
 
 # Label-Free Discovery: Overview
 
-*Version 6. Last updated 2026-12-29.*
+*Version 7. Last updated 2026-12-29.*
 
 ## Abstract
 
@@ -32,9 +32,10 @@ Sightings from two Viewpoints. TrackedObjects that lie on long occupied
 pieces of the *Occupancy Grid*, or in space the lidar has not seen, are
 ruled out. *DepthViews*, Depth Images placed on the map, that see past a
 TrackedObject's place vote against it, and a TrackedObject with more such
-votes than votes for it is dropped. When naming is on, each promoted
-TrackedObject is cut out of a color image and a vision-language model gives
-it a name.
+votes than votes for it is dropped. Each Candidate is cut out of the color
+image taken with its Depth Image, as it is found. When naming is on, a
+vision-language model gives each promoted TrackedObject a name from one or
+two of those cuts.
 
 **Inputs and outputs.** The inputs are the depth camera's Depth Images, the
 color camera's images, the robot's odometry, the KeyScans of the SLAM system
@@ -47,41 +48,34 @@ intended for the mission layer, which does not yet consume it.
 
 ```mermaid
 flowchart LR
-    D[Depth Image] --> P[Proposer]
-    P -->|Candidates with their pixels| J[Judging Candidates]
-    D --> J
-    I[color image] --> J
-    J -->|accepted Candidates| L[Placement]
-    O[odometry] --> L
-    K[KeyScans] --> L
-    D --> L
-    L -->|Sightings| A[Association and Promotion]
-    A --> C[(ObjectCatalogue)]
-    G[Occupancy Grid] --> X[Checking Objects]
-    L -->|DepthViews| X
-    C --> X
-    X -->|Map Ruling, Hit and Miss counts| C
-    J -->|Candidates and scores| N[Naming Objects]
-    I --> N
-    C -->|promoted TrackedObjects| N
+    D[Depth Image] --> F[Finding Candidates in a Frame]
+    I[color image] --> F
+    F -->|accepted Candidates with ObjectCrops| B[Building the Catalog]
+    D --> B
+    O[odometry] --> B
+    K[KeyScans] --> B
+    G[Occupancy Grid] --> B
+    B --> C[(ObjectCatalogue)]
+    C -->|promoted TrackedObjects with ObjectCrops| N[Naming Objects]
     N -->|names| C
     C -->|saved object list| S[Scoring a Run]
+    A[Answer Sheet and start pose] --> S
 ```
 
-| Mechanism | Inputs | Outputs | Doc |
-|---|---|---|---|
-| Proposer | one Depth Image; the camera's fixed pose on the robot | Candidates relative to the robot: center on the floor, size, height, each with its depth pixels | *Proposing Candidates from a Depth Image* |
-| Judging Candidates | the Candidates of one Depth Image with their pixels; the Depth Image; the color image | a verdict and score per Candidate; the accepted Candidates (all of them with the filter off) | *Judging Candidates* |
-| Placement | the Candidates passed on and Depth Images, each with its time and the robot's odometry pose; KeyScans | Sightings and DepthViews, placed in the map frame | *Placing Sightings on the Map* |
-| Association and Promotion | Sightings, in time order | the ObjectCatalogue: TrackedObjects with center, size, height, Viewpoint count and promotion | *From Sightings to a Catalog* |
-| Checking Objects: the Map Check and the Hit and Miss Votes | the ObjectCatalogue; the Occupancy Grid; DepthViews | each TrackedObject's Map Ruling (on a wall, in unknown space, or neither) and its Hit and Miss counts; dropped when Misses outnumber Hits | *Checking Objects against the Map and the Camera* |
-| Naming Objects | Candidates with the color image taken alongside their Depth Image; the promoted TrackedObjects | a name and a one-sentence description for each TrackedObject | *Naming Objects* |
-| Scoring a Run | the object list a run saved; an Answer Sheet of the room and the robot's start pose on it | an outcome and a name verdict for each sheet row, and the false objects | *Scoring a Run* |
+| Mechanism and its doc | Inputs | Outputs |
+|---|---|---|
+| *Finding Candidates in a Frame* | one Depth Image; the color image taken with it; the camera's fixed pose on the robot; a trained classifier | the accepted Candidates relative to the robot, each with its ObjectCrop and score; a verdict per Candidate |
+| *Building the Catalog* | accepted Candidates with their ObjectCrops; Depth Images; odometry; KeyScans; the Occupancy Grid | the ObjectCatalogue: TrackedObjects with promotion, Map Ruling, Hit and Miss counts and status |
+| *Naming Objects* | the promoted TrackedObjects, whose Sightings carry ObjectCrops with scores | a name and a one-sentence description for each TrackedObject |
+| *Scoring a Run* | the object list a run saved; an Answer Sheet of the room and the robot's start pose on it | an outcome and a name verdict for each sheet row, and the false objects |
 
-While the robot drives, the Proposer and then Judging Candidates run on each
-Depth Image used. After each KeyScan, Placement releases a batch; its
-Sightings are associated, its DepthViews vote, and the Map Check judges every
-TrackedObject, in that order. Naming is off unless turned on. It then asks in
-the background about each TrackedObject once it is promoted, and once more
-if its name came from one view and two views come to exist. Scoring a Run is
-not part of the running robot: it reads the saved object list afterwards.
+While the robot drives, *Finding Candidates in a Frame* runs on each Depth
+Image used, and *Building the Catalog* holds what it gives. After each
+KeyScan, or after a time without one (as when the robot stands still), a batch
+is placed on the map: its Sightings are associated, its DepthViews vote, and
+the Map Check judges every TrackedObject, in that order. The Map Check also
+runs when a new Occupancy Grid arrives. Naming is off unless turned on. It
+then asks in the background about each TrackedObject once it is promoted, and
+once more if its name came from one view and two views come to exist. Scoring
+a Run is not part of the running robot: it reads the saved object list
+afterwards.

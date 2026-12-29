@@ -1,6 +1,9 @@
 #!/usr/bin/env python3
 # test_semantic_map_node_lifecycle — TF-listener node naming and shutdown
 # Author: Pito Salas and Claude Code
+# Version: 1
+# Created: 2026-12-29
+# Updated: 2026-12-29
 # Open Source Under MIT license
 
 """Runs in its own file because each test needs a fresh rclpy context,
@@ -19,13 +22,13 @@ TEST_DOMAIN_ID = 88  # keeps test traffic off a live robot's graph
 
 @pytest.fixture
 def node(tmp_path):
-    from dome_semantic.semantic_map_node import SemanticMapNode
+    from dome_semantic.ros.semantic_map_node import SemanticMapNode
 
     rclpy.init(
         args=["--ros-args", "-r", "__node:=semantic_map"], domain_id=TEST_DOMAIN_ID
     )
     with patch(
-        "dome_semantic.semantic_persistence.semantic_map_dir",
+        "dome_semantic.tracker.semantic_persistence.semantic_map_dir",
         return_value=str(tmp_path),
     ):
         n = SemanticMapNode()

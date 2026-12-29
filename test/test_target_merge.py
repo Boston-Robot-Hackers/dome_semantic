@@ -1,12 +1,15 @@
 #!/usr/bin/env python3
 # test_target_merge — pure tests for the same-class confirmed-target merge pass
 # Author: Pito Salas and Claude Code
+# Version: 1
+# Created: 2026-12-29
+# Updated: 2026-12-29
 # Open Source Under MIT license
 
 import pytest
 
-from dome_semantic.target_merge import merge_close_targets
-from dome_semantic.targets import ConfirmedTarget
+from dome_semantic.tracker.target_merge import merge_close_targets
+from dome_semantic.tracker.targets import ConfirmedTarget
 
 RADII_M = {"can": 0.4}
 

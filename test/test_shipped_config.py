@@ -1,9 +1,9 @@
 #!/usr/bin/env python3
 # test_shipped_config — the robot's config/ files load and actually turn PASA on
 # Author: Pito Salas and Claude Code
-# Version: 1
+# Version: 2
 # Created: 2026-11-18
-# Updated: 2026-11-18
+# Updated: 2026-12-29
 # Open Source Under MIT license
 
 """Checks config/semantic_map.yaml and config/class_profiles.yaml, the files
@@ -18,10 +18,10 @@ import pathlib
 
 import yaml
 
-from dome_semantic.class_profiles import load_class_profiles
-from dome_semantic.tracker_config import WorldTrackerConfig
-from dome_semantic.tracker_params import EXCLUDED_TRACKER_FIELDS
-from dome_semantic.world_tracker import WorldTracker
+from dome_semantic.ros.tracker_params import EXCLUDED_TRACKER_FIELDS
+from dome_semantic.tracker.class_profiles import load_class_profiles
+from dome_semantic.tracker.tracker_config import WorldTrackerConfig
+from dome_semantic.tracker.world_tracker import WorldTracker
 
 CONFIG_DIR = pathlib.Path(__file__).parent.parent / "config"
 PARAMS_FILE = CONFIG_DIR / "semantic_map.yaml"

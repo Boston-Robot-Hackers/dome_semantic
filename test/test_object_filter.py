@@ -1,7 +1,7 @@
 #!/usr/bin/env python3
 # test_object_filter — tiles, verdicts, and the classifier's ONNX file (F43)
 # Author: Pito Salas and Claude Code
-# Version: 1
+# Version: 2
 # Created: 2026-12-29
 # Updated: 2026-12-29
 # Open Source Under MIT license
@@ -16,8 +16,8 @@ import numpy as np
 import pytest
 from PIL import Image
 
-from dome_semantic.discovery.crops import ColourFrame
-from dome_semantic.discovery.object_filter import (
+from dome_semantic.discovery.frame.crops import ColourFrame
+from dome_semantic.discovery.frame.object_filter import (
     ACCEPTED,
     NO_COLOUR,
     NOT_SHOWN,
@@ -27,8 +27,8 @@ from dome_semantic.discovery.object_filter import (
     ObjectFilter,
     load_judge,
 )
-from dome_semantic.discovery.proposer import Candidate, Cluster, Intrinsics
-from dome_semantic.discovery.tiles import (
+from dome_semantic.discovery.frame.proposer import Candidate, Cluster, Intrinsics
+from dome_semantic.discovery.frame.tiles import (
     GREY,
     INPUT_PX,
     ColourMapping,
@@ -240,7 +240,7 @@ def test_load_judge_says_when_the_file_is_missing(tmp_path):
 
 def test_load_judge_says_when_onnxruntime_is_missing(monkeypatch):
     # None in sys.modules makes the import raise ImportError.
-    monkeypatch.setitem(sys.modules, "dome_semantic.discovery.onnx_judge", None)
+    monkeypatch.setitem(sys.modules, "dome_semantic.discovery.frame.onnx_judge", None)
     with pytest.raises(ClassifierUnavailable):
         load_judge("")
 

@@ -1,27 +1,27 @@
 #!/usr/bin/env python3
 # test_semantic_persistence — F33 T06: save/restore keyed to SLAM map identity
 # Author: Pito Salas and Claude Code
-# Version: 1
+# Version: 2
 # Created: 2026-12-17
-# Updated: 2026-12-17
+# Updated: 2026-12-29
 # Open Source Under MIT license
 
 import json
 from unittest.mock import patch
 
-from dome_semantic.semantic_persistence import (
+from dome_semantic.tracker.semantic_persistence import (
     load_semantic_map,
     save_semantic_map,
     semantic_map_path,
 )
-from dome_semantic.targets import ConfirmedTarget
-from dome_semantic.tracker_config import WorldTrackerConfig
-from dome_semantic.world_tracker import WorldTracker
+from dome_semantic.tracker.targets import ConfirmedTarget
+from dome_semantic.tracker.tracker_config import WorldTrackerConfig
+from dome_semantic.tracker.world_tracker import WorldTracker
 
 
 def isolated(tmp_path):
     return patch(
-        "dome_semantic.semantic_persistence.semantic_map_dir",
+        "dome_semantic.tracker.semantic_persistence.semantic_map_dir",
         return_value=str(tmp_path),
     )
 

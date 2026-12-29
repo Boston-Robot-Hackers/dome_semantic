@@ -1,9 +1,9 @@
 #!/usr/bin/env python3
 # test_discovery_parts — the map verdict, the saved medians, and the message
 # Author: Pito Salas and Claude Code
-# Version: 5
+# Version: 6
 # Created: 2026-12-21
-# Updated: 2026-12-23
+# Updated: 2026-12-29
 """Unit tests for the pieces of label-free discovery changed in TF39.4:
 `StructureMap.verdict`, the medians `TrackedObject` keeps until a sighting
 is added, `ObjectCatalogue.settle` counting only objects with new
@@ -12,15 +12,19 @@ sightings, and the conversions in `discovery_messages`."""
 import numpy as np
 from dome_semantic_msgs.msg import DiscoveredObject
 
-from dome_semantic.discovery.objects import (
+from dome_semantic.discovery.catalogue.objects import (
     AssociationTuning,
     ObjectCatalogue,
     Sighting,
     TrackedObject,
 )
-from dome_semantic.discovery.structure import StructureMap, StructureTuning
-from dome_semantic.discovery_messages import object_markers, object_message, time_msg
+from dome_semantic.discovery.catalogue.structure import StructureMap, StructureTuning
 from dome_semantic.model_service.wire import Naming
+from dome_semantic.ros.discovery_messages import (
+    object_markers,
+    object_message,
+    time_msg,
+)
 
 # 1 m square at 10 cm, origin (0, 0): a 0.6 m wall along row 2, a 0.2 m
 # stub at row 7, and unknown from (5, 5) to the grid's right edge.

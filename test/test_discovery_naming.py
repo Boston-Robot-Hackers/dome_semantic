@@ -1,7 +1,7 @@
 #!/usr/bin/env python3
 # test_discovery_naming — crops of candidates, and asking for their names
 # Author: Pito Salas and Claude Code
-# Version: 4
+# Version: 5
 # Created: 2026-12-22
 # Updated: 2026-12-29
 # Open Source Under MIT license
@@ -17,26 +17,26 @@ import numpy as np
 import pytest
 from PIL import Image
 
-from dome_semantic.discovery.crops import (
+from dome_semantic.discovery.catalogue.objects import Sighting, TrackedObject
+from dome_semantic.discovery.catalogue.placement import KeyScan, planar_matrix
+from dome_semantic.discovery.frame.crops import (
     MIN_CROP_PX,
     ColourFrame,
     ObjectCrop,
     crop_candidates,
 )
-from dome_semantic.discovery.label_free_discovery_pipeline import (
-    LabelFreeDiscoveryPipeline,
-    LiveTuning,
-)
-from dome_semantic.discovery.naming import (
+from dome_semantic.discovery.frame.proposer import Candidate, Intrinsics
+from dome_semantic.discovery.naming.naming import (
     ObjectNamer,
     best_crop,
     highest_scoring,
     two_views,
     views_to_send,
 )
-from dome_semantic.discovery.objects import Sighting, TrackedObject
-from dome_semantic.discovery.placement import KeyScan, planar_matrix
-from dome_semantic.discovery.proposer import Candidate, Intrinsics
+from dome_semantic.discovery.pipeline import (
+    LabelFreeDiscoveryPipeline,
+    LiveTuning,
+)
 from dome_semantic.model_service.client import (
     ModelServerError,
     ModelServerUnavailable,
