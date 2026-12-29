@@ -40,6 +40,11 @@ depending on the object-detection stack directly.
     (H1).
   - Objects on a long wall of the lidar map are set aside as structure,
     judged where the sightings of the object's usual height are.
+  - **A post or column is not an object** (the user, 2026-12-29; it
+    replaces the view of 2026-12-23 that a post is like a table leg). On a
+    scoring sheet a post or column is a `fixed` row. TF39.14's rule, which
+    keeps a post that the unknown-space test would set aside, predates this
+    and has not been changed.
   - **Kept apart from Track:** no shared state, and Track's label-constrained
     association is unchanged. Discovered objects get their own output; the
     `SemanticTargetArray` contract does not change until objects have names.

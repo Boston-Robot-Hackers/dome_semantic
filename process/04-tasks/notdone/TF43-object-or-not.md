@@ -10,8 +10,8 @@
 | TF43.1 | The user judges a third of the tiles again | partly (2026-12-28): 37 tiles judged twice the same day, 37 the same; the test over days not done |
 | TF43.2 | The labelling page, and about 500 tiles | done (2026-12-28): 650 tiles of four recordings labelled, 83 objects. `process/07-runs/tf43-labels/answers.json` |
 | TF43.3 | Train, and test on a room held back | done (2026-12-28): trained, each recording held out, 65 of 83 found and 31 of 567 let through; `room2` 8 of 12 and 3 of 113. Some labels look inconsistent; a second look proposed. Waiting on the user's decision. `TF43-results.md` |
-| TF43.4 | Replay with the filter, score, and name from the best views | done (2026-12-29): strict filter before association: `room2` 4 of 4 placed kept and 0 on no row (15 without); `hard01` 4 of 10 and 2 (6 and 9 without). Naming: 43 targets, all placed things. Waiting on the user's decision. `TF43-results.md` |
-| TF43.5 | Decide where it runs | not done |
+| TF43.4 | Replay with the filter, score, and name from the best views | done (2026-12-29): strict filter before association: `room2` 4 of 4 placed kept and 0 on no row (15 without); `hard01` 4 of 10 and 2 (6 and 9 without). Naming: 43 targets, all placed things. Waiting on the user's decision. `TF43-results.md` **Decided by the user 2026-12-29 (D1): strict filter and the choice of views; a post or column is not an object (D3). Two checks on `hard01` done: one of its two false objects is the Diet Coke can, 0.28 m from its sheet position; loosening promotion adds only copies. Promotion stays at 5 sightings from 2 viewpoints with the filter on (user, D15).** |
+| TF43.5 | Decide where it runs | done (2026-12-29): the user decided, on the Pi beside the proposer, with no further measurement (D16). The camera is not looked into. Known cost from TF43.4: about 160 ms a processed frame, 31% of one core at one frame in five |
 | TF43.6 | The filter in the package | not done |
 | TF43.7 | Update the spec and the explainers | not done |
 | TF43.8 | Write the tests | not done |
@@ -126,15 +126,19 @@ data. Put both before the user.
 
 **Description**: A step between the proposer and placement in
 `dome_semantic/discovery/`: each candidate the colour picture shows is
-judged, and one judged *not* is not placed. The verdict and its score are
+judged, and one judged *not* is not placed. **Strict (the user, D1,
+2026-12-29): a candidate the colour image does not show is not placed
+either;** the lenient form was no better than no filter. Promotion is
+unchanged, 5 sightings from 2 viewpoints (D15). The classifier runs on the
+Pi (D16). The verdict and its score are
 written to the run record and telemetry, and the score is kept with the
 sighting's crop so that naming can choose an object's views by it
 (`naming.py`). A switch turns the filter off; the choice of views has its
 own.
 
 **Test**: on made-up candidates with a stand-in judge: one judged *not*
-is not placed; one judged *object* is; one the colour picture does not
-show is placed unjudged; with the switch off, all are placed. Of three
+is not placed; one judged *object* is; one the colour image does not
+show is not placed; with the switch off, all are placed. Of three
 crops of one object with known scores, the two sent are the highest; an
 object with one crop still sends it.
 

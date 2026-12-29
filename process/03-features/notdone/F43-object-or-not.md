@@ -135,8 +135,9 @@ This use stands even if the filter is not kept: it removes nothing.
   different things, so labels must be per tile, by eye, not copied from
   an object's verdict.
 - **Posts and columns are not objects** for this feature's labels (the
-  user, 2026-12-28, said twice). On 2026-12-23 a post was "like a leg";
-  whether today's rule also holds for the catalogue is not settled.
+  user, 2026-12-28, said twice). On 2026-12-23 a post was "like a leg".
+  **Settled 2026-12-29:** not an object, as a general rule; it is in the
+  spec.
 - **Far candidates** are a blur in the 512 by 512 colour picture.
 - **The narrow colour picture** (43 degrees against the depth picture's
   70) shows only some candidates; the rest cannot be judged this way.

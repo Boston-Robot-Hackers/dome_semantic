@@ -426,3 +426,60 @@ it at this driving speed.
   other recording of the same room for `hard01` (`disc3`, `sun01`).
 - Names were not sent in this replay; the naming test above used a
   classifier that had seen every recording.
+
+## TF43.4, two checks on `hard01` with the strict filter (2026-12-29)
+
+Asked for by the user before the filter is built (decision D2).
+Scripts: `prototypes/proto-6/false_views.py`, and `filter_replay.py` with
+`promotion` as its fifth argument. Images:
+`process/07-runs/tf43-replay/hard01-false-views/`.
+
+### Check 1: what the two false objects show
+
+Every accepted candidate placed within 0.25 m of each false object's map
+position was saved (classifier `object_or_not-without-hard01.pt`).
+
+| Object | Position in `map` | Views saved | Shows |
+|---|---|---|---|
+| #9 | (-0.77, -0.84) | 18 | **the Diet Coke can**, in every view, from two sides |
+| #12 | (0.41, -2.04) | 16 | a black chair leg in front of the white heater; 14 of them one view from a standstill at 1.94 m |
+
+(Read from the images by Claude.)
+
+- **#9 is a placed object, counted false by the scorer.** The sheet puts
+  the Diet Coke can at (-1, -1) in `map`; #9 is 0.28 m from that, outside
+  `MATCH_RADIUS_M` (0.25 m). The row was scored "candidate" on #15, a
+  second track of the same can (6 sightings, 1 viewpoint, 0.06 m off).
+- **So the strict filter did not lose the Diet Coke can.** It tracked it
+  twice, about 0.2 m apart. The other kept rows are 0.14 to 0.20 m off
+  their sheet positions; `hard01` was scored with no fitted start pose.
+  The user declined fitting one (2026-12-29, D13), so the scorer's counts
+  stand as printed.
+- **Read by eye:** 5 of 10 placed objects found, 1 false object (the
+  chair leg at the heater). **By the scorer:** 4 of 10 and 2.
+- The one placed object the filter loses is the tape dispenser.
+
+### Check 2: promotion loosened
+
+Four promotion rules, fixed before any result, strict filter, same
+classifier. 333 accepted candidates in each.
+
+| `min_sightings`, `min_viewpoints` | Listed kept (scorer) | False (scorer) | What changed |
+|---|---|---|---|
+| 5, 2 (the package's) | 4 | 2 | reproduces the earlier replay |
+| 3, 2 | 4 | 2 | nothing |
+| 5, 1 | 5 | 2 | #15 (the can's second track) promoted; #18 promoted, a second copy of the photo box |
+| 3, 1 | 5 | 2 | the same as 5, 1 |
+
+- **The number of sightings is not what holds anything back;** the
+  viewpoint rule is.
+- **One viewpoint adds only copies:** the can is then in the catalogue
+  twice (#9 and #15) and the photo box twice (#10 and #18). No new placed
+  object is found, and no new furniture comes in.
+- **Nothing to gain from loosening promotion on this recording.** The can
+  it was meant to bring back was already found (check 1).
+
+### Limits
+
+One recording. The reading of the images is by Claude, not confirmed by
+the user.
