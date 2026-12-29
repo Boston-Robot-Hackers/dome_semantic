@@ -1,9 +1,9 @@
 #!/usr/bin/env python3
 # mac_models — the models behind the Mac's model server, and its entry point
 # Author: Pito Salas and Claude Code
-# Version: 7
+# Version: 8
 # Created: 2026-12-21
-# Updated: 2026-12-23
+# Updated: 2026-12-29
 # Open Source Under MIT license
 """The real models for `server`, run natively on the Mac (F39 H0).
 
@@ -24,7 +24,8 @@ against 4.9 s offline). The first start, which downloads SigLIP, needs
   the crop's embedding. Word embeddings are remembered between requests.
 - *Name:* a vision-language model through `mlx-vlm`, only if `--vlm` names
   one; without it `/name` answers 500. It is given the measured size and
-  asked for JSON: a name, a sentence, and whether it sees one object.
+  asked for JSON: a name, a sentence, and whether it sees one object. It
+  takes one view: a request with a second view is refused with an error (500).
 """
 
 import argparse

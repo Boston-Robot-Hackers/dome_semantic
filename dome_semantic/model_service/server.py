@@ -1,14 +1,15 @@
 #!/usr/bin/env python3
-# server — the Mac's model server: segment, describe, nearest word, name
+# server — the model server: segment, describe, nearest word, name
 # Author: Pito Salas and Claude Code
-# Version: 3
+# Version: 4
 # Created: 2026-12-21
-# Updated: 2026-12-23
+# Updated: 2026-12-29
 # Open Source Under MIT license
-"""A stateless HTTP server in front of the models, for the robot (F39 H0).
+"""A stateless HTTP server in front of the models, for the robot.
 
-It runs natively on the Mac, started by `mac_models`, which holds the models.
-The HTTP layer knows nothing of the models: it takes any object with the
+It is started by a model set: `roboflow_models`, which the robot uses and
+runs on itself, or `mac_models`, which runs natively on the Mac. The HTTP
+layer knows nothing of the models: it takes any object with the
 methods of `ModelSet`, so the tests run it on the Pi with fakes.
 
 Endpoints, all JSON (shapes in `wire`):
@@ -22,8 +23,8 @@ Endpoints, all JSON (shapes in `wire`):
 
 Every reply carries `server_s`, the time the model took. A request that
 cannot be read gets 400, a model that fails 500, each with an `error` text.
-Requests are served on threads; the models are called one at a time,
-under a lock, since one GPU serves them all.
+Requests are served on threads; the model set is called one request at a
+time, under a lock, whichever set it is (`mac_models` has one GPU).
 """
 
 import json

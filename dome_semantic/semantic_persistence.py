@@ -1,9 +1,9 @@
 #!/usr/bin/env python3
 # semantic_persistence — save/restore the semantic map, keyed to SLAM map identity
 # Author: Pito Salas and Claude Code
-# Version: 1
+# Version: 2
 # Created: 2026-12-17
-# Updated: 2026-12-17
+# Updated: 2026-12-29
 # Open Source Under MIT license
 
 """Persists a WorldTracker's confirmed targets to
@@ -17,10 +17,13 @@ WorldTracker.to_json()'s existing bare-list format rather than changing it — t
 tracking core stays free of any "map identity" concept (that's a persistence/ROS-layer
 concern), and the envelope's own map_name is a belt-and-suspenders check: the save path
 is already derived from map_name, but the sanitizing regex is lossy (e.g. "room A" and
-"room#A" both become "room_A"), so a collision is possible. Anything that isn't a
-matching envelope - missing file, wrong map_name, or an unrecognized/pre-map_name-keying
-format - falls back to a fresh tracker with a warning, never a silent merge of targets
-recorded for a different map (style guide: never guess-and-fix a violated expectation).
+"room#A" both become "room_A"), so a collision is possible.
+
+On load, a missing file gives a fresh tracker with no warning. A file that is JSON but
+not an envelope with this map_name (another map's, or an unrecognized or
+pre-map_name-keying format) gives a fresh tracker and a warning, never a silent merge of
+targets recorded for a different map (style guide: never guess-and-fix a violated
+expectation). A file that is not JSON raises.
 """
 
 import json

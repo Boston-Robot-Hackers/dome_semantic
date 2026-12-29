@@ -4,6 +4,7 @@
 # Version: 7
 # Created: 2026-12-20
 # Updated: 2026-12-29
+# Open Source Under MIT license
 """Label-free discovery as the robot drives: proposer, placement,
 association and H1, in time order. Pure numpy, no ROS; the node feeds it.
 

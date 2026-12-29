@@ -4,11 +4,13 @@
 # Version: 4
 # Created: 2026-12-21
 # Updated: 2026-12-29
+# Open Source Under MIT license
 """Conversions for `discovery_node`, kept out of the node so they can be
 tested without a running ROS graph: message types only, no rclpy.
 
-In: TF poses and transforms, the reduced camera info. Out: the
-`DiscoveredObject` message and the RViz markers, both keyed on
+Inputs: TF poses and transforms, the reduced depth camera info and the colour
+camera info. Outputs: pinhole numbers, the `DiscoveredObject` message and the
+RViz markers; the last two are keyed on
 `label_free_discovery_pipeline.status_of`, so the two always agree:
 - grey: a candidate; green: promoted; red: removed by H1; orange: ruled out
   by slam's map (on a wall, or in unknown space).

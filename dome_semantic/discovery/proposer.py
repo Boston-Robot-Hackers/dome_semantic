@@ -1,18 +1,23 @@
 #!/usr/bin/env python3
 # proposer — class-free object candidates from one depth image
 # Author: Pito Salas and Claude Code
-# Version: 3
+# Version: 4
 # Created: 2026-12-20
 # Updated: 2026-12-29
 # Open Source Under MIT license
 """Label-free discovery, step 1: what stands on the floor in one depth image.
 
-Pure numpy and scipy, no ROS; ported unchanged from F38's `prototypes/`.
+Pure numpy and scipy, no ROS.
 Depth pixels on near/far borders are dropped, the rest become points in the
 robot's `base_footprint` frame, points between the floor cut and 1 m are
 dropped onto a top-down grid, and touching cells form clusters. A cluster is
-a candidate when it reaches the floor, is inside the size band, and does not
-touch the image's top or right edge or its poor left band.
+a candidate when it has at least `min_points` depth pixels, reaches the
+floor, is inside the size band, and does not touch the image's top or right
+edge or its poor left band.
+
+`propose_clusters` gives each candidate as a `Cluster`, with the depth
+pixels it was made from, which the object filter needs; `propose` gives the
+candidates alone.
 
 Clustering from above keeps apart two things that stand apart on the floor,
 even when one is in front of the other in the image. Anything lower than the

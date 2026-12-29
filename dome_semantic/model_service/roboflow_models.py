@@ -1,9 +1,9 @@
 #!/usr/bin/env python3
 # roboflow_models — Roboflow's hosted models behind the model server
 # Author: Pito Salas and Claude Code
-# Version: 3
+# Version: 4
 # Created: 2026-12-22
-# Updated: 2026-12-23
+# Updated: 2026-12-29
 # Open Source Under MIT license
 """Describe, nearest word and name through Roboflow's Serverless Cloud API.
 
@@ -13,8 +13,10 @@ in the environment:
 
     python3 -m dome_semantic.model_service.roboflow_models
 
-**Every crop it is given goes to Roboflow over the internet.** Only the crop
-is sent, never the frame around it.
+**Every image it is given to describe or name goes to Roboflow over the
+internet.** With boxes, `/describe` sends only the crops, and `/name` sends
+the box's crop of its first image and all of a second view. `/describe` with
+no boxes sends the whole image.
 
 - *Describe:* CLIP ViT-B/16, one request per crop, several at once: eight
   crops took 0.23 s so, against 0.67 s in one request. These embeddings

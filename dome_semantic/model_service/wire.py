@@ -1,13 +1,14 @@
 #!/usr/bin/env python3
-# wire — what the robot and the Mac's model server send each other
+# wire — what the robot and the model server send each other
 # Author: Pito Salas and Claude Code
-# Version: 3
+# Version: 4
 # Created: 2026-12-21
-# Updated: 2026-12-22
+# Updated: 2026-12-29
 # Open Source Under MIT license
 """The shapes the model server's endpoints take and give, and their packing.
 
-Shared by the robot's client and the Mac's server, so both ends agree.
+Shared by the robot's client and the server, with either model set
+(`roboflow_models` or `mac_models`), so both ends agree.
 Standard library and numpy only.
 
 - Pictures travel as the camera's JPEG bytes, base64 in the JSON.

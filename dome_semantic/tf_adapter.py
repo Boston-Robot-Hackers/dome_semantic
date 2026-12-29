@@ -1,9 +1,9 @@
 #!/usr/bin/env python3
 # tf_adapter — transforms 3D points between TF frames using an injected tf2 Buffer
 # Author: Pito Salas and Claude Code
-# Version: 1
+# Version: 2
 # Created: 2026-12-17
-# Updated: 2026-12-17
+# Updated: 2026-12-29
 # Open Source Under MIT license
 
 """Point transform adapter, ported from dome_vision_ros (F33 T03).
@@ -22,8 +22,9 @@ unavailable".
 The lookup waits up to TF_WAIT_S for the stamp's transform: detections are
 stamped when the camera took the image, about 120 ms before they arrive, but
 odometry TF lags 10-150 ms, so it may still be missing. The wait polls the
-buffer from the calling callback, so the owning node must spin
-in a MultiThreadedExecutor for TF callbacks to keep landing meanwhile.
+buffer from the calling callback, so TF messages must reach the buffer on
+another thread meanwhile: a TF listener on its own node and executor thread
+(as `semantic_map_node` does), or a MultiThreadedExecutor.
 """
 
 import tf2_geometry_msgs  # noqa: F401  registers PointStamped with tf2

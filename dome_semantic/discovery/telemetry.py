@@ -4,6 +4,7 @@
 # Version: 5
 # Created: 2026-12-21
 # Updated: 2026-12-29
+# Open Source Under MIT license
 """The text `discovery_node` logs, built from counts and the pipeline; no ROS.
 
 - `decision_line`: one decision of the catalogue, H1 or the map, with

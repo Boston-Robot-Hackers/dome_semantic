@@ -1,7 +1,7 @@
 #!/usr/bin/env python3
 # crops — a small colour picture of each candidate, for naming it
 # Author: Pito Salas and Claude Code
-# Version: 3
+# Version: 4
 # Created: 2026-12-22
 # Updated: 2026-12-29
 # Open Source Under MIT license
@@ -18,8 +18,12 @@ none when that box is not whole in the colour picture, which sees 43 degrees
 across against the depth picture's 70.
 
 Each crop carries the sharpness of what is inside the box, so a busy
-background does not count, and the candidate's width. The best of an
-object's crops can then be chosen without decoding any again.
+background does not count, the candidate's width, the longer side of its box
+in pixels (`object_px`), and the object classifier's `score`, None here and
+filled in by `label_free_discovery_pipeline`. An object's crops can then be chosen among without
+decoding any again.
+
+`ColourFrame` decodes its image once; the object filter reads the same one.
 """
 
 import io

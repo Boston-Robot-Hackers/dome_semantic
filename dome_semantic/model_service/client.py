@@ -1,26 +1,30 @@
 #!/usr/bin/env python3
-# client — the robot's client for the Mac's model server
+# client — the robot's client for the model server
 # Author: Pito Salas and Claude Code
-# Version: 3
+# Version: 4
 # Created: 2026-12-21
-# Updated: 2026-12-23
+# Updated: 2026-12-29
 # Open Source Under MIT license
-"""Calls the Mac's model server (F39 H0) from the robot. No ROS.
+"""Calls the model server from the robot. No ROS.
 
-Each call returns a `Reply`: the value, the time the model took on the Mac
-(`server_s`) and the whole round trip (`round_trip_s`). Or it raises:
+The server fronts hosted models with either model set, `roboflow_models`
+(what the robot uses) or `mac_models`.
 
-- `ModelServerUnavailable` when the Mac does not answer: connection
+Each call returns a `Reply`: the value, the time the model took as the server
+measured it (`server_s`) and the whole round trip (`round_trip_s`). Or it
+raises:
+
+- `ModelServerUnavailable` when the server does not answer: connection
   refused, a timeout, or a reply that cannot be read. The client then
-  counts the Mac as absent for `retry_after_s`, and every call in that time
-  raises at once, with no request. A missing Mac so costs the robot one
-  timeout per `retry_after_s`, not one per call.
-- `ModelServerError` (of which the above is a kind) when the Mac answers
-  with an error, 400 or 500. That says nothing about the Mac being absent.
+  counts the server as absent for `retry_after_s`, and every call in that
+  time raises at once, with no request. A missing server so costs the robot
+  one timeout per `retry_after_s`, not one per call.
+- `ModelServerError` (of which the above is a kind) when the server answers
+  with an error, 400 or 500. That says nothing about the server being absent.
 
-Callers catch `ModelServerError` and carry on with the existing pipeline
-alone. The calls block for up to `timeout_s`, so callers make them from a
-worker thread, never from the frame loop.
+Callers catch `ModelServerError` and carry on without the answer. The calls
+block for up to `timeout_s`, so callers make them from a worker thread, never
+from the frame loop.
 """
 
 import http.client
@@ -61,12 +65,12 @@ class ModelClient:
         self.timeout_s = timeout_s
         self.retry_after_s = retry_after_s
         self.clock = clock
-        # While the clock reads less than this, the Mac counts as absent.
+        # While the clock reads less than this, the server counts as absent.
         self.absent_until_s: float | None = None
 
     @property
     def is_available(self) -> bool:
-        """False while the Mac counts as absent after a failed call."""
+        """False while the server counts as absent after a failed call."""
         return self.absent_until_s is None or self.clock() >= self.absent_until_s
 
     def health(self) -> dict[str, str]:
@@ -123,7 +127,7 @@ class ModelClient:
         """One request; GET if body is None, else POST. Its JSON reply, with
         `round_trip_s` added.
 
-        Raises ModelServerUnavailable at once while the Mac counts as absent.
+        Raises ModelServerUnavailable at once while the server counts as absent.
         """
         if not self.is_available:
             raise ModelServerUnavailable(

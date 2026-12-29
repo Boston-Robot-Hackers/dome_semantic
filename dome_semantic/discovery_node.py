@@ -4,7 +4,8 @@
 # Version: 10
 # Created: 2026-12-20
 # Updated: 2026-12-29
-"""A first, rough cut of F39's discovery node (part of TF39.4).
+# Open Source Under MIT license
+"""The robot's node for label-free discovery.
 
 Feeds `discovery.label_free_discovery_pipeline.LabelFreeDiscoveryPipeline` from the robot and publishes every
 object it holds, with its status and counts, as a `DiscoveredObjectArray`
@@ -12,33 +13,41 @@ on `/semantic/discovered`, after each placement and each new map. It also
 draws them on `/semantic/discovered/markers` in `map`, coloured by status
 (`discovery_messages`). Ids stay with an object for the run.
 
+Parameters that set the pace: `every_n` (default 5) uses one depth image in
+that many; `idle_s` (default 10.0) is how long with no key scan before what
+is held is placed anyway.
+
 Telemetry, in the log (`discovery.telemetry`): every 10 s one summary
 line, and one line per decision as it is made. A warning comes once when
 depth frames arrive without the camera info.
 
 Naming is off unless the `model_server_url` param is set, since it sends
-pictures of the house to a hosted model. With it, the colour picture
-(`/oak/image/compressed`, `/oak/camera_info`) is read too, each promoted
-object's best crop goes to that server (`discovery.naming`), and the name is
-published with the object.
+images of the house to a hosted model. With it, the colour image is read
+too, one or two views of each promoted object go to that server
+(`discovery.naming`), and the name is published with the object.
 
-With an object classifier (`discovery.object_filter.load_judge`, from the
-`classifier_path` param), each candidate is judged from the colour image,
-which is then read whether or not naming is on:
+With an object classifier (`discovery.object_filter.load_judge`: the
+`classifier_path` param, or the one shipped when it is empty), each
+candidate is judged from the colour image:
 
-- `object_filter` (default on): only accepted candidates are placed.
-- `classifier_views` (default on): naming sends the views scored highest.
+- `object_filter` (default on): only accepted candidates are placed. The
+  colour image is then read whether or not naming is on. A warning comes
+  once when a whole report period's frames had no colour image, since none
+  of their candidates is placed.
+- `classifier_views` (default on): with naming on, the views sent are the
+  highest-scoring ones.
 
 With no classifier, both are off and the node says so once.
 
 With the `run_folder` param set, the run is kept there for scoring
-(`discovery.run_record`): the object list at every report, and each crop
-sent with its answer.
+(`discovery.run_record`): the object list at every report and once more at
+shutdown, each candidate's verdict, and each crop sent with its answer.
 
 Inputs: `/oak/depth` (16UC1 mm), `/oak/depth_small/camera_info` (the full
-picture's pinhole numbers are scaled up from it, as `prototypes/bag_reader`
-does), slam's `/pose` (one message per key scan) and `/map`, and TF (`odom ->
-base_footprint`, `base_footprint -> camera_link`).
+image's pinhole numbers are scaled up from it), slam's `/pose` (one message
+per key scan) and `/map`, and TF (`odom -> base_footprint`, `base_footprint
+-> camera_link`). When the colour image is read: `/oak/image/compressed` and
+`/oak/camera_info`.
 
 Frames before slam's first key scan are skipped: the correction before it
 is not known when the node starts after slam. Started by `robot.launch.py
@@ -292,11 +301,17 @@ class DiscoveryNode(Node):
         """Log the period's summary, then start a new period."""
         self.warn_if_no_colour()
         self.get_logger().info(report_line(self.counts, self.timings_ms, self.pipeline))
-        if self.record is not None and self.pipeline is not None:
-            names = {} if self.namer is None else self.namer.names
-            self.record.save_objects(self.pipeline.objects, names)
+        self.save_object_list()
         self.counts = Counter()
         self.timings_ms = {}
+
+    def save_object_list(self) -> None:
+        """Keep the objects as they stand, when there is a run folder and
+        discovery has started."""
+        if self.record is None or self.pipeline is None:
+            return
+        names = {} if self.namer is None else self.namer.names
+        self.record.save_objects(self.pipeline.objects, names)
 
     def warn_if_no_colour(self) -> None:
         """Warn once when the filter is on and a whole report period's frames
@@ -515,6 +530,8 @@ def main() -> None:
     except (KeyboardInterrupt, ExternalShutdownException):
         pass
     finally:
+        # The timer's last save may be a whole report period old.
+        node.save_object_list()
         node.destroy_node()
         if rclpy.ok():
             rclpy.shutdown()

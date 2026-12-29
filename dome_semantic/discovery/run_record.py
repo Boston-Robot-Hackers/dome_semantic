@@ -9,9 +9,11 @@
 
 - `objects.json`: `{"objects": [...]}`, one record per object as it stood at
   the last save (`object_record`). Written whole each time.
-- `crops/<request>-<object id>.jpg`: each crop sent, in the order answered.
+- `crops/<request>-<object id>.jpg`: each crop sent, in the order answered;
+  a second view sent with it is `...-second.jpg`.
 - `names.jsonl`: one line per answer: the request's number, the object, the
-  crop's file, and the name and description or the error.
+  crop's file (`crop`), the second view's or "" (`second_crop`), and the name
+  and description or the error.
 - `candidates.jsonl`: with the object filter or the choice of views on, one
   line per candidate judged: its image's stamp, where it is in
   `base_footprint`, the verdict and the score. `objects.json` then also has
