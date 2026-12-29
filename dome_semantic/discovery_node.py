@@ -1,7 +1,7 @@
 #!/usr/bin/env python3
 # discovery_node — label-free object discovery live, shown as RViz markers
 # Author: Pito Salas and Claude Code
-# Version: 10
+# Version: 11
 # Created: 2026-12-20
 # Updated: 2026-12-29
 # Open Source Under MIT license
@@ -389,7 +389,7 @@ class DiscoveryNode(Node):
             return None
         return floor_pose(found.transform.translation, found.transform.rotation)
 
-    def start_chain(self, start_s: float) -> bool:
+    def start_pipeline(self, start_s: float) -> bool:
         """Make the pipeline at the first key scan, once the camera's pose is known."""
         try:
             found = self.tf_buffer.lookup_transform(
@@ -417,7 +417,7 @@ class DiscoveryNode(Node):
         if odom_pose is None:
             self.counts["scan_no_tf"] += 1
             return
-        if self.pipeline is None and not self.start_chain(scan_s - 1e-3):
+        if self.pipeline is None and not self.start_pipeline(scan_s - 1e-3):
             return
         if scan_s <= self.pipeline.track.last_stamp_s:
             self.counts["scan_stale"] += 1

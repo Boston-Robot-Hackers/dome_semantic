@@ -1,7 +1,7 @@
 #!/usr/bin/env python3
 # test_discovery_naming — crops of candidates, and asking for their names
 # Author: Pito Salas and Claude Code
-# Version: 3
+# Version: 4
 # Created: 2026-12-22
 # Updated: 2026-12-29
 # Open Source Under MIT license
@@ -11,6 +11,7 @@ No server, no internet, no real picture."""
 
 import io
 from concurrent.futures import wait
+from dataclasses import replace
 
 import numpy as np
 import pytest
@@ -26,7 +27,13 @@ from dome_semantic.discovery.label_free_discovery_pipeline import (
     LabelFreeDiscoveryPipeline,
     LiveTuning,
 )
-from dome_semantic.discovery.naming import ObjectNamer, best_crop, two_views
+from dome_semantic.discovery.naming import (
+    ObjectNamer,
+    best_crop,
+    highest_scoring,
+    two_views,
+    views_to_send,
+)
 from dome_semantic.discovery.objects import Sighting, TrackedObject
 from dome_semantic.discovery.placement import KeyScan, planar_matrix
 from dome_semantic.discovery.proposer import Candidate, Intrinsics
@@ -265,3 +272,85 @@ def test_an_absent_server_is_asked_again_when_it_is_back(namer):
     namer.client.is_available, namer.client.answer = True, CAN
     ask(namer, [tracked])
     assert namer.names == {1: CAN}
+
+
+def scored_crop(score: float | None, sharpness: float = 1.0) -> ObjectCrop:
+    return replace(crop_of(sharpness), score=score)
+
+
+def seen_at(stamp_s: float, crop: ObjectCrop, height_m: float = 0.12) -> Sighting:
+    return Sighting(stamp_s, np.zeros(2), np.ones(2), 0.1, height_m, crop)
+
+
+def object_seen(*sightings: Sighting) -> TrackedObject:
+    tracked = TrackedObject(7, is_promoted=True)
+    for sighting in sightings:
+        tracked.add(sighting)
+    return tracked
+
+
+def test_the_two_highest_scores_a_second_or_more_apart_are_chosen():
+    best, too_soon, apart = scored_crop(0.9), scored_crop(0.8), scored_crop(0.6)
+    tracked = object_seen(
+        seen_at(10.0, best),
+        seen_at(10.5, too_soon),
+        seen_at(11.0, apart),
+        seen_at(20.0, scored_crop(0.55)),
+    )
+    assert highest_scoring(tracked) == (best, apart)
+
+
+@pytest.mark.parametrize(
+    ("other_score", "other_stamp_s"), [(0.8, 10.9), (0.49, 20.0), (None, 20.0)]
+)
+def test_one_scored_view_when_there_is_no_second(other_score, other_stamp_s):
+    best = scored_crop(0.9)
+    tracked = object_seen(
+        seen_at(10.0, best), seen_at(other_stamp_s, scored_crop(other_score))
+    )
+    assert highest_scoring(tracked) == (best,)
+
+
+def test_a_high_score_does_not_bring_in_a_crop_of_the_wrong_size():
+    fits = scored_crop(0.6)
+    tracked = object_seen(
+        seen_at(1.0, fits),
+        seen_at(2.0, scored_crop(0.6)),
+        seen_at(3.0, scored_crop(0.6)),
+        seen_at(9.0, scored_crop(0.99), height_m=0.05),
+    )
+    assert highest_scoring(tracked)[0] is fits
+
+
+@pytest.mark.parametrize("score", [None, 0.49])
+def test_with_no_qualifying_score_the_sharpness_rule_chooses(score):
+    sharpest = scored_crop(score, sharpness=5.0)
+    tracked = object_seen(
+        seen_at(1.0, sharpest), seen_at(5.0, scored_crop(score, sharpness=1.0))
+    )
+    assert highest_scoring(tracked) is None
+    assert views_to_send(tracked, by_score=True) == (sharpest,)
+
+
+def test_scores_count_only_when_views_are_chosen_by_score():
+    sharpest = scored_crop(0.1, sharpness=5.0)
+    surest = scored_crop(0.9, sharpness=1.0)
+    tracked = object_seen(seen_at(1.0, sharpest), seen_at(5.0, surest))
+    assert views_to_send(tracked, by_score=False) == (sharpest,)
+    assert views_to_send(tracked, by_score=True) == (surest,)
+
+
+def test_by_score_an_object_named_from_one_view_is_asked_once_more_with_two(namer):
+    namer.by_score = True
+    tracked = object_seen(seen_at(1.0, scored_crop(0.9)))
+    ask(namer, [tracked])
+    assert namer.client.second_jpegs == [None]
+    # Too soon after the first to be another view.
+    tracked.add(seen_at(1.5, scored_crop(0.95)))
+    assert ask(namer, [tracked]) == []
+    tracked.add(seen_at(3.0, scored_crop(0.7)))
+    [result] = ask(namer, [tracked])
+    assert [crop.score for crop in result.views] == [0.95, 0.7]
+    tracked.add(seen_at(9.0, scored_crop(0.99)))
+    assert ask(namer, [tracked]) == []
+    assert namer.client.requests == 2

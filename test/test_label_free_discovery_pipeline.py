@@ -1,7 +1,7 @@
 #!/usr/bin/env python3
 # test_label_free_discovery_pipeline — the live discovery pipeline on a synthetic depth stream
 # Author: Pito Salas and Claude Code
-# Version: 4
+# Version: 5
 # Created: 2026-12-21
 # Updated: 2026-12-29
 """TF39.4's test, one level below ROS: a fake robot drives past one small
@@ -15,13 +15,24 @@ longer rules it out clears it.
 The box is a vertical cylinder, so it looks the same from every side.
 """
 
+import io
+
 import numpy as np
 import pytest
+from PIL import Image
 
+from dome_semantic.discovery.crops import ColourFrame
 from dome_semantic.discovery.label_free_discovery_pipeline import (
     LabelFreeDiscoveryPipeline,
     LiveTuning,
     status_of,
+)
+from dome_semantic.discovery.object_filter import (
+    ACCEPTED,
+    NO_COLOUR,
+    NOT_SHOWN,
+    REJECTED,
+    ObjectFilter,
 )
 from dome_semantic.discovery.placement import KeyScan, planar_matrix
 from dome_semantic.discovery.proposer import Intrinsics
@@ -155,3 +166,95 @@ def test_an_object_in_unknown_space_is_ruled_out():
     pipeline.set_map(grid_map(around_box))
     (box,) = [tracked for tracked in pipeline.objects if tracked.is_promoted]
     assert status_of(box) == "unknown"
+
+
+class RednessJudge:
+    """An object if the tile has more red in it than blue."""
+
+    def scores(self, tiles: np.ndarray) -> np.ndarray:
+        red = (tiles[..., 0] > 180) & (tiles[..., 2] < 80)
+        blue = (tiles[..., 2] > 180) & (tiles[..., 0] < 80)
+        return np.where(red.sum(axis=(1, 2)) > blue.sum(axis=(1, 2)), 0.9, 0.1)
+
+
+def three_patches_mm() -> np.ndarray:
+    """Three things 1 m ahead: left of the axis, right of it, and further
+    left than the colour picture sees."""
+    depth_mm = np.zeros((ROWS, COLS), dtype=np.uint16)
+    for left_col in (90, 250, 360):
+        depth_mm[190:300, left_col : left_col + 40] = 1000
+    return depth_mm
+
+
+def half_red_frame() -> ColourFrame:
+    """A 512 px colour picture, red left of its middle and blue right of it."""
+    pixels = np.zeros((512, 512, 3), dtype=np.uint8)
+    pixels[:, :256] = (255, 0, 0)
+    pixels[:, 256:] = (0, 0, 255)
+    jpeg = io.BytesIO()
+    Image.fromarray(pixels).save(jpeg, "JPEG", quality=95)
+    return ColourFrame(jpeg.getvalue(), Intrinsics(650.0, 650.0, 256.0, 256.0))
+
+
+def pipeline_after_a_frame(
+    object_filter: ObjectFilter | None, colour: ColourFrame | None
+) -> LabelFreeDiscoveryPipeline:
+    pipeline = LabelFreeDiscoveryPipeline(
+        0.0, CAMERA_IN_BASE, LiveTuning(), object_filter
+    )
+    pose = planar_matrix(0.0, 0.0, 0.0)
+    proposed = pipeline.add_frame(1.0, pose, three_patches_mm(), INTRINSICS, colour)
+    assert proposed == 3
+    return pipeline
+
+
+def held_by_side(pipeline: LabelFreeDiscoveryPipeline) -> list:
+    """The held sightings from left to right."""
+    return sorted(pipeline.held_sightings, key=lambda held: -held.in_base_xy_m[1])
+
+
+def test_a_filtering_pipeline_holds_only_the_accepted_candidates():
+    pipeline = pipeline_after_a_frame(ObjectFilter(RednessJudge()), half_red_frame())
+    [held] = pipeline.held_sightings
+    assert held.in_base_xy_m[1] > 0  # the red, left one
+    assert held.crop.score == pytest.approx(0.9)
+    # The depth picture votes on objects whatever was held from it.
+    assert len(pipeline.held_views) == 1
+
+
+def test_without_colour_a_filtering_pipeline_holds_nothing():
+    pipeline = pipeline_after_a_frame(ObjectFilter(RednessJudge()), None)
+    assert pipeline.held_sightings == []
+    assert len(pipeline.held_views) == 1
+    assert [v.kind for v in pipeline.take_verdicts()] == [NO_COLOUR] * 3
+
+
+def test_a_filter_that_is_not_filtering_holds_all_and_scores_them():
+    object_filter = ObjectFilter(RednessJudge(), is_filtering=False)
+    pipeline = pipeline_after_a_frame(object_filter, half_red_frame())
+    unshown, red, blue = held_by_side(pipeline)
+    assert unshown.crop is None
+    assert red.crop.score == pytest.approx(0.9)
+    assert blue.crop.score == pytest.approx(0.1)
+
+
+def test_with_no_filter_all_are_held_unjudged():
+    pipeline = pipeline_after_a_frame(None, half_red_frame())
+    _, red, blue = held_by_side(pipeline)
+    assert len(pipeline.held_sightings) == 3
+    assert (red.crop.score, blue.crop.score) == (None, None)
+    assert pipeline.take_verdicts() == []
+
+
+def test_each_verdict_is_handed_over_once():
+    pipeline = pipeline_after_a_frame(ObjectFilter(RednessJudge()), half_red_frame())
+    pipeline.add_frame(
+        2.0, planar_matrix(0, 0, 0), three_patches_mm(), INTRINSICS, half_red_frame()
+    )
+    verdicts = pipeline.take_verdicts()
+    assert [v.stamp_s for v in verdicts] == [1.0] * 3 + [2.0] * 3
+    by_side = sorted(verdicts[:3], key=lambda v: -v.y_m)
+    assert [v.kind for v in by_side] == [NOT_SHOWN, ACCEPTED, REJECTED]
+    assert by_side[0].score is None
+    assert all(v.range_m == pytest.approx(np.hypot(v.x_m, v.y_m)) for v in verdicts)
+    assert pipeline.take_verdicts() == []

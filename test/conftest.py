@@ -3,6 +3,13 @@ import pathlib
 
 import pytest
 
+# Tests that start a node must not reach a robot stack running on this
+# machine: they use their own ROS domain and stay on this host. Set before
+# rclpy is imported by any test.
+TEST_DOMAIN_ID = "96"
+os.environ["ROS_DOMAIN_ID"] = TEST_DOMAIN_ID
+os.environ["ROS_AUTOMATIC_DISCOVERY_RANGE"] = "LOCALHOST"
+
 
 @pytest.fixture(autouse=True)
 def set_repo_root_cwd():
