@@ -1,16 +1,23 @@
 # F42 — Rank candidates by how clearly they stand out
 
+**Closed 2026-12-28, not kept.** Tested on what the user had judged on
+`room2` and `hard01` (TF42.2): *top free* does not separate placed objects
+from legs, chairs and non-objects, because the proposer's outline at
+furniture is usually a fragment, not the leg. The user: "I don't think
+this idea works." No code entered the package. Result:
+`process/04-tasks/results/TF42-results.md`.
+
 **Priority**: Medium
 
 **Date Created:** 2026-12-26
 
-**Done:** no
+**Done:** yes
 
 **Tasks File Created:** yes
 
-**Tests Written:** no
+**Tests Written:** no (no code entered the package)
 
-**Test Passing:** no
+**Test Passing:** no (no code entered the package)
 
 **Description**: An object clearly surrounded by background deserves more
 trust than one in a cluttered view with no visible separation (the user's

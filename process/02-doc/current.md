@@ -20,6 +20,10 @@ commands and gotchas.
 - **Tried, not built:** footprints (TF39.15), joining copies (TF39.16;
   waits on a recording with known copies), asking for names later, the
   largest crop alone.
+- **F42 closed, not kept (2026-12-28):** clarity scores from a ring round
+  each candidate do not tell placed objects from legs and chairs. What it
+  found for F39: at furniture the proposer's candidates are mostly
+  fragments, and the kept object is a mix of them. `TF42-results.md`.
 - **The user's view (2026-12-23):** a table is not an object, a table leg
   could be; a post is like a leg, and the footprint is what tells both
   from a wall.
@@ -57,9 +61,6 @@ The order across DOME packages is dome2's `stack/backlog-rank.md`; `make
 
 **Ready, not approved**
 
-- **F42** (rank candidates by how clearly they stand out; written
-  2026-12-26, on the Mac, nothing measured). Its first steps, TF42.0 to
-  TF42.2, need the recordings, which are on the office computer.
 - **TF33.8** Parts B and C, **TF33.9** (Pi
   CPU), **TF33.10** (docs).
 
@@ -74,10 +75,9 @@ The order across DOME packages is dome2's `stack/backlog-rank.md`; `make
 
 - **TF39.9 (from TF39.7):** the 2 s timeout and 30 s absence window; the broad `except
   Exception` in `server.py` (the style guide forbids it).
-- **Can/cup chain vs open-ended (2026-12-20, user):** likely go with
-  open-ended (F39) if it works, the can/cup recognizer being too limited.
-  Both kept for now; F33's open steps get little effort unless they serve
-  F39.
+- **Can/cup detection is deprecated (user, 2026-12-28):** no new work on
+  it. The code stays (`dm semantic`, the detector, F33's tracker); no
+  removal feature. F33's open steps are not to be taken up.
 - **The system-explainer prompt** (`.claude/algorithm.md`): accepted for
   now (2026-12-19), kept local to this repo; not proposed for the j3 kit.
 - **Delete the abandoned `disc2` bag and map**, or keep them.

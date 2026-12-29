@@ -6,19 +6,21 @@
 
 | Step | Title | Status |
 |---|---|---|
-| TF42.0 | Check that depth and colour line up | not done |
-| TF42.1 | Compute the scores, outside the package | not done |
-| TF42.2 | Score the objects already judged, and decide whether to go on | not done |
-| TF42.3 | Pick about 30 objects, two views each | not done |
-| TF42.4 | The sorting sheet, and the user sorts | not done |
-| TF42.5 | Compare, and decide | not done |
-| TF42.6 | The scores in the package | not done |
-| TF42.7 | Rank the kept objects | not done |
-| TF42.8 | Naming takes the clearest crops | not done |
-| TF42.9 | Clear candidates are promoted sooner | not done |
-| TF42.10 | Update the spec and the explainers | not done |
-| TF42.11 | Write the tests | not done |
+| TF42.0 | Check that depth and colour line up | done (2026-12-28): they do, within a few pixels. `TF42-results.md` |
+| TF42.1 | Compute the scores, outside the package | done (2026-12-28): `prototypes/proto-6/`, settings fixed beforehand |
+| TF42.2 | Score the objects already judged, and decide whether to go on | done (2026-12-28): *top free* by the clearest views separates nothing, on `room2` and `hard01`. **The user decided not to go on** ("I don't think this idea works"). `TF42-results.md` |
+| TF42.3 | Pick about 30 objects, two views each | struck (2026-12-28): the idea was not kept at TF42.2 |
+| TF42.4 | The sorting sheet, and the user sorts | struck (2026-12-28): the idea was not kept at TF42.2 |
+| TF42.5 | Compare, and decide | struck (2026-12-28): the idea was not kept at TF42.2 |
+| TF42.6 | The scores in the package | struck (2026-12-28): the idea was not kept at TF42.2 |
+| TF42.7 | Rank the kept objects | struck (2026-12-28): the idea was not kept at TF42.2 |
+| TF42.8 | Naming takes the clearest crops | struck (2026-12-28): the idea was not kept at TF42.2 |
+| TF42.9 | Clear candidates are promoted sooner | struck (2026-12-28): the idea was not kept at TF42.2 |
+| TF42.10 | Update the spec and the explainers | struck (2026-12-28): the idea was not kept at TF42.2 |
+| TF42.11 | Write the tests | struck (2026-12-28): the idea was not kept at TF42.2 |
 
+- **Closed 2026-12-28 at TF42.2:** the idea was not kept, so TF42.3 to
+  TF42.11 are struck and no code entered the package.
 - **TF42.3 to TF42.5 wait on the decision in TF42.2.**
 - **TF42.6 to TF42.11 wait on the decision in TF42.5.**
 - If the idea is not kept at either point, the later steps are struck and
@@ -27,8 +29,8 @@
 Results go in `process/04-tasks/results/TF42-results.md`.
 
 **Needs, for TF42.0 to TF42.5:** the recordings `disc3`, `hard01` and
-`room2` and their sheets. `process/07-runs/` is local to another machine
-and is not on the Mac.
+`room2` and their sheets. All are on the robot (`~/.dome/bags/`,
+`process/07-runs/`), not on the Mac.
 
 ## TF42.0 — Check that depth and colour line up
 
