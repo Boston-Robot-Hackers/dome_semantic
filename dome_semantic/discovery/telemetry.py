@@ -1,10 +1,10 @@
 #!/usr/bin/env python3
 # telemetry — discovery's log lines: one per decision, one per report period
 # Author: Pito Salas and Claude Code
-# Version: 4
+# Version: 5
 # Created: 2026-12-21
 # Updated: 2026-12-29
-"""The text `discovery_node` logs, built from counts and the chain; no ROS.
+"""The text `discovery_node` logs, built from counts and the pipeline; no ROS.
 
 - `decision_line`: one decision of the catalogue, H1 or the map, with
   where the object is and its counts.
@@ -19,7 +19,9 @@
 from collections import Counter
 
 from dome_semantic.discovery import see_through
-from dome_semantic.discovery.live_chain import LiveChain
+from dome_semantic.discovery.label_free_discovery_pipeline import (
+    LabelFreeDiscoveryPipeline,
+)
 from dome_semantic.discovery.naming import NamingResult
 from dome_semantic.discovery.object_filter import VERDICT_KINDS, Verdict
 from dome_semantic.discovery.objects import Decision, TrackedObject
@@ -79,7 +81,9 @@ DECISION_KINDS = (
 )
 
 
-def report_line(counts: Counter, timings_ms: dict, chain: LiveChain | None) -> str:
+def report_line(
+    counts: Counter, timings_ms: dict, pipeline: LabelFreeDiscoveryPipeline | None
+) -> str:
     """One summary of a report period: what came in, what was used, what is held,
     and the catalogue. Counts are for the period; held and objects are now."""
     frames = (
@@ -109,9 +113,9 @@ def report_line(counts: Counter, timings_ms: dict, chain: LiveChain | None) -> s
         f"decisions {decided} | markers={counts['markers']} | "
         f"max/mean {times or 'none'}"
     )
-    if chain is None:
-        return f"{line} | no chain yet"
-    objects = chain.objects
+    if pipeline is None:
+        return f"{line} | no pipeline yet"
+    objects = pipeline.objects
     promoted = sum(tracked.is_promoted for tracked in objects)
     dropped = sum(
         see_through.is_dropped(tracked.hit_frames, tracked.miss_frames)
@@ -119,8 +123,8 @@ def report_line(counts: Counter, timings_ms: dict, chain: LiveChain | None) -> s
     )
     ruled_out = Counter(tracked.structure for tracked in objects)
     return (
-        f"{line} | held sightings={len(chain.held_sightings)} "
-        f"views={len(chain.held_views)} | objects={len(objects)} "
+        f"{line} | held sightings={len(pipeline.held_sightings)} "
+        f"views={len(pipeline.held_views)} | objects={len(objects)} "
         f"promoted={promoted} dropped={dropped} wall={ruled_out['wall']} "
         f"unknown={ruled_out['unknown']}"
     )

@@ -1,9 +1,9 @@
 #!/usr/bin/env python3
 # test_discovery_naming — crops of candidates, and asking for their names
 # Author: Pito Salas and Claude Code
-# Version: 2
+# Version: 3
 # Created: 2026-12-22
-# Updated: 2026-12-23
+# Updated: 2026-12-29
 # Open Source Under MIT license
 """What is cut out of the colour picture, which crop is sent, and what
 happens to an object when the model server answers, fails or is absent.
@@ -22,7 +22,10 @@ from dome_semantic.discovery.crops import (
     ObjectCrop,
     crop_candidates,
 )
-from dome_semantic.discovery.live_chain import LiveChain, LiveTuning
+from dome_semantic.discovery.label_free_discovery_pipeline import (
+    LabelFreeDiscoveryPipeline,
+    LiveTuning,
+)
 from dome_semantic.discovery.naming import ObjectNamer, best_crop, two_views
 from dome_semantic.discovery.objects import Sighting, TrackedObject
 from dome_semantic.discovery.placement import KeyScan, planar_matrix
@@ -105,17 +108,17 @@ def test_a_candidate_not_whole_in_the_picture_has_no_crop(unseen):
 
 
 def test_the_chain_keeps_each_sightings_crop():
-    chain = LiveChain(0.0, CAMERA_IN_BASE, LiveTuning())
+    pipeline = LabelFreeDiscoveryPipeline(0.0, CAMERA_IN_BASE, LiveTuning())
     depth_mm = np.zeros((360, 640), dtype=np.uint16)
     # A patch 1 m ahead, right of the depth lens's axis and reaching the floor.
     depth_mm[190:300, 330:370] = 1000
     depth_lens = Intrinsics(457.7, 457.7, 320.0, 180.0)
     still = (0.0, 0.0, 0.0)
     pose = planar_matrix(*still)
-    assert chain.add_frame(1.0, pose, depth_mm, depth_lens, colour_frame()) == 1
-    assert chain.add_frame(2.0, pose, depth_mm, depth_lens) == 1
-    chain.add_key_scan(KeyScan(3.0, still, still))
-    [tracked] = chain.objects
+    assert pipeline.add_frame(1.0, pose, depth_mm, depth_lens, colour_frame()) == 1
+    assert pipeline.add_frame(2.0, pose, depth_mm, depth_lens) == 1
+    pipeline.add_key_scan(KeyScan(3.0, still, still))
+    [tracked] = pipeline.objects
     assert [s.crop is not None for s in tracked.sightings] == [True, False]
 
 

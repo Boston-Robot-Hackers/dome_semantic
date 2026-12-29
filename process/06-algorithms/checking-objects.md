@@ -265,7 +265,7 @@ or in a Patch too large to be the inside of a small thing
 3. **return** the mean of *agreeing_xy_m*
 
 **Algorithm 7. JUDGE-STRUCTURE.** Give every Object its Map Ruling from the newest
-Occupancy Grid (`live_chain.py:138`).
+Occupancy Grid (`label_free_discovery_pipeline.py:138`).
 
 - **In:** *objects*, every Object of the Catalog, promoted or not
 - **Out:** none; each *tracked.structure* is "unknown", "wall" or none
@@ -595,8 +595,8 @@ Building and maintaining long term spatial models in a dynamic world,"
 |---|---|---|
 | 1. Map Check | `dome_semantic/discovery/structure.py` | `StructureTuning`, `patch_areas_m2`, `StructureMap`, `StructureMap.from_grid`, `StructureMap.is_unmapped`, `StructureMap.is_structure`, `StructureMap.verdict` |
 | 1. Map Check, the usual-height place | `dome_semantic/discovery/objects.py` | `SIZE_SLACK`, `agrees`, `TrackedObject.usual_height_xy_m` |
-| 1. Map Check, when it runs | `dome_semantic/discovery/live_chain.py` | `LiveChain.set_map`, `LiveChain.judge_structure` |
+| 1. Map Check, when it runs | `dome_semantic/discovery/label_free_discovery_pipeline.py` | `LabelFreeDiscoveryPipeline.set_map`, `LabelFreeDiscoveryPipeline.judge_structure` |
 | 2. Hit and Miss Votes | `dome_semantic/discovery/see_through.py` | `SeeThroughTuning`, `Cylinder`, `DepthView`, `cylinder_for`, `window_px`, `pixel_points_in_map`, `frame_verdict`, `add_votes`, `is_dropped` |
-| The order within a batch, both stages | `dome_semantic/discovery/live_chain.py` | `LiveChain.place_held`, `dropped`, `status_of` |
+| The order within a batch, both stages | `dome_semantic/discovery/label_free_discovery_pipeline.py` | `LabelFreeDiscoveryPipeline.place_held`, `dropped`, `status_of` |
 
 Checked against commit `afa0ed7`.

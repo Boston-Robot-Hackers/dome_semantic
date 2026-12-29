@@ -1,14 +1,14 @@
 #!/usr/bin/env python3
-# test_discovery_chain — the live discovery chain on a synthetic depth stream
+# test_label_free_discovery_pipeline — the live discovery pipeline on a synthetic depth stream
 # Author: Pito Salas and Claude Code
-# Version: 3
+# Version: 4
 # Created: 2026-12-21
-# Updated: 2026-12-23
+# Updated: 2026-12-29
 """TF39.4's test, one level below ROS: a fake robot drives past one small
 box on an empty floor, the camera's depth images are rendered by ray
-casting, and the chain must end with one promoted object at the box.
+casting, and the pipeline must end with one promoted object at the box.
 
-Also the map's verdicts as the chain applies them: an object on a long
+Also the map's verdicts as the pipeline applies them: an object on a long
 wall is ruled out, one in unknown space too, and a later map that no
 longer rules it out clears it.
 
@@ -18,7 +18,11 @@ The box is a vertical cylinder, so it looks the same from every side.
 import numpy as np
 import pytest
 
-from dome_semantic.discovery.live_chain import LiveChain, LiveTuning, status_of
+from dome_semantic.discovery.label_free_discovery_pipeline import (
+    LabelFreeDiscoveryPipeline,
+    LiveTuning,
+    status_of,
+)
 from dome_semantic.discovery.placement import KeyScan, planar_matrix
 from dome_semantic.discovery.proposer import Intrinsics
 from dome_semantic.discovery.structure import StructureMap
@@ -87,23 +91,23 @@ def box_depth_m(ray: np.ndarray, box_xy_m: np.ndarray) -> np.ndarray:
     )
 
 
-def drive_past_box() -> LiveChain:
+def drive_past_box() -> LabelFreeDiscoveryPipeline:
     """The fake robot's run: frames from each pose, a key scan after each.
     Odometry is exact, so slam's pose equals the odometry pose."""
-    chain = LiveChain(0.0, CAMERA_IN_BASE, LiveTuning())
+    pipeline = LabelFreeDiscoveryPipeline(0.0, CAMERA_IN_BASE, LiveTuning())
     stamp_s = 0.0
     for pose in ROBOT_POSES:
         depth_mm = render_depth_mm(pose)
         for _ in range(FRAMES_PER_POSE):
             stamp_s += 0.5
-            chain.add_frame(stamp_s, planar_matrix(*pose), depth_mm, INTRINSICS)
+            pipeline.add_frame(stamp_s, planar_matrix(*pose), depth_mm, INTRINSICS)
         stamp_s += 0.5
-        chain.add_key_scan(KeyScan(stamp_s, pose, pose))
-    return chain
+        pipeline.add_key_scan(KeyScan(stamp_s, pose, pose))
+    return pipeline
 
 
 @pytest.fixture(scope="module")
-def driven() -> LiveChain:
+def driven() -> LabelFreeDiscoveryPipeline:
     return drive_past_box()
 
 
@@ -132,22 +136,22 @@ WALL = {(row, BOX_CELL[1]): 100 for row in range(30, 50)}
 
 
 def test_a_wall_under_the_object_rules_it_out_and_a_later_map_clears_it():
-    chain = drive_past_box()
-    chain.take_decisions()
-    chain.set_map(grid_map(WALL))
-    (box,) = [tracked for tracked in chain.objects if tracked.is_promoted]
+    pipeline = drive_past_box()
+    pipeline.take_decisions()
+    pipeline.set_map(grid_map(WALL))
+    (box,) = [tracked for tracked in pipeline.objects if tracked.is_promoted]
     assert status_of(box) == "wall"
-    chain.set_map(grid_map({}))
+    pipeline.set_map(grid_map({}))
     assert status_of(box) == "promoted"
-    kinds = [d.kind for d in chain.take_decisions() if d.object_id == box.object_id]
+    kinds = [d.kind for d in pipeline.take_decisions() if d.object_id == box.object_id]
     assert kinds == ["wall", "cleared"]
 
 
 def test_an_object_in_unknown_space_is_ruled_out():
-    chain = drive_past_box()
+    pipeline = drive_past_box()
     around_box = {
         (BOX_CELL[0] + row, col): -1 for row in range(-2, 3) for col in range(80)
     }
-    chain.set_map(grid_map(around_box))
-    (box,) = [tracked for tracked in chain.objects if tracked.is_promoted]
+    pipeline.set_map(grid_map(around_box))
+    (box,) = [tracked for tracked in pipeline.objects if tracked.is_promoted]
     assert status_of(box) == "unknown"

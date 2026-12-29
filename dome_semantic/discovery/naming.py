@@ -1,7 +1,7 @@
 #!/usr/bin/env python3
 # naming — asks the model server for a name for each promoted object
 # Author: Pito Salas and Claude Code
-# Version: 5
+# Version: 6
 # Created: 2026-12-22
 # Updated: 2026-12-29
 # Open Source Under MIT license
@@ -46,7 +46,7 @@ from dataclasses import dataclass
 import numpy as np
 
 from dome_semantic.discovery.crops import ObjectCrop
-from dome_semantic.discovery.live_chain import status_of
+from dome_semantic.discovery.label_free_discovery_pipeline import status_of
 from dome_semantic.discovery.object_filter import ACCEPT_SCORE
 from dome_semantic.discovery.objects import Sighting, TrackedObject, agrees
 from dome_semantic.model_service.client import (

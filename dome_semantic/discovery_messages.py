@@ -1,15 +1,15 @@
 #!/usr/bin/env python3
 # discovery_messages — discovery's objects to and from ROS messages
 # Author: Pito Salas and Claude Code
-# Version: 3
+# Version: 4
 # Created: 2026-12-21
-# Updated: 2026-12-22
+# Updated: 2026-12-29
 """Conversions for `discovery_node`, kept out of the node so they can be
 tested without a running ROS graph: message types only, no rclpy.
 
 In: TF poses and transforms, the reduced camera info. Out: the
 `DiscoveredObject` message and the RViz markers, both keyed on
-`live_chain.status_of`, so the two always agree:
+`label_free_discovery_pipeline.status_of`, so the two always agree:
 - grey: a candidate; green: promoted; red: removed by H1; orange: ruled out
   by slam's map (on a wall, or in unknown space).
 - over each object that is not a candidate, its id and hit/miss frames
@@ -25,7 +25,7 @@ from sensor_msgs.msg import CameraInfo
 from std_msgs.msg import ColorRGBA
 from visualization_msgs.msg import Marker
 
-from dome_semantic.discovery.live_chain import status_of
+from dome_semantic.discovery.label_free_discovery_pipeline import status_of
 from dome_semantic.discovery.objects import TrackedObject
 from dome_semantic.discovery.proposer import Intrinsics
 from dome_semantic.model_service.wire import Naming

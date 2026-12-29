@@ -1,7 +1,7 @@
 #!/usr/bin/env python3
-# live_chain — the label-free discovery chain, fed one frame at a time
+# label_free_discovery_pipeline — the label-free discovery pipeline, fed one frame at a time
 # Author: Pito Salas and Claude Code
-# Version: 6
+# Version: 7
 # Created: 2026-12-20
 # Updated: 2026-12-29
 """Label-free discovery as the robot drives: proposer, placement,
@@ -79,7 +79,7 @@ class LiveTuning:
     idle_s: float = 10.0
 
 
-class LiveChain:
+class LabelFreeDiscoveryPipeline:
     """Every object found so far, kept current frame by frame."""
 
     def __init__(

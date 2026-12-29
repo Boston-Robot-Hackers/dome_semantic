@@ -1,12 +1,12 @@
 #!/usr/bin/env python3
 # discovery_node — label-free object discovery live, shown as RViz markers
 # Author: Pito Salas and Claude Code
-# Version: 9
+# Version: 10
 # Created: 2026-12-20
 # Updated: 2026-12-29
 """A first, rough cut of F39's discovery node (part of TF39.4).
 
-Feeds `discovery.live_chain.LiveChain` from the robot and publishes every
+Feeds `discovery.label_free_discovery_pipeline.LabelFreeDiscoveryPipeline` from the robot and publishes every
 object it holds, with its status and counts, as a `DiscoveredObjectArray`
 on `/semantic/discovered`, after each placement and each new map. It also
 draws them on `/semantic/discovered/markers` in `map`, coloured by status
@@ -72,7 +72,10 @@ from threadpoolctl import threadpool_limits
 from visualization_msgs.msg import Marker, MarkerArray
 
 from dome_semantic.discovery.crops import ColourFrame
-from dome_semantic.discovery.live_chain import LiveChain, LiveTuning
+from dome_semantic.discovery.label_free_discovery_pipeline import (
+    LabelFreeDiscoveryPipeline,
+    LiveTuning,
+)
 from dome_semantic.discovery.naming import ObjectNamer
 from dome_semantic.discovery.object_filter import (
     ClassifierUnavailable,
@@ -143,7 +146,7 @@ class DiscoveryNode(Node):
         self.tf_executor.add_node(self.tf_node)
         threading.Thread(target=self.spin_tf, daemon=True).start()
         self.small_info: CameraInfo | None = None
-        self.chain: LiveChain | None = None
+        self.pipeline: LabelFreeDiscoveryPipeline | None = None
         self.structure_map: StructureMap | None = None
         self.frame_count = 0
         self.counts: Counter = Counter()
@@ -236,9 +239,9 @@ class DiscoveryNode(Node):
 
     def update_names(self) -> None:
         """Take the names that have come, and ask for the ones missing."""
-        if self.chain is None:
+        if self.pipeline is None:
             return
-        results = self.namer.update(self.chain.objects)
+        results = self.namer.update(self.pipeline.objects)
         for result in results:
             self.get_logger().info(naming_line(result))
             if self.record is not None:
@@ -288,10 +291,10 @@ class DiscoveryNode(Node):
     def report(self) -> None:
         """Log the period's summary, then start a new period."""
         self.warn_if_no_colour()
-        self.get_logger().info(report_line(self.counts, self.timings_ms, self.chain))
-        if self.record is not None and self.chain is not None:
+        self.get_logger().info(report_line(self.counts, self.timings_ms, self.pipeline))
+        if self.record is not None and self.pipeline is not None:
             names = {} if self.namer is None else self.namer.names
-            self.record.save_objects(self.chain.objects, names)
+            self.record.save_objects(self.pipeline.objects, names)
         self.counts = Counter()
         self.timings_ms = {}
 
@@ -312,7 +315,7 @@ class DiscoveryNode(Node):
 
     def log_verdicts(self) -> None:
         """Count, log, keep and time what the classifier said about a frame."""
-        verdicts = self.chain.take_verdicts()
+        verdicts = self.pipeline.take_verdicts()
         if not verdicts:
             return
         self.counts.update(f"judged_{verdict.kind}" for verdict in verdicts)
@@ -336,7 +339,7 @@ class DiscoveryNode(Node):
         )
 
     def held_counts(self) -> tuple[int, int]:
-        return len(self.chain.held_sightings), len(self.chain.held_views)
+        return len(self.pipeline.held_sightings), len(self.pipeline.held_views)
 
     def count_placement(
         self, kind: str, held_before: tuple[int, int], started_s: float
@@ -350,8 +353,8 @@ class DiscoveryNode(Node):
         self.log_decisions()
 
     def log_decisions(self) -> None:
-        by_id = {tracked.object_id: tracked for tracked in self.chain.objects}
-        for decision in self.chain.take_decisions():
+        by_id = {tracked.object_id: tracked for tracked in self.pipeline.objects}
+        for decision in self.pipeline.take_decisions():
             self.counts[f"decision_{decision.kind}"] += 1
             tracked = by_id.get(decision.object_id)
             self.get_logger().info(decision_line(decision, tracked))
@@ -372,7 +375,7 @@ class DiscoveryNode(Node):
         return floor_pose(found.transform.translation, found.transform.rotation)
 
     def start_chain(self, start_s: float) -> bool:
-        """Make the chain at the first key scan, once the camera's pose is known."""
+        """Make the pipeline at the first key scan, once the camera's pose is known."""
         try:
             found = self.tf_buffer.lookup_transform(
                 "base_footprint", "camera_link", Time(), TF_WAIT
@@ -384,11 +387,11 @@ class DiscoveryNode(Node):
         ) as error:
             self.get_logger().warning(f"no camera pose yet: {error}")
             return False
-        self.chain = LiveChain(
+        self.pipeline = LabelFreeDiscoveryPipeline(
             start_s, full_matrix(found.transform), self.tuning, self.object_filter
         )
         if self.structure_map is not None:
-            self.chain.set_map(self.structure_map)
+            self.pipeline.set_map(self.structure_map)
         self.get_logger().info("first key scan: discovery started")
         return True
 
@@ -399,9 +402,9 @@ class DiscoveryNode(Node):
         if odom_pose is None:
             self.counts["scan_no_tf"] += 1
             return
-        if self.chain is None and not self.start_chain(scan_s - 1e-3):
+        if self.pipeline is None and not self.start_chain(scan_s - 1e-3):
             return
-        if scan_s <= self.chain.track.last_stamp_s:
+        if scan_s <= self.pipeline.track.last_stamp_s:
             self.counts["scan_stale"] += 1
             self.get_logger().warning(
                 f"key scan at {scan_s:.3f} is not after the last one placed; skipped"
@@ -411,7 +414,7 @@ class DiscoveryNode(Node):
         scan = KeyScan(scan_s, odom_pose, map_pose)
         self.counts["scan_added"] += 1
         held_before, started_s = self.held_counts(), time.monotonic()
-        self.chain.add_key_scan(scan)
+        self.pipeline.add_key_scan(scan)
         self.count_placement("key", held_before, started_s)
         self.publish_state()
 
@@ -428,9 +431,9 @@ class DiscoveryNode(Node):
         self.structure_map = StructureMap.from_grid(
             values, grid.info.resolution, (origin.position.x, origin.position.y)
         )
-        if self.chain is None:
+        if self.pipeline is None:
             return
-        self.chain.set_map(self.structure_map)
+        self.pipeline.set_map(self.structure_map)
         self.time_ms("map", started_s)
         self.log_decisions()
         self.publish_state()
@@ -442,7 +445,7 @@ class DiscoveryNode(Node):
             self.counts["frame_no_info"] += 1
             self.warn_if_no_info()
             return
-        if self.chain is None:
+        if self.pipeline is None:
             self.counts["frame_no_chain"] += 1
             return
         if self.frame_count % self.every_n:
@@ -459,7 +462,7 @@ class DiscoveryNode(Node):
         )
         frame_s = stamp_s(depth.header)
         started_s = time.monotonic()
-        self.counts["proposed"] += self.chain.add_frame(
+        self.counts["proposed"] += self.pipeline.add_frame(
             frame_s,
             planar_matrix(*odom_pose),
             depth_mm,
@@ -470,7 +473,7 @@ class DiscoveryNode(Node):
         self.log_verdicts()
         self.counts["frame_used"] += 1
         held_before, started_s = self.held_counts(), time.monotonic()
-        if self.chain.place_if_idle(frame_s):
+        if self.pipeline.place_if_idle(frame_s):
             self.count_placement("idle", held_before, started_s)
             self.publish_state()
 
@@ -480,7 +483,7 @@ class DiscoveryNode(Node):
         found = DiscoveredObjectArray(
             objects=[
                 object_message(tracked, self.naming_of(tracked))
-                for tracked in self.chain.objects
+                for tracked in self.pipeline.objects
             ]
         )
         found.header.frame_id, found.header.stamp = "map", stamp
@@ -492,7 +495,7 @@ class DiscoveryNode(Node):
 
     def publish_markers(self, stamp) -> None:
         array = MarkerArray(markers=[Marker(action=Marker.DELETEALL)])
-        for tracked in self.chain.objects:
+        for tracked in self.pipeline.objects:
             array.markers.extend(
                 object_markers(tracked, stamp, self.naming_of(tracked))
             )

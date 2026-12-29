@@ -1,7 +1,7 @@
 #!/usr/bin/env python3
 # run_record — what a discovery run leaves on disk, to be scored afterwards
 # Author: Pito Salas and Claude Code
-# Version: 3
+# Version: 4
 # Created: 2026-12-23
 # Updated: 2026-12-29
 # Open Source Under MIT license
@@ -26,7 +26,7 @@ from collections import Counter
 from dataclasses import asdict
 from pathlib import Path
 
-from dome_semantic.discovery.live_chain import status_of
+from dome_semantic.discovery.label_free_discovery_pipeline import status_of
 from dome_semantic.discovery.naming import NamingResult
 from dome_semantic.discovery.object_filter import Verdict
 from dome_semantic.discovery.objects import TrackedObject

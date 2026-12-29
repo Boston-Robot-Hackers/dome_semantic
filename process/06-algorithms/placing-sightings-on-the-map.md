@@ -341,7 +341,7 @@ now covers (`placement.py:164`).
       *item.intrinsics*, *camera_in_map* and its inverse
 
 **Algorithm 7. PLACE-IF-IDLE.** Keep the last Correction when no Key Scan has come for
-10 s, and place what is held (`live_chain.py:118`).
+10 s, and place what is held (`label_free_discovery_pipeline.py:118`).
 
 - **In:** *now_s*, the timestamp of the newest Depth Image, s
 - **In:** the Held Sightings and Held Depth Frames, and the Correction
@@ -413,7 +413,7 @@ world," *Journal of Open Source Software* 6(61), 2783, 2021.
 |---|---|---|
 | 1. Correction Track | `dome_semantic/discovery/placement.py` | `KeyScan`, `CorrectionTrack`, `CorrectionTrack.add`, `CorrectionTrack.hold`, `CorrectionTrack.at`, `planar_matrix` |
 | 2. Hold and Place | `dome_semantic/discovery/placement.py` | `HeldSighting`, `HeldView`, `split_ready`, `place_ready`, `place_ready_views` |
-| 2. Hold and Place, the standing-still rule | `dome_semantic/discovery/live_chain.py` | `LiveChain.add_key_scan`, `LiveChain.place_if_idle`, `LiveChain.place_held` |
+| 2. Hold and Place, the standing-still rule | `dome_semantic/discovery/label_free_discovery_pipeline.py` | `LabelFreeDiscoveryPipeline.add_key_scan`, `LabelFreeDiscoveryPipeline.place_if_idle`, `LabelFreeDiscoveryPipeline.place_held` |
 | 2. Hold and Place, the start of the run | `dome_semantic/discovery_node.py` | `start_chain`, `take_key_scan`, `take_depth` |
 
 Checked against commit `47857d4`.

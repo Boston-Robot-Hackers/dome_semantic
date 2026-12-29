@@ -588,11 +588,11 @@ Recognition*, vol. 3, 314–317, 2000.
 |---|---|---|
 | Cropping | `dome_semantic/discovery/crops.py` | `ColourFrame`, `ObjectCrop`, `candidate_box_px`, `crop_square`, `crop_candidates` |
 | Cropping, pairing the two pictures | `dome_semantic/discovery_node.py` | `colour_frame` |
-| Cropping, keeping each Crop with its Sighting | `dome_semantic/discovery/live_chain.py` | `add_frame` |
+| Cropping, keeping each Crop with its Sighting | `dome_semantic/discovery/label_free_discovery_pipeline.py` | `add_frame` |
 | Choosing the Views | `dome_semantic/discovery/naming.py` | `SHARP_SHARE`, `VIEW_APART_M`, `usable_sightings`, `best_crop`, `two_views`, `views_to_send` |
 | Choosing the Views | `dome_semantic/discovery/objects.py` | `TrackedObject`, `Sighting`, `agrees` |
 | Asking for the Name | `dome_semantic/discovery/naming.py` | `ObjectNamer` |
-| Asking for the Name, status | `dome_semantic/discovery/live_chain.py` | `status_of` |
+| Asking for the Name, status | `dome_semantic/discovery/label_free_discovery_pipeline.py` | `status_of` |
 | Asking for the Name, each round | `dome_semantic/discovery_node.py` | `update_names` |
 | Asking for the Name, requests | `dome_semantic/model_service/client.py`, `dome_semantic/model_service/wire.py` | `ModelClient`, `Naming` |
 | Asking for the Name, Model Server | `dome_semantic/model_service/server.py`, `dome_semantic/model_service/roboflow_models.py`, `dome_semantic/model_service/model_common.py` | `name_reply`, `RoboflowModels`, `side_by_side`, `json_answer` |

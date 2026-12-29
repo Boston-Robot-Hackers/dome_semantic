@@ -321,6 +321,6 @@ Academic Press, 1988.
 | Stage | File | Function or class |
 |---|---|---|
 | Association and Promotion | `dome_semantic/discovery/objects.py` | `AssociationTuning`, `Sighting`, `TrackedObject`, `gate_for`, `count_viewpoints`, `ObjectCatalogue.add`, `ObjectCatalogue.overlapping_pair`, `ObjectCatalogue.settle` |
-| Association and Promotion, the order within a batch | `dome_semantic/discovery/live_chain.py` | `LiveChain.place_held` |
+| Association and Promotion, the order within a batch | `dome_semantic/discovery/label_free_discovery_pipeline.py` | `LabelFreeDiscoveryPipeline.place_held` |
 
 Checked against commit `47857d4`.
