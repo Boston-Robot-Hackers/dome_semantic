@@ -18,6 +18,10 @@ commands and gotchas.
   floor. The two extra: a second object on one box, and a figure the
   robot knocked over and pushed. One wrong name ("ottoman"). No answer
   sheet and no bag, so no score and no replay.
+- **`room2hard`, the hard cases, scored (2026-12-29):** of 12 listed, 6
+  kept live and 8 replayed. Missed both ways: a glass paperweight, a book
+  against a wall, a little statue. A can touching a brick is one object;
+  the user wants two. `TF39-results.md`.
 - **Also live for the first time in `disc4`, unscored:** the post rule
   (TF39.14), Qwen3.5 2B and two-view naming (TF39.13).
 - **F44 closed (2026-12-29):** one subpackage per Subsystem, four
@@ -48,11 +52,12 @@ commands and gotchas.
 
 ### Next
 
-**F39, approved to start: TF39.12 only** (user, 2026-12-23). Left in it:
-the hard cases recorded in the second room, the robot starting on a mark,
-scored against a sheet with the filter on; record a bag. Voting on names
-and the CLIP check (TF39.13) are proposed, not approved. TF39.8 (whole
-frames) is on hold.
+**F39, approved to start: TF39.12 only** (user, 2026-12-23). Its runs are
+done: `hard01`, `room2` and `room2hard` scored, live and replayed. Open
+from `room2hard`, none approved: why live keeps fewer than the replay;
+two touching things as two objects; the three things missed. Voting on
+names and the CLIP check (TF39.13) are proposed, not approved. TF39.8
+(whole frames) is on hold.
 
 **F43, left before it can close:**
 

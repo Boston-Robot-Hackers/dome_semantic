@@ -702,3 +702,35 @@ filter and no names, the base stack running beside it; once with
 - **Not measured:** the 900 ms hold at 88 objects of TF39.5 was on the
   node, which this replay does not run; no live run with the cap yet.
 
+## TF39.12 — The hard cases in the second room: `room2hard` (2026-12-29)
+
+Live with `dm discover`, 12 minutes, the object filter, the choice of
+views and the reading cap on; then the bag replayed through the package
+with the filter, no names. 12 listed things, given by the user by voice;
+the room's other things were not listed. Local write-up:
+`process/07-runs/room2hard/results.md`.
+
+| Measure | Live | Replayed |
+|---|---|---|
+| Listed kept, of 12 | 6 | 8 |
+| Sharing an object | 1 | 1 |
+| Dropped | 2 | 0 |
+| Candidate only | 1 | 0 |
+| Nothing there | 2 | 3 |
+| Promoted on no row | 2 | 1 |
+
+- **Missed both ways:** a glass paperweight, a book leaning against a
+  wall, a little statue.
+- **Kept on the replay only:** a wooden box about 7 cm high, a tape
+  dispenser. Not looked into.
+- **A can touching a brick is one object,** named "brick"; the user wants
+  two. The brick was taken away half way and the object stayed, since
+  the can did.
+- **Names of the 6 kept live:** 2 right, 1 acceptable, 3 wrong
+  ("wheelchair" for a tape measure, "toy" for a box with a toy behind
+  it, "brick").
+- **No named promoted object is a wall, a leg or empty floor.** One
+  promoted object live has no crop and is not identified.
+- The robot started on a mark; the things in line ahead read 0.12 m to
+  the right of the sheet.
+
