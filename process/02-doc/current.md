@@ -6,30 +6,31 @@ commands and gotchas.
 
 ## Open
 
-### Status when we left off (2026-12-23)
+### Status when we left off (2026-12-29)
 
-- **Built this session, none of it run live:** the unknown-space rule
-  spares a post (TF39.14); naming with Qwen3.5 2B; two views of an object
-  in one naming request, at most two requests an object (TF39.13 in
-  part); the scorer takes the start pose. Rebuild `dome_semantic` before
-  the next run. Numbers: `TF39-results.md`.
-- **`room2` scored:** 4 of 4 free-standing objects kept, live and
-  replayed; 14 others kept, of which the user judged 5 not objects, 5
-  table legs, 2 one black thing, 1 a post. Local write-up:
-  `process/07-runs/room2/results.md`.
+- **F43 (object or not) is in the package and has run live.** A small
+  classifier on the Pi judges each candidate before placement; strict
+  filter, and naming's two views chosen by its score (D1, D15, D16).
+  Replayed: `room2` 4 of 4 kept and 0 false (15 without); `hard01` 4 of
+  10 and 2 (6 and 9 without). `TF43-results.md`.
+- **First live run with the filter, `disc4` (2026-12-29):** 10 promoted
+  and named for about 8 things on the floor; none a wall, leg or empty
+  floor. The two extra: a second object on one box, and a figure the
+  robot knocked over and pushed. One wrong name ("ottoman"). No answer
+  sheet and no bag, so no score and no replay.
+- **Also live for the first time in `disc4`, unscored:** the post rule
+  (TF39.14), Qwen3.5 2B and two-view naming (TF39.13).
+- **F44 closed (2026-12-29):** one subpackage per Subsystem, four
+  explainers and the overview, checked against `11a16f9`. Full suite on
+  the Pi: 20 files, 401 passed. Entry points are in `dome_semantic.ros`:
+  rebuild `dome_semantic` before the next run.
+- **F42 closed, not kept (2026-12-28).** `TF42-results.md`.
 - **Tried, not built:** footprints (TF39.15), joining copies (TF39.16;
   waits on a recording with known copies), asking for names later, the
   largest crop alone.
-- **F42 closed, not kept (2026-12-28):** clarity scores from a ring round
-  each candidate do not tell placed objects from legs and chairs. What it
-  found for F39: at furniture the proposer's candidates are mostly
-  fragments, and the kept object is a mix of them. `TF42-results.md`.
-- **The user's view (2026-12-23):** a table is not an object, a table leg
-  could be; a post is like a leg, and the footprint is what tells both
-  from a wall.
+- **The user's view:** a table is not an object, a table leg could be
+  (2026-12-23); a post or column is not an object (D3, 2026-12-28).
 - **`process/07-runs/` and `prototypes/` are gitignored,** local only.
-- **Explainers (F44, 2026-12-29):** four, one per `discovery/` subpackage,
-  plus the overview, checked against `11a16f9`.
 - **Questions for the user:** is "statue", "white block" or "small Buddha
   figurine" acceptable on the `room2` sheet; "beer can" for the Fresca
   can; is the black thing one object or two, and what; is "table"
@@ -40,29 +41,31 @@ commands and gotchas.
 - **Standing-still slowdown: diagnosed, fix waiting on the user's go:**
   `max_readings` in `SeeThroughTuning`, sampling at most 1,500 pixels a
   patch (290 to 112 ms a batch on `sun01`, statuses unchanged).
-- **Run, until dome2 F26 (`dm discover`):** `bl dome2 explore.launch.py
-  --map_name <new> --explorer False --goals person`; `bl dome_vision_ros
-  robot.launch.py --detection false`; check slam is active; `python3 -m
-  dome_semantic.model_service.roboflow_models`; `bl dome_semantic
-  robot.launch.py --unit discovery --model_server_url
-  http://127.0.0.1:8765`. One pipeline per run: discovery or can/cup.
-  A live run may send its photos to Roboflow (user, 2026-12-22).
+- **Run:** `dm discover MAP=<new>` (dome2; its F26 is still open there).
+  One pipeline per run: discovery or can/cup. A live run may send its
+  photos to Roboflow (user, 2026-12-22).
 - **Commands for the user:** each alone on a line, with `# pi` or `# vm`.
 
 ### Next
 
-**Approved to start: TF39.12 only** (user, 2026-12-23). Left in it: the
-hard cases recorded in the second room, the robot starting on a mark; then
-a live run with the rules above. Voting on names and the CLIP check
-(TF39.13) are proposed, not approved. TF39.8 (whole frames) is on hold.
-The order across DOME packages is dome2's `stack/backlog-rank.md`; `make
--C ~/ros2_ws/src/dome2 backlog`.
+**F39, approved to start: TF39.12 only** (user, 2026-12-23). Left in it:
+the hard cases recorded in the second room, the robot starting on a mark,
+scored against a sheet with the filter on; record a bag. Voting on names
+and the CLIP check (TF39.13) are proposed, not approved. TF39.8 (whole
+frames) is on hold.
 
-**F44 (package layout) closed 2026-12-29:** the full suite on the Pi, 20
-files, 401 passed. Left over: the PDF of *Finding Candidates in a Frame*
-is not built (no Node.js on the Pi); its figure is in `img/`. Rebuild
-`dome_semantic` before the next run: the entry points moved to
-`dome_semantic.ros`.
+**F43, left before it can close:**
+
+- TF43.7: the PDFs are not built (no Node.js on the Pi), the figures of
+  *Naming Objects* are not regenerated, the user has not read the
+  explainers.
+- TF43.1: the user judging tiles again after some days, not done.
+- From `disc4`, not looked into: 194 candidates with no colour image; a
+  thing that moves during a run becomes two objects.
+
+The order across DOME packages is dome2's `stack/backlog-rank.md`; `make
+-C ~/ros2_ws/src/dome2 backlog`. Its "Now" for F43 is out of date (it
+stops at TF43.4); only the user changes that file.
 
 **Ready, not approved**
 

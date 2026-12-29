@@ -3,6 +3,25 @@
 Completed-work log, moved out of `current.md` to keep session handoff lean.
 New entries go at the top, newest first; older entries below are in date order.
 
+## 2026-12-29 — F43 built and run live; F44 closed
+
+- **F43:** 650 tiles labelled by the user; a classifier on ONNX Runtime
+  in the package, before placement, strict (TF43.6). 54 new tests.
+  Replays and the `disc4` live run: `TF43-results.md`.
+- **F44:** the code moved into `tracker/`, `discovery/{frame,catalogue,
+  naming,record}/` and `ros/`; an import-rule test; seven explainers
+  became four. Full suite on the Pi: 401 passed.
+- **I02 closed:** the object list is saved at shutdown.
+- `LiveChain` became `LabelFreeDiscoveryPipeline`.
+
+## 2026-12-28 — F42 closed, not kept
+
+- Clarity scores from a ring round each candidate do not tell placed
+  objects from legs and chairs. At furniture the proposer's candidates
+  are mostly fragments, and the kept object is a mix of them.
+  `TF42-results.md`.
+- Can/cup detection deprecated by the user: no new work, the code stays.
+
 ## 2026-12-23 — F39: the second room, posts, two-view naming
 
 - **TF39.12:** scorer built; `disc3`, `sun01`, `name01`, `hard01` (6 of
