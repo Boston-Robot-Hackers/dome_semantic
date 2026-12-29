@@ -1,9 +1,9 @@
 #!/usr/bin/env python3
 # crops — a small colour picture of each candidate, for naming it
 # Author: Pito Salas and Claude Code
-# Version: 2
+# Version: 3
 # Created: 2026-12-22
-# Updated: 2026-12-23
+# Updated: 2026-12-29
 # Open Source Under MIT license
 """Cuts each candidate out of the colour picture taken with its depth frame.
 
@@ -24,6 +24,7 @@ object's crops can then be chosen without decoding any again.
 
 import io
 from dataclasses import dataclass
+from functools import cached_property
 from itertools import product
 
 import numpy as np
@@ -49,6 +50,11 @@ class ColourFrame:
     jpeg: bytes
     intrinsics: Intrinsics
 
+    @cached_property
+    def image(self) -> Image.Image:
+        """The image decoded, once for everything that reads it."""
+        return Image.open(io.BytesIO(self.jpeg)).convert("RGB")
+
 
 @dataclass(frozen=True, eq=False)
 class ObjectCrop:
@@ -63,6 +69,8 @@ class ObjectCrop:
     width_m: float
     # The longer side of the candidate's box in the picture.
     object_px: float
+    # The object classifier's score for this sighting; None when not judged.
+    score: float | None = None
 
 
 def candidate_box_px(
@@ -117,12 +125,11 @@ def crop_candidates(
     """One crop per candidate, None for those the picture does not show whole."""
     if not candidates:
         return []
-    picture = Image.open(io.BytesIO(frame.jpeg)).convert("RGB")
     boxes = [
         candidate_box_px(candidate, camera_in_base, frame.intrinsics)
         for candidate in candidates
     ]
     return [
-        None if box is None else crop_square(picture, box, candidate.width_m)
+        None if box is None else crop_square(frame.image, box, candidate.width_m)
         for box, candidate in zip(boxes, candidates, strict=True)
     ]

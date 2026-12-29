@@ -1,9 +1,9 @@
 #!/usr/bin/env python3
 # run_record — what a discovery run leaves on disk, to be scored afterwards
 # Author: Pito Salas and Claude Code
-# Version: 2
+# Version: 3
 # Created: 2026-12-23
-# Updated: 2026-12-23
+# Updated: 2026-12-29
 # Open Source Under MIT license
 """A run's folder: the object list, and every crop sent for a name. No ROS.
 
@@ -12,16 +12,23 @@
 - `crops/<request>-<object id>.jpg`: each crop sent, in the order answered.
 - `names.jsonl`: one line per answer: the request's number, the object, the
   crop's file, and the name and description or the error.
+- `candidates.jsonl`: with the object filter or the choice of views on, one
+  line per candidate judged: its image's stamp, where it is in
+  `base_footprint`, the verdict and the score. `objects.json` then also has
+  `candidate_counts`: all of them, and how many of each verdict.
 
 `scoring` reads `objects.json`; the crops are for a person, to see why a
 name came out as it did.
 """
 
 import json
+from collections import Counter
+from dataclasses import asdict
 from pathlib import Path
 
 from dome_semantic.discovery.live_chain import status_of
 from dome_semantic.discovery.naming import NamingResult
+from dome_semantic.discovery.object_filter import Verdict
 from dome_semantic.discovery.objects import TrackedObject
 from dome_semantic.model_service.wire import Naming
 
@@ -49,6 +56,7 @@ class RunRecord:
     def __init__(self, folder: Path):
         self.folder = folder
         self.request_count = 0
+        self.candidate_counts: Counter = Counter()
         (folder / "crops").mkdir(parents=True, exist_ok=True)
 
     def save_naming(self, result: NamingResult) -> None:
@@ -70,12 +78,21 @@ class RunRecord:
         with (self.folder / "names.jsonl").open("a") as names:
             names.write(json.dumps(answer) + "\n")
 
+    def save_verdicts(self, verdicts: list[Verdict]) -> None:
+        """Keep each candidate's verdict, and count them."""
+        with (self.folder / "candidates.jsonl").open("a") as candidates:
+            for verdict in verdicts:
+                candidates.write(json.dumps(asdict(verdict)) + "\n")
+                self.candidate_counts["candidates"] += 1
+                self.candidate_counts[verdict.kind] += 1
+
     def save_objects(
         self, objects: list[TrackedObject], names: dict[int, Naming]
     ) -> None:
         records = [
             object_record(tracked, names.get(tracked.object_id)) for tracked in objects
         ]
-        (self.folder / "objects.json").write_text(
-            json.dumps({"objects": records}, indent=1)
-        )
+        content: dict = {"objects": records}
+        if self.candidate_counts:
+            content["candidate_counts"] = dict(self.candidate_counts)
+        (self.folder / "objects.json").write_text(json.dumps(content, indent=1))

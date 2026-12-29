@@ -12,7 +12,7 @@
 | TF43.3 | Train, and test on a room held back | done (2026-12-28): trained, each recording held out, 65 of 83 found and 31 of 567 let through; `room2` 8 of 12 and 3 of 113. Some labels look inconsistent; a second look proposed. Waiting on the user's decision. `TF43-results.md` |
 | TF43.4 | Replay with the filter, score, and name from the best views | done (2026-12-29): strict filter before association: `room2` 4 of 4 placed kept and 0 on no row (15 without); `hard01` 4 of 10 and 2 (6 and 9 without). Naming: 43 targets, all placed things. Waiting on the user's decision. `TF43-results.md` **Decided by the user 2026-12-29 (D1): strict filter and the choice of views; a post or column is not an object (D3). Two checks on `hard01` done: one of its two false objects is the Diet Coke can, 0.28 m from its sheet position; loosening promotion adds only copies. Promotion stays at 5 sightings from 2 viewpoints with the filter on (user, D15).** |
 | TF43.5 | Decide where it runs | done (2026-12-29): the user decided, on the Pi beside the proposer, with no further measurement (D16). The camera is not looked into. Known cost from TF43.4: about 160 ms a processed frame, 31% of one core at one frame in five |
-| TF43.6 | The filter in the package | not done |
+| TF43.6 | The filter in the package | built (2026-12-29): the filter, the choice of views, records, switches, and the classifier on ONNX Runtime with its file in the package (D22, D23). `room2` replayed through the package: with the held-out classifier the prototype's numbers; with the shipped file 4 of 4 kept, 0 false. The node not yet built or run on the robot. `TF43-results.md` |
 | TF43.7 | Update the spec and the explainers | not done |
 | TF43.8 | Write the tests | not done |
 

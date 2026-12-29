@@ -1,9 +1,9 @@
 #!/usr/bin/env python3
 # discovery_node — label-free object discovery live, shown as RViz markers
 # Author: Pito Salas and Claude Code
-# Version: 8
+# Version: 9
 # Created: 2026-12-20
-# Updated: 2026-12-23
+# Updated: 2026-12-29
 """A first, rough cut of F39's discovery node (part of TF39.4).
 
 Feeds `discovery.live_chain.LiveChain` from the robot and publishes every
@@ -21,6 +21,15 @@ pictures of the house to a hosted model. With it, the colour picture
 (`/oak/image/compressed`, `/oak/camera_info`) is read too, each promoted
 object's best crop goes to that server (`discovery.naming`), and the name is
 published with the object.
+
+With an object classifier (`discovery.object_filter.load_judge`, from the
+`classifier_path` param), each candidate is judged from the colour image,
+which is then read whether or not naming is on:
+
+- `object_filter` (default on): only accepted candidates are placed.
+- `classifier_views` (default on): naming sends the views scored highest.
+
+With no classifier, both are off and the node says so once.
 
 With the `run_folder` param set, the run is kept there for scoring
 (`discovery.run_record`): the object list at every report, and each crop
@@ -65,6 +74,11 @@ from visualization_msgs.msg import Marker, MarkerArray
 from dome_semantic.discovery.crops import ColourFrame
 from dome_semantic.discovery.live_chain import LiveChain, LiveTuning
 from dome_semantic.discovery.naming import ObjectNamer
+from dome_semantic.discovery.object_filter import (
+    ClassifierUnavailable,
+    ObjectFilter,
+    load_judge,
+)
 from dome_semantic.discovery.placement import KeyScan, planar_matrix
 from dome_semantic.discovery.run_record import RunRecord
 from dome_semantic.discovery.structure import StructureMap
@@ -72,6 +86,7 @@ from dome_semantic.discovery.telemetry import (
     decision_line,
     naming_line,
     report_line,
+    verdicts_line,
 )
 from dome_semantic.discovery_messages import (
     colour_intrinsics,
@@ -160,10 +175,46 @@ class DiscoveryNode(Node):
         server_url = self.declare_parameter("model_server_url", "").value
         if server_url:
             self.start_naming(server_url)
+        self.object_filter: ObjectFilter | None = None
+        self.has_warned_no_colour = False
+        self.start_judging()
         self.get_logger().info("waiting for slam's first key scan on /pose")
 
     def start_naming(self, server_url: str) -> None:
         self.namer = ObjectNamer(ModelClient(server_url))
+        self.subscribe_colour()
+        self.create_timer(NAMING_PERIOD_S, self.update_names)
+        self.get_logger().info(f"naming on: crops go to {server_url}")
+
+    def start_judging(self) -> None:
+        """Set up the object filter and the choice of views, if wanted and
+        there is a classifier."""
+        wants_filter = self.declare_parameter("object_filter", True).value
+        wants_views = self.declare_parameter("classifier_views", True).value
+        classifier_path = self.declare_parameter("classifier_path", "").value
+        if not (wants_filter or wants_views):
+            return
+        try:
+            judge = load_judge(classifier_path)
+        except ClassifierUnavailable as error:
+            self.get_logger().warning(
+                f"no object classifier ({error}): the object filter and the "
+                f"choice of views are off"
+            )
+            return
+        is_choosing_views = wants_views and self.namer is not None
+        if is_choosing_views:
+            self.namer.by_score = True
+        if wants_filter or is_choosing_views:
+            self.object_filter = ObjectFilter(judge, wants_filter)
+            if self.namer is None:
+                self.subscribe_colour()
+        self.get_logger().info(
+            f"object classifier loaded: filter {'on' if wants_filter else 'off'}, "
+            f"choice of views {'on' if is_choosing_views else 'off'}"
+        )
+
+    def subscribe_colour(self) -> None:
         self.create_subscription(
             CameraInfo,
             COLOUR_INFO_TOPIC,
@@ -176,8 +227,6 @@ class DiscoveryNode(Node):
             self.take_colour,
             qos_profile_sensor_data,
         )
-        self.create_timer(NAMING_PERIOD_S, self.update_names)
-        self.get_logger().info(f"naming on: crops go to {server_url}")
 
     def take_colour_info(self, info: CameraInfo) -> None:
         self.colour_info = info
@@ -199,8 +248,8 @@ class DiscoveryNode(Node):
 
     def colour_frame(self, stamp) -> ColourFrame | None:
         """The colour picture with a depth frame's stamp; the camera gives both
-        the same one. None with naming off, or when it did not come."""
-        if self.namer is None:
+        the same one. None when nothing reads it, or when it did not come."""
+        if self.namer is None and self.object_filter is None:
             return None
         picture = next(
             (p for p in self.colour_pictures if p.header.stamp == stamp), None
@@ -238,12 +287,40 @@ class DiscoveryNode(Node):
 
     def report(self) -> None:
         """Log the period's summary, then start a new period."""
+        self.warn_if_no_colour()
         self.get_logger().info(report_line(self.counts, self.timings_ms, self.chain))
         if self.record is not None and self.chain is not None:
             names = {} if self.namer is None else self.namer.names
             self.record.save_objects(self.chain.objects, names)
         self.counts = Counter()
         self.timings_ms = {}
+
+    def warn_if_no_colour(self) -> None:
+        """Warn once when the filter is on and a whole report period's frames
+        had no colour image: none of their candidates is placed."""
+        is_filtering = self.object_filter and self.object_filter.is_filtering
+        used = self.counts["frame_used"]
+        if not is_filtering or self.has_warned_no_colour or not used:
+            return
+        if self.counts["frame_no_colour"] < used:
+            return
+        self.has_warned_no_colour = True
+        self.get_logger().warning(
+            f"no colour image on {COLOUR_TOPIC} with {COLOUR_INFO_TOPIC} for any "
+            f"frame used: the object filter places nothing"
+        )
+
+    def log_verdicts(self) -> None:
+        """Count, log, keep and time what the classifier said about a frame."""
+        verdicts = self.chain.take_verdicts()
+        if not verdicts:
+            return
+        self.counts.update(f"judged_{verdict.kind}" for verdict in verdicts)
+        self.get_logger().debug(verdicts_line(verdicts))
+        if self.record is not None:
+            self.record.save_verdicts(verdicts)
+        for name, spent_ms in self.object_filter.last_ms.items():
+            self.timings_ms.setdefault(name, []).append(spent_ms)
 
     def warn_if_no_info(self) -> None:
         """Warn once when frames come but the camera info does not."""
@@ -307,7 +384,9 @@ class DiscoveryNode(Node):
         ) as error:
             self.get_logger().warning(f"no camera pose yet: {error}")
             return False
-        self.chain = LiveChain(start_s, full_matrix(found.transform), self.tuning)
+        self.chain = LiveChain(
+            start_s, full_matrix(found.transform), self.tuning, self.object_filter
+        )
         if self.structure_map is not None:
             self.chain.set_map(self.structure_map)
         self.get_logger().info("first key scan: discovery started")
@@ -388,6 +467,7 @@ class DiscoveryNode(Node):
             self.colour_frame(depth.header.stamp),
         )
         self.time_ms("frame", started_s)
+        self.log_verdicts()
         self.counts["frame_used"] += 1
         held_before, started_s = self.held_counts(), time.monotonic()
         if self.chain.place_if_idle(frame_s):

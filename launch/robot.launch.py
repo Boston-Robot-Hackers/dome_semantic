@@ -1,9 +1,9 @@
 #!/usr/bin/env python3
 # robot.launch.py — dome_semantic on the physical robot: one unit per launch
 # Author: Pito Salas and Claude Code
-# Version: 4
+# Version: 5
 # Created: 2026-11-18
-# Updated: 2026-12-23
+# Updated: 2026-12-29
 # Open Source Under MIT license
 #
 # Usage:
@@ -13,6 +13,8 @@
 #   bl dome_semantic robot.launch.py --unit discovery \
 #       --model_server_url http://127.0.0.1:8765 \
 #       --run_folder ~/.dome/discovery_runs/<name>
+#   bl dome_semantic robot.launch.py --unit discovery \
+#       --object_filter false --classifier_views false
 """Start one of dome_semantic's units: `semantic_map` or `discovery`.
 
 - `semantic_map` (the default): `semantic_map_node`, which keeps the
@@ -41,6 +43,9 @@ def robot_launch(
     static_map_odom: bool = False,
     model_server_url: str = "",
     run_folder: str = "",
+    object_filter: bool = True,
+    classifier_views: bool = True,
+    classifier_path: str = "",
 ):
     """Start one unit, plus an identity map→odom TF if asked.
 
@@ -58,6 +63,12 @@ def robot_launch(
 
     run_folder is for "discovery": where the run is kept for scoring (the
     object list, and each crop sent for a name). Empty, nothing is kept.
+
+    object_filter, classifier_views and classifier_path are for "discovery":
+    with an object classifier, whether only the candidates it accepts are
+    placed, and whether naming sends the views it scores highest.
+    classifier_path is another classifier file than the one shipped with the
+    package; with no classifier to load, both are off whatever they say.
 
     static_map_odom also starts an identity `map→odom` static transform, the
     no-SLAM setup for bench checks. Never combine it with SLAM: both would
@@ -85,7 +96,13 @@ def robot_launch(
             "dome_semantic",
             "discovery_node",
             name="discovery_node",
-            params={"model_server_url": model_server_url, "run_folder": run_folder},
+            params={
+                "model_server_url": model_server_url,
+                "run_folder": run_folder,
+                "object_filter": object_filter,
+                "classifier_views": classifier_views,
+                "classifier_path": classifier_path,
+            },
         )
         return
 

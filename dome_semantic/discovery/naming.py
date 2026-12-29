@@ -1,9 +1,9 @@
 #!/usr/bin/env python3
 # naming — asks the model server for a name for each promoted object
 # Author: Pito Salas and Claude Code
-# Version: 4
+# Version: 5
 # Created: 2026-12-22
-# Updated: 2026-12-23
+# Updated: 2026-12-29
 # Open Source Under MIT license
 """A name for each promoted object, from one crop or from two views. No ROS.
 
@@ -14,6 +14,13 @@ run one at a time on a worker thread, so it never waits.
 Only crops whose height and width agree with the object's usual ones are
 used: a stray floor reading grouped with a can gave a picture of the floor,
 and a sliver of a box a picture of its edge.
+
+With the object classifier's scores (`by_score`), the views are instead
+the two crops scored highest, at `ACCEPT_SCORE` or more and at least
+`VIEW_APART_S` apart in time; with one such crop, that one. An object with
+none is chosen for as below.
+
+Without scores:
 
 - *One crop:* the sharpest. It is the smallest view of the object, since
   sharpness falls as the object fills more of the picture.
@@ -40,6 +47,7 @@ import numpy as np
 
 from dome_semantic.discovery.crops import ObjectCrop
 from dome_semantic.discovery.live_chain import status_of
+from dome_semantic.discovery.object_filter import ACCEPT_SCORE
 from dome_semantic.discovery.objects import Sighting, TrackedObject, agrees
 from dome_semantic.model_service.client import (
     ModelClient,
@@ -52,6 +60,8 @@ from dome_semantic.model_service.wire import Naming
 SHARP_SHARE = 0.5
 # Two crops are different views when the robot stood this far apart.
 VIEW_APART_M = 0.5
+# Two crops chosen by score are different views when this far apart in time.
+VIEW_APART_S = 1.0
 
 Views = tuple[ObjectCrop, ...]
 
@@ -108,8 +118,30 @@ def two_views(tracked: TrackedObject) -> Views | None:
     return (first.crop, second.crop)
 
 
-def views_to_send(tracked: TrackedObject) -> Views | None:
-    """Two views when the object has them, else its best crop, else None."""
+def highest_scoring(tracked: TrackedObject) -> Views | None:
+    """The two usable crops the classifier scores highest, at `ACCEPT_SCORE`
+    or more and `VIEW_APART_S` apart; one when there is no second; None when
+    no crop qualifies."""
+    scored = [
+        each
+        for each in usable_sightings(tracked)
+        if each.crop.score is not None and each.crop.score >= ACCEPT_SCORE
+    ]
+    if not scored:
+        return None
+    scored.sort(key=lambda each: each.crop.score, reverse=True)
+    first = scored[0]
+    for second in scored[1:]:
+        if abs(second.stamp_s - first.stamp_s) >= VIEW_APART_S:
+            return (first.crop, second.crop)
+    return (first.crop,)
+
+
+def views_to_send(tracked: TrackedObject, by_score: bool = False) -> Views | None:
+    """The highest scoring views when `by_score` and any qualifies; else two
+    views when the object has them, else its best crop, else None."""
+    if by_score and (views := highest_scoring(tracked)) is not None:
+        return views
     views = two_views(tracked)
     if views is not None:
         return views
@@ -118,8 +150,10 @@ def views_to_send(tracked: TrackedObject) -> Views | None:
 
 
 class ObjectNamer:
-    def __init__(self, client: ModelClient):
+    def __init__(self, client: ModelClient, by_score: bool = False):
         self.client = client
+        # Whether views are chosen by the object classifier's score.
+        self.by_score = by_score
         self.names: dict[int, Naming] = {}
         # Per object, how many views its name came from.
         self.view_counts: dict[int, int] = {}
@@ -139,7 +173,7 @@ class ObjectNamer:
             object_id = tracked.object_id
             if object_id in self.pending or status_of(tracked) != "promoted":
                 continue
-            views = views_to_send(tracked)
+            views = views_to_send(tracked, self.by_score)
             if views is None or views == self.refused.get(object_id):
                 continue
             if len(views) <= self.view_counts.get(object_id, 0):

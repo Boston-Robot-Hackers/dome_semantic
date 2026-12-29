@@ -1,14 +1,16 @@
 #!/usr/bin/env python3
 # telemetry — discovery's log lines: one per decision, one per report period
 # Author: Pito Salas and Claude Code
-# Version: 3
+# Version: 4
 # Created: 2026-12-21
-# Updated: 2026-12-22
+# Updated: 2026-12-29
 """The text `discovery_node` logs, built from counts and the chain; no ROS.
 
 - `decision_line`: one decision of the catalogue, H1 or the map, with
   where the object is and its counts.
 - `naming_line`: what came of asking for one object's name.
+- `verdicts_line`: the object classifier's verdicts on one image's
+  candidates; logged at debug level, the counts being in `report_line`.
 - `report_line`: one summary of a report period: frames in, used, and why
   the rest were not; key scans; maps; placements; decisions; timings; what
   is held; the catalogue's size by status.
@@ -19,6 +21,7 @@ from collections import Counter
 from dome_semantic.discovery import see_through
 from dome_semantic.discovery.live_chain import LiveChain
 from dome_semantic.discovery.naming import NamingResult
+from dome_semantic.discovery.object_filter import VERDICT_KINDS, Verdict
 from dome_semantic.discovery.objects import Decision, TrackedObject
 
 
@@ -44,6 +47,24 @@ def naming_line(result: NamingResult) -> str:
         f"naming: #{result.object_id} is {result.naming.name!r}: "
         f"{result.naming.description}"
     )
+
+
+def verdicts_line(verdicts: list[Verdict]) -> str:
+    """Each candidate of one image: its verdict, score, and place in
+    `base_footprint`."""
+    parts = []
+    for verdict in verdicts:
+        score = "" if verdict.score is None else f" {verdict.score:.2f}"
+        parts.append(f"{verdict.kind}{score} at ({verdict.x_m:.2f}, {verdict.y_m:.2f})")
+    return f"judged: {'; '.join(parts)}"
+
+
+def judged_counts(counts: Counter) -> str:
+    """The period's verdicts by kind; empty when nothing was judged."""
+    if not any(counts[f"judged_{kind}"] for kind in VERDICT_KINDS):
+        return ""
+    by_kind = " ".join(f"{kind}={counts[f'judged_{kind}']}" for kind in VERDICT_KINDS)
+    return f"judged {by_kind} | "
 
 
 DECISION_KINDS = (
@@ -83,7 +104,7 @@ def report_line(counts: Counter, timings_ms: dict, chain: LiveChain | None) -> s
         f"{kind}={counts[f'decision_{kind}']}" for kind in DECISION_KINDS
     )
     line = (
-        f"{frames} | proposed={counts['proposed']} | {scans} | "
+        f"{frames} | proposed={counts['proposed']} | {judged_counts(counts)}{scans} | "
         f"maps={counts['map_in']} | {placed} | "
         f"decisions {decided} | markers={counts['markers']} | "
         f"max/mean {times or 'none'}"

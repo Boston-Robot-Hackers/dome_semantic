@@ -483,3 +483,112 @@ classifier. 333 accepted candidates in each.
 
 One recording. The reading of the images is by Claude, not confirmed by
 the user.
+
+## The classifier as an ONNX file (2026-12-29)
+
+The user chose ONNX Runtime to run the classifier in the package (D23).
+`prototypes/proto-6/export_onnx.py` exports the classifier trained on all
+650 labels (`out/object_or_not.pt`) to `out/object_or_not.onnx`, with the
+input scaling and the sigmoid inside the file: tiles go in as float32 in
+[0, 1], shape (n, 3, 224, 224); scores come out in [0, 1].
+
+All 650 labelled tiles scored both ways on the Pi (torch 2.13,
+onnxruntime 1.32):
+
+| | |
+|---|---|
+| File size | 3.7 MB |
+| Largest difference between the two scores | 0.00001 |
+| Tiles whose verdict at 0.5 differs | 0 of 650 |
+| Accepted | 91 by each |
+
+(91, not 87: this classifier was trained on these same tiles, and the
+count is of its verdicts, not of the labels.)
+
+The export needs the `onnx` and `onnxscript` Python packages, which are
+not installed on the robot; it was run from a throwaway environment.
+Running the file needs only `onnxruntime`.
+
+## TF43.6 — the filter in the package (2026-12-29)
+
+**Built:** `discovery/object_filter.py` (verdicts, the `Judge` interface,
+`load_judge`) and `discovery/tiles.py` (the tile, computed in a window round
+the candidate).
+
+**The classifier** (D23, ONNX Runtime; D22, the file in the package):
+`discovery/onnx_judge.py` runs `discovery/models/object_or_not.onnx`, the
+classifier trained on all 650 labels; `setup.py` installs it and
+`package.xml` has `python3-onnxruntime-pip`. Without `onnxruntime` or the
+file the node runs with the filter off and says so once.
+
+**Acceptance replay** (`prototypes/proto-6/package_replay.py`): `room2`
+through the package's `LiveChain`, the PyTorch judge injected
+(`object_or_not-without-room2.pt`). Every number is the prototype's.
+
+| `room2` | Candidates | Not shown | Accepted | Rejected | Listed kept | False | Tracked |
+|---|---|---|---|---|---|---|---|
+| filter on | 1,850 | 751 | 174 | 925 | 4 of 4 | 0 | 11 |
+| filter off | 1,850 | | | | 4 of 4 | 15 | 92 |
+
+**With the package's own judge and shipped file** (`package_replay.py
+onnx`):
+
+| `room2` | Candidates | Not shown | Accepted | Rejected | Listed kept | False | Tracked |
+|---|---|---|---|---|---|---|---|
+| shipped file | 1,850 | 751 | 274 | 825 | 4 of 4 | 0 | 12 |
+
+It accepts more than the held-out classifier (274 against 174) because it
+was trained on `room2`'s labels too: this is not a test on an unseen room.
+On the same weights it and PyTorch agree (0.00001 on the 650 labelled
+tiles).
+
+**Threads** (60 images, 2.2 tiles each, the judge alone):
+
+| Threads | Wall ms, mean | Processor ms, mean |
+|---|---|---|
+| 1 | 35 | 36 |
+| 2, no spinning | 25 | 45 |
+| 2, spinning (the default) | 24 | 73 |
+
+**One thread** is used.
+
+**Tiles:** on all 1,850 candidates the package's "shown" equals the
+prototype's, and each of the 1,099 shown tiles is pixel-identical to
+`tile_of` resized to 224.
+
+**Views by score:** each of the 4 promoted objects had two crops to send,
+scores 0.96 to 1.00, 1.5 s or more apart. Nothing was sent; names by these
+views through the package are not measured.
+
+**Time on the Pi** (load average about 3, a processed frame is 1 in 5):
+
+| Step | Frames that did it | Mean ms | Median | p90 | Mean ms over all 569 |
+|---|---|---|---|---|---|
+| mask, ring, tiles | 545 | 17 | 15 | 31 | 16 |
+| judge, ONNX Runtime, 1 thread | 484 | 35 | 30 | 63 | 30 |
+| judge, PyTorch, 1 thread (for comparison) | 484 | 55 | 52 | 75 | 46 |
+
+The colour image's decode adds about 3 ms. The proposer was not timed
+again (55 ms in the frame-sampling check).
+
+**Not verified:** the node itself was not run (no ROS node was started, no
+`colcon build`), so the parameters, the colour subscription with naming off
+and the log lines are untested on the robot.
+
+## TF43.6, the node started once (2026-12-29)
+
+After `colcon build` of dome_semantic, `discovery_node` was started alone
+on a separate ROS domain (`ROS_DOMAIN_ID=99`, nothing else on it) for ten
+seconds, with only `run_folder` set:
+
+    the run is kept in <folder>
+    object classifier loaded: filter on, choice of views off
+    waiting for slam's first key scan on /pose
+
+- The installed package holds `discovery/models/object_or_not.onnx`, and
+  the node finds and loads it with `onnxruntime` from the user's
+  site-packages.
+- "Choice of views off" is because naming was off in this start (no model
+  server URL), as built.
+- **Not checked:** a run with the camera, slam and naming, which is
+  dome2's robot check TF26.2 (`dm discover`).

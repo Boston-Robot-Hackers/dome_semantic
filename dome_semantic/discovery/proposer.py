@@ -1,9 +1,9 @@
 #!/usr/bin/env python3
 # proposer — class-free object candidates from one depth image
 # Author: Pito Salas and Claude Code
-# Version: 2
+# Version: 3
 # Created: 2026-12-20
-# Updated: 2026-12-20
+# Updated: 2026-12-29
 # Open Source Under MIT license
 """Label-free discovery, step 1: what stands on the floor in one depth image.
 
@@ -113,6 +113,16 @@ class Candidate:
         return max(self.width_m, self.depth_m, self.height_m)
 
 
+@dataclass(frozen=True, eq=False)
+class Cluster:
+    """One candidate and the depth pixels it was made from."""
+
+    candidate: Candidate
+    # The row and the column of each of those pixels.
+    rows: np.ndarray
+    cols: np.ndarray
+
+
 def drop_depth_steps(depth_mm: np.ndarray, max_step_m: float) -> np.ndarray:
     """A copy of the depth image without the pixels on depth borders.
 
@@ -185,7 +195,18 @@ def propose(
     camera_in_base: np.ndarray,
     tuning: ProposerTuning,
 ) -> list[Candidate]:
-    """Candidates in the base frame, from one depth image.
+    """The candidates of `propose_clusters`, without their pixels."""
+    clusters = propose_clusters(depth_mm, intrinsics, camera_in_base, tuning)
+    return [cluster.candidate for cluster in clusters]
+
+
+def propose_clusters(
+    depth_mm: np.ndarray,
+    intrinsics,
+    camera_in_base: np.ndarray,
+    tuning: ProposerTuning,
+) -> list[Cluster]:
+    """Candidates in the base frame, from one depth image, with their pixels.
 
     In:
       depth_mm        (rows, cols) uint16 depth image in millimetres, 0 where
@@ -196,7 +217,7 @@ def propose(
                       `depth_to_points`.
       tuning          every threshold used below; each field is explained in
                       `ProposerTuning`.
-    Out: a list of `Candidate`, possibly empty, in no particular order.
+    Out: a list of `Cluster`, possibly empty, in no particular order.
     Positions are in the robot's frame at the moment of this image.
 
     A cluster is dropped, in this order, when it has too few points, touches
@@ -225,7 +246,7 @@ def propose(
         | (cols >= depth_mm.shape[1] - tuning.edge_margin_px)
         | (rows < tuning.edge_margin_px)
     )
-    candidates = []
+    clusters = []
     for label in range(1, labels.max() + 1):
         members = labels == label
         if members.sum() < tuning.min_points or on_edge[members].any():
@@ -234,8 +255,8 @@ def propose(
             continue
         candidate = describe(points[members])
         if tuning.min_size_m <= candidate.size_m <= tuning.max_size_m:
-            candidates.append(candidate)
-    return candidates
+            clusters.append(Cluster(candidate, rows[members], cols[members]))
+    return clusters
 
 
 def cluster_labels(points: np.ndarray, tuning: ProposerTuning) -> np.ndarray:

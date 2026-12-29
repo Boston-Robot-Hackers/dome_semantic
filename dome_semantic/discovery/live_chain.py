@@ -1,15 +1,19 @@
 #!/usr/bin/env python3
 # live_chain — the label-free discovery chain, fed one frame at a time
 # Author: Pito Salas and Claude Code
-# Version: 5
+# Version: 6
 # Created: 2026-12-20
-# Updated: 2026-12-22
+# Updated: 2026-12-29
 """Label-free discovery as the robot drives: proposer, placement,
 association and H1, in time order. Pure numpy, no ROS; the node feeds it.
 
 - `add_frame`: the proposer runs on the depth picture; its candidates and
   the picture itself are held, with the robot's odometry pose. Given the
   colour picture too, each candidate is cut out of it, for naming.
+- With an `ObjectFilter`, each candidate is first judged from the colour
+  image (`object_filter`). When it is filtering, only accepted candidates
+  are held. The score is kept with the crop. The verdicts wait until
+  `take_verdicts`.
 - `add_key_scan`: slam kept a scan. Everything held up to it is placed; the
   sightings join the catalogue, it is settled, and then the placed pictures
   vote on every object (H1, approach A of TF39.3).
@@ -28,11 +32,16 @@ hits catch up) and the map's ("wall", "unknown", "cleared") wait in the
 catalogue until `take_decisions`.
 """
 
-from dataclasses import dataclass, field
+from dataclasses import dataclass, field, replace
 
 import numpy as np
 
-from dome_semantic.discovery.crops import ColourFrame, crop_candidates
+from dome_semantic.discovery.crops import ColourFrame, ObjectCrop, crop_candidates
+from dome_semantic.discovery.object_filter import (
+    ACCEPTED,
+    ObjectFilter,
+    Verdict,
+)
 from dome_semantic.discovery.objects import (
     AssociationTuning,
     Decision,
@@ -47,7 +56,11 @@ from dome_semantic.discovery.placement import (
     place_ready,
     place_ready_views,
 )
-from dome_semantic.discovery.proposer import ProposerTuning, propose
+from dome_semantic.discovery.proposer import (
+    Cluster,
+    ProposerTuning,
+    propose_clusters,
+)
 from dome_semantic.discovery.see_through import (
     SeeThroughTuning,
     add_votes,
@@ -69,9 +82,16 @@ class LiveTuning:
 class LiveChain:
     """Every object found so far, kept current frame by frame."""
 
-    def __init__(self, start_s: float, camera_in_base: np.ndarray, tuning: LiveTuning):
-        """In: when the run began (correction zero), and the camera's 4x4
-        pose in `base_footprint`."""
+    def __init__(
+        self,
+        start_s: float,
+        camera_in_base: np.ndarray,
+        tuning: LiveTuning,
+        object_filter: ObjectFilter | None = None,
+    ):
+        """Inputs: when the run began (correction zero), the camera's 4x4
+        pose in `base_footprint`, the settings, and the object filter, or
+        None to hold every candidate unjudged."""
         self.camera_in_base = camera_in_base
         self.tuning = tuning
         self.track = CorrectionTrack(start_s)
@@ -79,6 +99,8 @@ class LiveChain:
         self.held_sightings: list[HeldSighting] = []
         self.held_views: list[HeldView] = []
         self.structure_map: StructureMap | None = None
+        self.object_filter = object_filter
+        self.verdicts: list[Verdict] = []
 
     @property
     def objects(self) -> list[TrackedObject]:
@@ -92,12 +114,18 @@ class LiveChain:
         intrinsics,
         colour: ColourFrame | None = None,
     ) -> int:
-        """Hold one depth picture and its candidates. Out: how many."""
-        found = propose(depth_mm, intrinsics, self.camera_in_base, self.tuning.proposer)
-        crops = [None] * len(found)
+        """Hold one depth picture and its candidates. Out: how many were
+        proposed, whether or not the filter keeps them."""
+        clusters = propose_clusters(
+            depth_mm, intrinsics, self.camera_in_base, self.tuning.proposer
+        )
+        judged = self.judge_candidates(stamp_s, clusters, depth_mm, intrinsics, colour)
+        found = [cluster.candidate for cluster, _ in judged]
+        crops: list[ObjectCrop | None] = [None] * len(found)
         if colour is not None:
             crops = crop_candidates(found, colour, self.camera_in_base)
-        for candidate, crop in zip(found, crops, strict=True):
+        for (cluster, score), crop in zip(judged, crops, strict=True):
+            candidate = cluster.candidate
             self.held_sightings.append(
                 HeldSighting(
                     stamp_s,
@@ -105,11 +133,51 @@ class LiveChain:
                     np.array([candidate.x_m, candidate.y_m]),
                     candidate.size_m,
                     candidate.height_m,
-                    crop,
+                    None if crop is None else replace(crop, score=score),
                 )
             )
         self.held_views.append(HeldView(stamp_s, base_in_odom, depth_mm, intrinsics))
-        return len(found)
+        return len(clusters)
+
+    def judge_candidates(
+        self,
+        stamp_s: float,
+        clusters: list[Cluster],
+        depth_mm: np.ndarray,
+        intrinsics,
+        colour: ColourFrame | None,
+    ) -> list[tuple[Cluster, float | None]]:
+        """Judge one image's candidates and keep their verdicts.
+
+        Outputs: the candidates to hold, each with its score or None. With no
+        filter, or one that is not filtering, that is all of them.
+        """
+        if self.object_filter is None:
+            return [(cluster, None) for cluster in clusters]
+        judgements = self.object_filter.judge_frame(
+            clusters, depth_mm, intrinsics, colour
+        )
+        held = []
+        for cluster, (kind, score) in zip(clusters, judgements, strict=True):
+            candidate = cluster.candidate
+            self.verdicts.append(
+                Verdict(
+                    stamp_s,
+                    float(candidate.x_m),
+                    float(candidate.y_m),
+                    candidate.range_m,
+                    kind,
+                    score,
+                )
+            )
+            if kind == ACCEPTED or not self.object_filter.is_filtering:
+                held.append((cluster, score))
+        return held
+
+    def take_verdicts(self) -> list[Verdict]:
+        """The verdicts made since the last call, oldest first."""
+        verdicts, self.verdicts = self.verdicts, []
+        return verdicts
 
     def add_key_scan(self, scan: KeyScan) -> None:
         self.track.add(scan)
