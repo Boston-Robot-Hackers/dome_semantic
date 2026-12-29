@@ -49,19 +49,27 @@ intended for the mission layer, which does not yet consume it.
 ```mermaid
 %%{init: {'themeVariables': {'fontSize': '24px'}, 'flowchart': {'rankSpacing': 28, 'nodeSpacing': 24, 'padding': 10, 'wrappingWidth': 420}}}%%
 flowchart TD
-    D[Depth Image] --> F[Finding Candidates<br>in a Frame]
-    I[color image] --> F
+    D([Depth Image]) --> F[Finding Candidates<br>in a Frame]
+    I([color image]) --> F
     F -->|accepted Candidates<br>with ObjectCrops| B[Building the Catalog]
     D --> B
-    O[odometry] --> B
-    K[KeyScans] --> B
-    G[Occupancy Grid] --> B
+    O([odometry]) --> B
+    K([KeyScans]) --> B
+    G([Occupancy Grid]) --> B
     B --> C[(ObjectCatalogue)]
     C -->|promoted TrackedObjects<br>with ObjectCrops| N[Naming Objects]
     N -->|names| C
     C -->|saved object list| S[Scoring a Run]
-    A[Answer Sheet<br>and start pose] --> S
+    A([Answer Sheet<br>and start pose]) --> S
+    classDef subsystem fill:#1f3a5f,stroke:#1f3a5f,color:#ffffff,font-weight:bold
+    classDef data fill:#ffffff,stroke:#888888,color:#222222
+    class F,B,N,S subsystem
+    class D,I,O,K,G,A,C data
 ```
+
+*Dark boxes are the Subsystems. White shapes are what passes between them:
+rounded for an input, a cylinder for the ObjectCatalogue, and a label on an
+arrow for what one Subsystem hands the next.*
 
 | Subsystem and its doc | Inputs | Outputs |
 |---|---|---|
