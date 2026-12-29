@@ -392,4 +392,4 @@ None.
 | Inputs: the saved objects | `dome_semantic/discovery/record/run_record.py` | `object_record`, `RunRecord.save_objects` |
 | Inputs: the status of an object | `dome_semantic/discovery/catalogue/status.py` | `status_of` |
 
-Checked against commit `PENDING`.
+Checked against commit `11a16f9`.

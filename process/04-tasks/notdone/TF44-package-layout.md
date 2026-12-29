@@ -12,7 +12,7 @@
 | TF44.3 | `ros/` | done (2026-12-29) |
 | TF44.4 | Packaging, tests' imports and docs that name a path | done (2026-12-29) |
 | TF44.5 | Tests: the import rule | done (2026-12-29) |
-| TF44.6 | Explainers: four Mechanisms and the overview | written (2026-12-29); `checked` commit and one figure open |
+| TF44.6 | Explainers: four Mechanisms and the overview | done (2026-12-29); one figure open |
 | TF44.7 | Run the full suite where ROS is installed | not done |
 
 ## TF44.0 — `tracker/`
@@ -85,8 +85,7 @@ PDFs; remove the docs and PDFs they replace.
 numbers, paths). Pages: *Finding Candidates in a Frame* 16 without its missing figure, *Building the
 Catalog* 24, *Naming Objects* 12, *Scoring a Run* 7, overview 2.
 
-- Each doc says "Checked against commit `PENDING`": fill in once the move
-  is committed.
+- Checked against commit `11a16f9`, the commit of the move.
 - `img/judging-candidates-tiles-room2.png` is not in the repo and never
   was; the PDF of *Finding Candidates in a Frame* is not built until it is.
 

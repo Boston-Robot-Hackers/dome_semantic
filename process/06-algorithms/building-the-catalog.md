@@ -1209,4 +1209,4 @@ Building and maintaining long term spatial models in a dynamic world,"
 | 5. Hit and Miss Votes, the status | `dome_semantic/discovery/catalogue/status.py` | `dropped`, `status_of` |
 | The order within a batch, stages 2 to 5 | `dome_semantic/discovery/pipeline.py` | `LabelFreeDiscoveryPipeline.place_held` |
 
-Checked against commit `PENDING`.
+Checked against commit `11a16f9`.

@@ -923,4 +923,4 @@ Recognition*, vol. 3, 314–317, 2000.
 | Inputs, pairing the two images | `dome_semantic/ros/discovery_node.py` | `colour_frame` |
 | The stages in order | `dome_semantic/discovery/pipeline.py` | `LabelFreeDiscoveryPipeline.add_frame`, `LabelFreeDiscoveryPipeline.judge_candidates` |
 
-Checked against commit `PENDING`.
+Checked against commit `11a16f9`.

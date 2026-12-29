@@ -29,7 +29,7 @@ commands and gotchas.
   from a wall.
 - **`process/07-runs/` and `prototypes/` are gitignored,** local only.
 - **Explainers (F44, 2026-12-29):** four, one per `discovery/` subpackage,
-  plus the overview. Their `checked` commit is still to be filled in.
+  plus the overview, checked against `11a16f9`.
 - **Questions for the user:** is "statue", "white block" or "small Buddha
   figurine" acceptable on the `room2` sheet; "beer can" for the Fresca
   can; is the black thing one object or two, and what; is "table"
