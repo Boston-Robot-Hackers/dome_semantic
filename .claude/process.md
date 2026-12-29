@@ -10,6 +10,14 @@
 * **Spend tokens on purpose.** Read the part of a file you need, not the whole file; filter or trim command output before printing it.
 * Fix visible, low-risk follow-on inconsistencies from a change in the same pass — an unfilled template placeholder, a stale cross-reference, mismatched numbering — rather than pausing to ask permission for each one separately.
 
+# decisions for the user
+* **Every decision asked of the user has a unique id**: `D` and a number (`D13`), whether it is asked in chat or in a decision sheet. The user answers and asks by id ("D13: a").
+* An id is never reused in this repo. The next number is one more than the highest in the newest `process/07-runs/decisions-*.md`; with no sheet, start at `D1`.
+* Put the id first: "**D13.** Fit a start pose for `hard01` and re-score?" A message that asks two things carries two ids.
+* Every decision carries a recommendation with its reason, or the words "no recommendation".
+* **When several decisions are open, write a decision sheet** and discuss by id, not in chat: `process/07-runs/decisions-<date>.md` (gitignored), sent to the user. Top: a table of id, decision, recommendation, the user's answer. Then definitions, measurements, and each decision with its options. Fill in each answer as it comes; a decision asked in chat is added to the open sheet too. Delete the sheet once every answer is recorded in its feature file.
+* A sheet stands on its own: precise, technical language (steps, thresholds, units, class and file names); every project term defined where first used; nothing that leans on the chat.
+
 # current.md
 * `process/02-doc/current.md` is read at every session start, so its size costs every session. Budget: **about 6 KB / 120 lines**.
 * It holds only `## Open`. The first subsection is `### Status when we left off (YYYY-MM-DD)`: the latest session's handoff, replaced each checkpoint. The SessionStart hook prints only that subsection.
