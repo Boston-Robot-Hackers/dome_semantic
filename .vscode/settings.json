@@ -1,6 +1,6 @@
 {
   "markdown-pdf.styles": [
-    ".vscode/markdown-pdf.css"
+    ".claude/pdf/markdown-pdf.css"
   ],
   "markdown-pdf.highlightStyle": "github.css",
 }

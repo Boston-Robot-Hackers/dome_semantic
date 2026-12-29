@@ -17,7 +17,7 @@ docs this project keeps from now on. The literate docs in
   `.claude/literate_pdf.md` still describe the old practice. This note
   takes precedence over them in this repo until they are changed.
 
-PDFs of the explainers come from `process/06-algorithms/pdf/build.js`.
+PDFs of the explainers come from `.claude/pdf/build.js`.
 
 ## Dependency discipline
 

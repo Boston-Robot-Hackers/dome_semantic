@@ -1,5 +1,5 @@
-Explain one Mechanism. The capital marks a meaning specific to Dome, defined
-below. "Algorithm" keeps its ordinary meaning.
+Explain one Mechanism. The capital marks a meaning specific to these docs,
+defined below. "Algorithm" keeps its ordinary meaning.
 
 The reader is a knowledgeable software engineer. Don't explain common data
 structures or algorithms (a linked list, a hash table, a bitmap) or common
@@ -14,11 +14,15 @@ and anything the code already records.
 
 * A **Mechanism** is a set of methods, classes and data structures that work
   together toward one broad goal. It turns specific inputs into one main
-  result: "depth images and the robot's path go in, a list of objects on the
-  map comes out." Inputs may join at any stage.
+  result: "Inputs: depth images and the robot's path. Outputs: a list of
+  objects on the map", or "Inputs: donation records and the gift rule.
+  Outputs: a retention table by gift size." Inputs may join at any stage.
+* **The words are always "Inputs" and "Outputs"**, in headings, table
+  columns, listings and the `system` line. Never "goes in", "comes out",
+  "In" or "Out".
 * It is made of one or more **stages**. Each stage has inputs and outputs,
   assumes things about its inputs, and uses one or more algorithms.
-* A `dome_` package usually holds several Mechanisms. Where to draw the
+* A package usually holds several Mechanisms. Where to draw the
   boundary is a judgment, but parts that share no data are always separate
   Mechanisms, each with its own doc.
 
@@ -72,10 +76,11 @@ stage gets something wrong.
 * **Register: a technical paper.** Third person, present tense, no "we"
   and no "you". Precise nouns, never "things" or "stuff". No
   conversational turns such as "in go", "out come" or "so".
-* **No framework.** Describe points, poses, distances, time and sets, not
-  nodes, topics, messages or callbacks. If the framework imposes a real
-  constraint (data arrives late, out of order, at a fixed rate), state the
-  constraint in plain terms.
+* **No framework.** Describe the data and what is done to it (points,
+  poses, records, amounts, dates, sets), not the framework's parts (nodes,
+  topics and callbacks; widgets, reruns and caches). If the framework
+  imposes a real constraint (data arrives late, out of order, at a fixed
+  rate, or is a day old), state the constraint in plain terms.
 * **Data structures before algorithms.** Every name the pseudocode uses
   (an input, an intermediate, an output, a field) is described first, under
   that exact name: what it holds,
@@ -87,12 +92,14 @@ stage gets something wrong.
   whether the field is a scalar, a pair, a list (of what), an array (with
   its shape) or a boolean, and ends with its unit after a comma where it
   has one: "scalar, m", "array (4, 4), m and rotation". Each named structure opens with a label in bold on
-  a line of its own, **Data structure: Catalog**, then a sentence saying
-  what it is, its name in the code and whether it is input or output, then
-  the table.
+  a line of its own, with its name as an anchor,
+  `**Data structure: <a id="catalog" class="def">Catalog</a>**`, then a
+  sentence saying what it is, its name in the code and whether it is input
+  or output, then the table.
 * **Every data structure a doc mentions is defined in that doc**, under
   its label, and every mention uses the label's exact spelling and
-  capitalization (a plural adds only "s"). A structure whose fields the
+  capitalization (a plural adds only "s"). The label's spelling is the
+  class's, where the code has a class (see the next rule). A structure whose fields the
   doc's algorithms read gets a table of those fields. One that is only
   mentioned gets the label and one sentence: what it is, which Mechanism
   produces it, and its name in the code; no table. A structure the code
@@ -100,37 +107,64 @@ stage gets something wrong.
   together) says so and names the values it travels as. The overview is
   exempt from the blocks, not from the spelling. A structure is never described in a sentence in one
   place and a table in another. Real values from a run follow the table.
+* **A record has one name, one definition, and a link from every mention.**
+  A *record* is anything with named fields: a class in the code, a
+  dictionary or table row with a fixed shape, a record of an outside system.
+  * **One spelling everywhere, and the code wins.** A record that is a class
+    in the code is written with the class's exact name (`SoldSummary` in the
+    code is SoldSummary in the doc, never "Sold Summary"). A record of an
+    outside system keeps that system's name for it. A record with no name
+    in the code gets one name here; say in the report that it has none, so
+    that a class or `TypedDict` can be added. Never two names for one
+    record.
+  * **One definition.** The record's "Data structure:" label holds its
+    name as an anchor: `**Data structure: <a id="soldsummary"
+    class="def">SoldSummary</a>**`. The id is the name in lower case,
+    spaces as hyphens.
+  * **Every other mention is a link to it**, singular, plural or possessive:
+    `[SoldSummary](#soldsummary)`, `[Order Lines](#order-line)`,
+    `[Order Line](#order-line)'s`. Every mention, not only the first, in
+    prose, tables and listings. The PDF stylesheet sets the definition and
+    the links bold and underlined; do not add bold, `<u>` or backticks.
+  * **Left plain:** headings, the text inside a diagram, the `system` line,
+    and a stage whose name is the same words as a record.
+  * **A record defined in another explainer** cannot be linked, since links
+    between two PDFs do not work. It is defined again here, under its own
+    label and anchor (every doc stands alone), and its mentions link to
+    that.
 * **Capitalize every defined term.** A noun that names something this doc
   or another explainer defines (a data structure, a stage, a term such as
-  Sighting, Catalog, Proposer or Gate) is capitalized wherever it appears:
+  Sighting, Catalog, Proposer, Gate, Gift or Donor) is capitalized wherever it appears:
   title, headings, tables, captions and running prose. The lowercase word
   keeps its ordinary meaning: an object is a physical thing in the room,
   an Object an entry in the Catalog. States and verbs (promoted, dropped,
   joined) stay lowercase.
 * **Code font for every name from the code.** A variable, field, function
   or class name is set in backticks every time it appears in the prose,
-  not only the first. The one exception is inside pseudocode, where names
-  are italic and function names are upper case.
+  not only the first. Two exceptions: inside pseudocode, names are italic
+  and function names are upper case; and the name of a record is a link
+  (see above), not code font.
 * **American spelling** in prose: catalog, center, neighbor, meter. A name
   from the code keeps the code's spelling.
-* **Name each input for what it is** (an image, a list of points, a pose),
-  never with an umbrella word such as "observations" or "data". When two
+* **Name each input for what it is** (an image, a list of points, a pose,
+  a list of gifts, a date range), never with an umbrella word such as "observations" or "data". When two
   inputs differ in kind, say so.
 * **Plain reasons, not locations.** When a rule names a place or a number
-  (an image edge, a margin), say first what it is for, then where.
+  (an image edge, a margin, a cutoff date, a dollar amount), say first what it is for, then where.
 * **Pictures the reader can read at a glance**, made from real data. Show
-  what the robot saw as a photograph with overlays, not as a false-colour
-  depth map; show positions on the floor plan the reader knows. Every mark
+  the data the way the reader already sees it: a photograph with overlays
+  and not a false-colour depth map, positions on the floor plan the reader
+  knows, the chart or table as the page draws it. Every mark
   is explained in the caption.
 * **Define each term once**, inline where it is first used, including in
   the abstract, in plain words, with its unit. Use the code's name for a thing only after saying what it
   is. Never explain a term by pointing at the code.
 * **Mark what is known and how.** Measured on a run, checked by a test, read
-  from the code, or inferred. A threshold fitted to a single recording is
+  from the code, or inferred. A threshold fitted to a single run or a single year is
   labelled as such.
 * **No history**, except a rejected design whose failure explains the
   present one, in a sentence or two in its stage. No dates, apart from the
-  version line, and no feature, task or issue numbers; recording names are fine.
+  version line, and no feature, task or issue numbers; run and dataset names are fine.
 
 # Pseudocode
 
@@ -147,8 +181,12 @@ paper, not like a program. It is never put in a code fence.
   commit: "Measure one Cluster (`proposer.py:269`)." Where the function is
   called, its name is written the same way, upper case and not italic:
   DROP-DEPTH-STEPS(*depth_mm*).
-* **Inputs and outputs next**, as a bulleted list: one **In:** or **Out:**
-  item per name, each with what it holds, its shape and its unit.
+* **Listings are ruled off.** A horizontal rule (`---`, with a blank line
+  before and after) separates each listing from the one before it in the
+  same section; none before the first. The numbers do not start again in
+  a new section.
+* **Inputs and outputs next**, as a bulleted list: one **Inputs:** or
+  **Outputs:** item per name, each with what it holds, its shape and its unit.
 * **Steps as a numbered list.** A nested numbered list is the body of a
   loop or a condition; indentation is never made with spaces.
 * **Bold for keywords**: **for each … do**, **if … then**, **drop … if**,
@@ -180,7 +218,8 @@ paper, not like a program. It is never put in a code fence.
   the code disagree, the code is right, and the disagreement goes to the
   user.
 * Constants match the source.
-* A number from a run is quoted from the results files where they have it.
+* A number from a run is quoted from the results files or the project's
+  stored data, where they have it.
   Otherwise it is a new measurement: proposed in the plan, and run only once
   the user agrees. Say which run or script it comes from.
 * A real bug found while writing is reported to the user, not written into
@@ -203,7 +242,8 @@ paper, not like a program. It is never put in a code fence.
 * Short paragraphs, one idea each. Tables for anything enumerable.
 * **Compact tables.** A table is set tight: a rule under the header row
   and no line between the rows, with little padding. The PDF takes this
-  from `.vscode/markdown-pdf.css`; do not undo it with HTML or inline
+  from the PDF stylesheet (`.claude/pdf/markdown-pdf.css`), which also
+  limits the size of diagrams and styles record names; do not undo it with HTML or inline
   styles in the doc. Keep each cell to a phrase, so a row stays one or
   two lines high; a cell that needs a sentence or more belongs in the
   prose under the table.
@@ -213,8 +253,8 @@ paper, not like a program. It is never put in a code fence.
 
 * `process/06-algorithms/<mechanism>.md`, named for what it does.
   Images go in `process/06-algorithms/img/`.
-* Frontmatter, these three fields only: `system` (one sentence: what goes
-  in, what comes out), `version` (a whole number, 1 for a new doc, raised
+* Frontmatter, these three fields only: `system` (one line in double
+  quotes, `"Inputs: …. Outputs: …."`), `version` (a whole number, 1 for a new doc, raised
   by 1 each time the doc is updated) and `last_update` (the date of that
   update, YYYY-MM-DD). No references of any kind: no literature, no commit.
 * **Every doc stands alone.** A reader who opens only one explainer can

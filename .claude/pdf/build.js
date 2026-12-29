@@ -1,16 +1,21 @@
 #!/usr/bin/env node
-// build — makes a PDF of each explainer, beside its Markdown file
+// build — makes a PDF of each Markdown doc, beside the Markdown file
 // Author: Pito Salas
 // Open Source Under MIT license
 //
 // Renders the way the VS Code Markdown PDF extension does: its stylesheets,
-// then .vscode/markdown-pdf.css, its margins, header and footer, with the
-// Mermaid diagrams drawn and the frontmatter left out. Needs that extension
-// and Google Chrome installed.
+// then markdown-pdf.css from this folder, its margins, header and footer, with
+// the Mermaid diagrams drawn and the frontmatter left out. Needs that
+// extension and Google Chrome installed.
 //
-//   npm install                    once, in this folder
+// With no argument it builds every explainer in process/06-algorithms. An
+// argument is a Markdown file, or a folder whose Markdown files are all built.
+// Paths are read from where the command is run.
+//
+//   npm install                    once, in this folder (.claude/pdf)
 //   npm run build                  every explainer
-//   npm run build -- ../naming-objects.md
+//   node .claude/pdf/build.js process/06-algorithms/show-radar.md
+//   node .claude/pdf/build.js process/01-literate
 
 const fs = require('fs');
 const os = require('os');
@@ -21,8 +26,8 @@ const hljs = require('highlight.js');
 const markdownIt = require('markdown-it');
 const puppeteer = require('puppeteer-core');
 
-const EXPLAINERS_DIR = path.resolve(__dirname, '..');
-const REPO_CSS = path.resolve(__dirname, '../../../.vscode/markdown-pdf.css');
+const EXPLAINERS_DIR = path.resolve(__dirname, '../../process/06-algorithms');
+const REPO_CSS = path.resolve(__dirname, 'markdown-pdf.css');
 const EXTENSIONS_DIR = path.join(os.homedir(), '.vscode/extensions');
 const CHROME = '/Applications/Google Chrome.app/Contents/MacOS/Google Chrome';
 const MERMAID_JS = require.resolve('mermaid/dist/mermaid.min.js');
@@ -126,11 +131,18 @@ async function buildPdf(browser, sourcePath, htmlPath, html) {
   return pdfPath;
 }
 
+// The Markdown files of a folder, in name order; a file stands for itself.
+function markdownFiles(target) {
+  if (!fs.statSync(target).isDirectory()) {
+    return [target];
+  }
+  return fs.readdirSync(target).filter(name => name.endsWith('.md')).sort()
+    .map(name => path.join(target, name));
+}
+
 async function main() {
-  const named = process.argv.slice(2).map(file => path.resolve(file));
-  const sources = named.length ? named : fs.readdirSync(EXPLAINERS_DIR)
-    .filter(name => name.endsWith('.md')).sort()
-    .map(name => path.join(EXPLAINERS_DIR, name));
+  const named = process.argv.slice(2).map(target => path.resolve(target));
+  const sources = (named.length ? named : [EXPLAINERS_DIR]).flatMap(markdownFiles);
   const renderer = markdownRenderer();
   const styles = styleTags();
   const workDir = fs.mkdtempSync(path.join(os.tmpdir(), 'explainers-pdf-'));
