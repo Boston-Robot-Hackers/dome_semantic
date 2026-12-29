@@ -1,19 +1,19 @@
 ---
 system: "Inputs: Depth Images, color images, the robot's odometry, the SLAM system's KeyScans and the lidar Occupancy Grid. Outputs: an ObjectCatalogue of the TrackedObjects standing on the floor, with no fixed list of classes, each named from a color image when naming is on."
-version: 7
+version: 9
 last_update: 2026-12-29
 ---
 
 # Label-Free Discovery: Overview
 
-*Version 7. Last updated 2026-12-29.*
+*Version 9. Last updated 2026-12-29.*
 
 ## Abstract
 
 The robot is to list the physical objects on the floor around it without
 being told in advance what kinds of object to look for. A detector trained
 on fixed classes cannot do this: it reports only the classes it knows.
-Label-free discovery instead treats anything compact that rises from the
+Label-Free Discovery instead treats anything compact that rises from the
 floor as a *Candidate*, whatever it is, and relies on a trained
 object-or-not classifier, geometry and persistence to tell objects from
 noise.
@@ -44,25 +44,26 @@ TrackedObjects in the map frame, each with a center, size, height,
 promotion, Map Ruling, vote counts and, when naming is on, a name. It is
 intended for the mission layer, which does not yet consume it.
 
-## How the Mechanisms connect
+## How the Subsystems connect
 
 ```mermaid
-flowchart LR
-    D[Depth Image] --> F[Finding Candidates in a Frame]
+%%{init: {'themeVariables': {'fontSize': '24px'}, 'flowchart': {'rankSpacing': 28, 'nodeSpacing': 24, 'padding': 10, 'wrappingWidth': 420}}}%%
+flowchart TD
+    D[Depth Image] --> F[Finding Candidates<br>in a Frame]
     I[color image] --> F
-    F -->|accepted Candidates with ObjectCrops| B[Building the Catalog]
+    F -->|accepted Candidates<br>with ObjectCrops| B[Building the Catalog]
     D --> B
     O[odometry] --> B
     K[KeyScans] --> B
     G[Occupancy Grid] --> B
     B --> C[(ObjectCatalogue)]
-    C -->|promoted TrackedObjects with ObjectCrops| N[Naming Objects]
+    C -->|promoted TrackedObjects<br>with ObjectCrops| N[Naming Objects]
     N -->|names| C
     C -->|saved object list| S[Scoring a Run]
-    A[Answer Sheet and start pose] --> S
+    A[Answer Sheet<br>and start pose] --> S
 ```
 
-| Mechanism and its doc | Inputs | Outputs |
+| Subsystem and its doc | Inputs | Outputs |
 |---|---|---|
 | *Finding Candidates in a Frame* | one Depth Image; the color image taken with it; the camera's fixed pose on the robot; a trained classifier | the accepted Candidates relative to the robot, each with its ObjectCrop and score; a verdict per Candidate |
 | *Building the Catalog* | accepted Candidates with their ObjectCrops; Depth Images; odometry; KeyScans; the Occupancy Grid | the ObjectCatalogue: TrackedObjects with promotion, Map Ruling, Hit and Miss counts and status |

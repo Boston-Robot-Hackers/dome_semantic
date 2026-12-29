@@ -1,11 +1,11 @@
 #!/usr/bin/env python3
 # objects — sightings joined into objects, and the solid ones promoted
 # Author: Pito Salas and Claude Code
-# Version: 9
+# Version: 10
 # Created: 2026-12-20
 # Updated: 2026-12-29
 # Open Source Under MIT license
-"""Label-free discovery, step 3: which sightings are the same thing.
+"""Label-Free Discovery, step 3: which sightings are the same thing.
 
 Pure numpy, no ROS; ported from F38's `prototypes/associate.py`, same numbers.
 

@@ -1,22 +1,22 @@
 ---
 system: "Inputs: one Depth Image, the color image taken with it, the camera's fixed pose on the robot and a trained classifier. Outputs: the accepted Candidates relative to the robot, each with its ObjectCrop and score, and a Verdict per Candidate."
-version: 1
+version: 3
 last_update: 2026-12-29
 ---
 
 # Finding Candidates in a Frame
 
-*Version 1. Last updated 2026-12-29.*
+*Version 3. Last updated 2026-12-29.*
 
 ## Abstract
 
-Label-free discovery needs, from each frame of the camera, a list of what
+Label-Free Discovery needs, from each frame of the camera, a list of what
 stands on the floor, without a fixed list of classes: a trained detector
 reports only the classes it was trained on. Geometry alone finds every
 compact shape that rises from the floor, a [Candidate](#candidate), but
 reports chair legs, rug edges and pieces of furniture as readily as
 free-standing objects, which are told apart by what they look like. This
-Mechanism proposes [Candidates](#candidate) from depth, shows each one with a
+Subsystem proposes [Candidates](#candidate) from depth, shows each one with a
 narrow ring of its surroundings, cut from the color image, to a small trained
 classifier, and cuts the accepted ones out of the color image for naming.
 
@@ -31,13 +31,14 @@ the record of the run. *Building the Catalog* places the accepted
 [Candidates](#candidate) on the map and groups them into the
 [ObjectCatalogue](#objectcatalogue). *Naming Objects* chooses among the
 [ObjectCrops](#objectcrop) and asks a vision-language model for a name.
-*Label-Free Discovery: Overview*, the overview, shows how the Mechanisms
+*Label-Free Discovery: Overview*, the overview, shows how the Subsystems
 connect.
 
 ## The stages
 
 ```mermaid
-flowchart LR
+%%{init: {'themeVariables': {'fontSize': '24px'}, 'flowchart': {'rankSpacing': 28, 'nodeSpacing': 24, 'padding': 10, 'wrappingWidth': 420}}}%%
+flowchart TD
     D[Depth Image] --> P[1 · Proposer]
     P -->|Clusters| O[2 · Outline]
     D --> O
@@ -46,7 +47,7 @@ flowchart LR
     T --> J[4 · Judge]
     M[(Classifier)] --> J
     J -->|Verdicts| R[(Run record)]
-    J -->|accepted Candidates and scores| K[5 · Crop]
+    J -->|accepted Candidates<br>and scores| K[5 · Crop]
     I --> K
 ```
 

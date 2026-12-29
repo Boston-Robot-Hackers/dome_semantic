@@ -1,7 +1,7 @@
 #!/usr/bin/env python3
 # robot.launch.py — dome_semantic on the physical robot: one unit per launch
 # Author: Pito Salas and Claude Code
-# Version: 5
+# Version: 6
 # Created: 2026-11-18
 # Updated: 2026-12-29
 # Open Source Under MIT license
@@ -22,7 +22,7 @@
   `config/semantic_map.yaml` and `config/class_profiles.yaml` (F34); without
   them every tracker param keeps its dataclass default, which leaves PASA
   off.
-- `discovery`: `discovery_node`, label-free discovery (F39). It sets its own
+- `discovery`: `discovery_node`, Label-Free Discovery (F39). It sets its own
   low priority. A run uses one unit, never both (2026-12-20).
 
 No OAK-D, SLAM, or Nav2. Per stack/launch_conventions.md this file starts

@@ -1,4 +1,4 @@
-# TF44 Package layout: one subpackage per Mechanism (F44)
+# TF44 Package layout: one subpackage per Subsystem (F44)
 
 **Date Created:** 2026-12-29
 
@@ -12,7 +12,7 @@
 | TF44.3 | `ros/` | done (2026-12-29) |
 | TF44.4 | Packaging, tests' imports and docs that name a path | done (2026-12-29) |
 | TF44.5 | Tests: the import rule | done (2026-12-29) |
-| TF44.6 | Explainers: four Mechanisms and the overview | done (2026-12-29); one figure open |
+| TF44.6 | Explainers: four Subsystems and the overview | done (2026-12-29); one figure open |
 | TF44.7 | Run the full suite where ROS is installed | not done |
 
 ## TF44.0 — `tracker/`
@@ -73,7 +73,7 @@ name that exist. That covers the 8 test files that cannot be imported
 without ROS. On the Mac: 328 passed, the same 8 files not importable as
 before the move (196 passed then, before the 132 layout cases).
 
-## TF44.6 — Explainers: four Mechanisms and the overview
+## TF44.6 — Explainers: four Subsystems and the overview
 
 **Description**: Merge the seven discovery explainers into the four of
 F44's table, by `.claude/algorithm.md`; rewrite the overview; build the

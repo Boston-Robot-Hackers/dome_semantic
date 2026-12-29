@@ -12,7 +12,7 @@
 
 **Test Passing:** no
 
-**Description**: Changes to the label-free discovery chain (F39) that came
+**Description**: Changes to the Label-Free Discovery chain (F39) that came
 out of the review of its code on 2026-12-21. Each is an *element*: one
 idea, tried on recordings beside the chain as it is, and kept only if it
 does better. Elements are added here as the user and Claude talk the

@@ -1,16 +1,16 @@
 ---
 system: "Inputs: the ObjectCatalogue's promoted TrackedObjects, whose Sightings each carry an ObjectCrop with its object score. Outputs: a name and a one-sentence description for each TrackedObject."
-version: 9
+version: 11
 last_update: 2026-12-29
 ---
 
 # Naming Objects
 
-*Version 9. Last updated 2026-12-29.*
+*Version 11. Last updated 2026-12-29.*
 
 ## Abstract
 
-Label-free discovery finds what stands on the floor without a list of kinds
+Label-Free Discovery finds what stands on the floor without a list of kinds
 of object. Its result, the [ObjectCatalogue](#objectcatalogue), is a list of [TrackedObjects](#trackedobject),
 each with a position and a size but no indication of what it is. Naming
 Objects adds a common noun and a one-sentence description to each. A
@@ -40,15 +40,16 @@ map, groups them into [TrackedObjects](#trackedobject), promotes those seen ofte
 rules out some. The output is one [Naming](#naming) per [TrackedObject](#trackedobject), published
 with it, intended for the mission layer, and shown on the operator's map.
 
-This Mechanism is part of label-free discovery. *Label-Free Discovery:
-Overview* shows how its Mechanisms connect.
+This Subsystem is part of Label-Free Discovery. *Label-Free Discovery:
+Overview* shows how its Subsystems connect.
 
 ## The stages
 
 ```mermaid
-flowchart LR
-    O[(ObjectCatalogue)] -->|promoted TrackedObjects, Sightings with ObjectCrops| S[Choosing the Views]
-    S -->|one or two Views per TrackedObject| A[Asking for the Name]
+%%{init: {'flowchart': {'rankSpacing': 30, 'nodeSpacing': 30}}}%%
+flowchart TD
+    O[(ObjectCatalogue)] -->|promoted TrackedObjects,<br>Sightings with ObjectCrops| S[Choosing the Views]
+    S -->|one or two Views<br>per TrackedObject| A[Asking for the Name]
     A -->|Naming| R[name and description]
 ```
 
@@ -195,10 +196,13 @@ and missed the can.
 
 ![The sharpest cut-out and the chosen one, for one object](img/naming-objects-choice-disc3.png)
 
-*Two [ObjectCrops](#objectcrop) of one [TrackedObject](#trackedobject) on `disc3`, a set of shelves 0.46 m
-tall, chosen without scores. Left: the sharpest, set aside because its
-measurements are not typical; it shows the foot of a panel and the carpet.
-Right: the one chosen. It is blurred, but shows the shelves.*
+***The sharpest [ObjectCrop](#objectcrop) can show the wrong thing.** Two [ObjectCrops](#objectcrop) of
+one [TrackedObject](#trackedobject) on `disc3`, a set of shelves 0.46 m tall, chosen without
+scores. Left: the sharpest (sharpness 1206). It shows the foot of a panel
+and the carpet, not the shelves, and USABLE-SIGHTINGS sets it aside because
+its height and width are not typical for the [TrackedObject](#trackedobject). Right: the one
+chosen (sharpness 160). It is blurred, but shows the shelves. Both are small
+cuts of the color image, enlarged here.*
 
 ---
 
@@ -253,10 +257,12 @@ Right: the one chosen. It is blurred, but shows the shelves.*
 
 ![The two Views of a roll of tape, as sent](img/naming-objects-pair-room2.png)
 
-*The two Views chosen without scores for a roll of tape on `room2`, as the
-image sent to the Naming Model. Left: `first`, 129 pixels. Right: `second`,
-96 pixels, taken from elsewhere; it shows a cable, not the tape. The answer
-was "tape"; the sharpest [ObjectCrop](#objectcrop) alone gave "cable".*
+***Two Views gave the right name where one did not.** The two Views chosen
+without scores for a roll of tape on `room2`, side by side as the one image
+sent to the Naming Model. Left: `first`, 129 pixels, the tape. Right:
+`second`, 96 pixels, taken from elsewhere; it shows a cable, not the
+tape. With both, the answer was "tape"; the sharpest [ObjectCrop](#objectcrop) alone
+gave "cable".*
 
 ### Tunable constants
 

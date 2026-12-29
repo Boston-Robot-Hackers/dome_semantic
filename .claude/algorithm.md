@@ -1,4 +1,4 @@
-Explain one Mechanism. The capital marks a meaning specific to these docs,
+Explain one Subsystem. The capital marks a meaning specific to these docs,
 defined below. "Algorithm" keeps its ordinary meaning.
 
 The reader is a knowledgeable software engineer. Don't explain common data
@@ -10,9 +10,9 @@ rebuild the method and predict its behaviour, and nothing below that. Leave
 out what a competent reader would assume, what doesn't change the results,
 and anything the code already records.
 
-# What a Mechanism is
+# What a Subsystem is
 
-* A **Mechanism** is a set of methods, classes and data structures that work
+* A **Subsystem** is a set of methods, classes and data structures that work
   together toward one broad goal. It turns specific inputs into one main
   result: "Inputs: depth images and the robot's path. Outputs: a list of
   objects on the map", or "Inputs: donation records and the gift rule.
@@ -22,18 +22,22 @@ and anything the code already records.
   "In" or "Out".
 * It is made of one or more **stages**. Each stage has inputs and outputs,
   assumes things about its inputs, and uses one or more algorithms.
-* A package usually holds several Mechanisms. Where to draw the
-  boundary is a judgment, but parts that share no data are always separate
-  Mechanisms, each with its own doc.
+* **A Subsystem is one subpackage**: a folder of the package, with the
+  code that turns those inputs into that result. It is a part of one
+  package, not one of the packages of a larger project, and it need not run
+  on its own: it may be a library or a tool run afterwards. A package
+  usually holds several. Where the code is not yet in subpackages, where to
+  draw the boundary is a judgment, but parts that share no data are always
+  separate Subsystems, each with its own doc.
 
 # What to include, in this order
 
-1. **Title, version line and abstract.** The title names the Mechanism.
+1. **Title, version line and abstract.** The title names the Subsystem.
    Under it, one line in italics gives the version number and the date of
    the last update, the same as in the frontmatter, which the PDF does not
    show: *Version 3. Last updated 2026-12-22.* The abstract, one or two
    short paragraphs, gives in this order:
-   * the overall purpose: what problem the Mechanism solves, and why
+   * the overall purpose: what problem the Subsystem solves, and why
      the obvious approach is not enough;
    * an outline of the approach;
    * the inputs and outputs, at a high level: what each one is, which stage
@@ -60,14 +64,14 @@ and anything the code already records.
    * **What it gets wrong on its own**, with the reason.
 4. **References**, if any: the literature the doc cites.
 5. **Where it lives.** A table at the very end: stage, file, function.
-   It lists every source file the Mechanism lives in, as paths from the
+   It lists every source file the Subsystem lives in, as paths from the
    repo root. One line under it names the `checked` commit, the one the doc
    was last compared against: "Checked against commit `85e52be`." File names
    appear only here and in the reference that ends each pseudocode listing's
    opening sentence.
 
 There is no Results section. An explainer describes the algorithms; how
-well the Mechanism did on a run is not part of it. A measurement appears only
+well the Subsystem did on a run is not part of it. A measurement appears only
 where it explains a choice: how a Tunable constant was set, or why a
 stage gets something wrong.
 
@@ -101,7 +105,7 @@ stage gets something wrong.
   capitalization (a plural adds only "s"). The label's spelling is the
   class's, where the code has a class (see the next rule). A structure whose fields the
   doc's algorithms read gets a table of those fields. One that is only
-  mentioned gets the label and one sentence: what it is, which Mechanism
+  mentioned gets the label and one sentence: what it is, which Subsystem
   produces it, and its name in the code; no table. A structure the code
   has no class for (a Depth Image is `depth_mm` and `intrinsics`, passed
   together) says so and names the values it travels as. The overview is
@@ -235,7 +239,7 @@ paper, not like a program. It is never put in a code fence.
   fully comes before staying under it. A doc that runs over is cut first
   (repetition and detail below the paper's level, never a data structure);
   if it is still well over, consider splitting it at a stage boundary into
-  two Mechanisms.
+  two Subsystems.
 * Diagrams: Mermaid for stages and flows, an image in `img/` made from
   real data for anything spatial, a table for numeric grids. Never a
   fixed-width text diagram.
@@ -251,23 +255,23 @@ paper, not like a program. It is never put in a code fence.
 
 # The file
 
-* `process/06-algorithms/<mechanism>.md`, named for what it does.
+* `process/06-algorithms/<subsystem>.md`, named for what it does.
   Images go in `process/06-algorithms/img/`.
 * Frontmatter, these three fields only: `system` (one line in double
   quotes, `"Inputs: …. Outputs: …."`), `version` (a whole number, 1 for a new doc, raised
   by 1 each time the doc is updated) and `last_update` (the date of that
   update, YYYY-MM-DD). No references of any kind: no literature, no commit.
 * **Every doc stands alone.** A reader who opens only one explainer can
-  follow it: terms and data structures from other Mechanisms are defined
+  follow it: terms and data structures from other Subsystems are defined
   again where this doc uses them, not left to a link. A stage or
-  Mechanism from another doc, when named, gets one sentence where it
+  Subsystem from another doc, when named, gets one sentence where it
   first appears: what it does to produce this doc's input or consume its
   output, and the title of the doc that describes it, in italics.
-* **Overview docs.** Several Mechanisms that feed one another get one
+* **Overview docs.** Several Subsystems that feed one another get one
   overview, named `<chain>-overview.md` so it reads as one:
   title, version line and abstract as above, a diagram of how they connect,
-  and a table of the Mechanisms with each one's inputs, outputs and doc,
-  each doc named by its title in italics. Each Mechanism doc in turn names
+  and a table of the Subsystems with each one's inputs, outputs and doc,
+  each doc named by its title in italics. Each Subsystem doc in turn names
   the overview by its title, in a sentence closing its abstract. References
   between docs are textual, never Markdown links. No
   stage detail and no references. It has no *Where it lives* table, so it is never stale; update it when a doc

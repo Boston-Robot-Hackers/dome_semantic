@@ -1,11 +1,11 @@
 #!/usr/bin/env python3
-# pipeline — the label-free discovery pipeline, fed one frame at a time
+# pipeline — the Label-Free Discovery pipeline, fed one frame at a time
 # Author: Pito Salas and Claude Code
-# Version: 8
+# Version: 9
 # Created: 2026-12-20
 # Updated: 2026-12-29
 # Open Source Under MIT license
-"""Label-free discovery as the robot drives: proposer, placement,
+"""Label-Free Discovery as the robot drives: proposer, placement,
 association and H1, in time order. Pure numpy, no ROS; the node feeds it.
 
 - `add_frame`: the proposer runs on the depth picture; its candidates and

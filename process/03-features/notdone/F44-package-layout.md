@@ -1,4 +1,4 @@
-# F44 — Package layout: one subpackage per Mechanism
+# F44 — Package layout: one subpackage per Subsystem
 
 **Priority**: Medium
 
@@ -14,7 +14,7 @@
 
 **Description**: Reorganize `dome_semantic/` into subpackages chosen for
 cohesion and decoupling, and redraw the explainers in
-`process/06-algorithms/` to match: one Mechanism per subpackage. No change
+`process/06-algorithms/` to match: one Subsystem per subpackage. No change
 of behaviour.
 
 ## Why
@@ -22,7 +22,7 @@ of behaviour.
 - The root mixes the label-based tracker, both ROS nodes and discovery's
   message adapters. The tracker and discovery share no data.
 - `discovery/` is 14 files in one folder. The explainers cut it into 7
-  Mechanisms, finer than the code: the orchestrator file appears in 6 of
+  Subsystems, finer than the code: the orchestrator file appears in 6 of
   the 7 *Where it lives* tables, `objects.py` in 3.
 - Four modules import the orchestrator only to get `status_of`.
 
@@ -75,6 +75,9 @@ this feature.
   keep their names, so launch files do not change.
 - **D3. `record/`: taken as recommended.** `run_record` and `scoring` share
   the saved-objects file and stay together.
+- **D5. Taken (2026-12-29):** the docs' word for one of these is
+  *Subsystem*, not *Mechanism*, and `.claude/algorithm.md` now defines it
+  as one subpackage.
 - **Dropped from the proposal:** passing `ACCEPT_SCORE` into `naming`.
   `naming` may import `frame` under the rule, so the import stays.
 - **Left alone:** the two `Intrinsics` classes (`tracker/geometry.py`,

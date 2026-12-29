@@ -1,16 +1,16 @@
 ---
-description: Write or update the explainer for one Mechanism
+description: Write or update the explainer for one Subsystem
 allowed-tools: Bash(git log *) Bash(git diff *) Bash(git ls-files *) Bash(/usr/bin/python3 *) Bash(uv run *) Bash(node .claude/pdf/build.js *) Read Edit Write Glob Grep
 ---
-Write or update the explainer for one Mechanism in `process/06-algorithms/`. These are
-for the user, about the Mechanisms they want to understand; write one only
+Write or update the explainer for one Subsystem in `process/06-algorithms/`. These are
+for the user, about the Subsystems they want to understand; write one only
 when asked.
 
-$ARGUMENTS names the Mechanism, in the user's words. With no argument, list the
+$ARGUMENTS names the Subsystem, in the user's words. With no argument, list the
 docs that exist, say which are stale, and stop.
 
 1. Read `.claude/algorithm.md` (the prompt).
-2. Find the Mechanism's edges: its inputs, its one main result, and the stages
+2. Find the Subsystem's edges: its inputs, its one main result, and the stages
    between. Read every source file the data passes through, and the results
    files for the runs that tested it, if there are any.
 3. Show the user the plan before writing: the one-sentence `system` line, the

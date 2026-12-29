@@ -1,27 +1,36 @@
 ---
 system: "Inputs: the objects a run saved, an Answer Sheet and the robot's start pose on it. Outputs: an outcome and a name verdict for each sheet row, and the false objects."
-version: 2
+version: 4
 last_update: 2026-12-29
 ---
 
 # Scoring a Run
 
-*Version 2. Last updated 2026-12-29.*
+*Version 4. Last updated 2026-12-29.*
 
 ## Abstract
 
-A run of label-free discovery ends with a list of positions and names. To
-compare two settings, that list has to become counts: physical objects found
-and missed, names right and wrong, and entries that answer to nothing. The
-list and the room cannot be compared directly. The list is in the SLAM
-system's map frame, whose origin is wherever the robot started. The room is
-described by hand, on a grid of its own.
+When a run of Label-Free Discovery ends, it saves the objects it found:
+for each one a position on the map, a status and, when naming is on, a name.
+Scoring a Run measures how good that list is. It compares the list with a
+description of the room written by a person, and reports which physical
+objects the run found, which it missed, which it named correctly, and which
+saved objects match nothing in the room. Two runs with different settings
+can then be compared by these counts.
 
-**Approach.** The hand-made list of the room, the Answer Sheet, is moved into
-the map frame through the robot's start pose on the sheet. Each row of the
-sheet then claims at most one object the run saved, within a match radius,
-nearest pairs first, and each of those goes to at most one row. A verdict follows
-for every row, and every promoted object near no row is counted false.
+Matching the two lists by position is not enough on its own, for two
+reasons. They use different coordinates: the run's positions are measured
+from wherever the robot started, and the person's from a point in the
+room that the person chose. And two physical objects that stand close together can
+both lie near the same saved object, which must count for only one of them.
+
+**Approach.** The person's description of the room is the *Answer Sheet*,
+with one row per physical object. Its positions are first converted to the
+run's coordinates, using where the robot started on the sheet and which way
+it faced. Each row then claims the saved object nearest to it, if one lies
+within the row's match radius; the closest pairs are settled first, and a
+saved object goes to one row only. Each row gets an outcome, and a saved
+object that the run kept but no row claimed is counted as false.
 
 **Inputs and outputs.** The inputs are three. The saved objects of one run,
 `objects.json`, are written by the discovery run itself. The Answer Sheet, a
@@ -30,13 +39,14 @@ present in the room. The start pose is given by the person scoring. The
 output is a text report, read by a person: an outcome and a name verdict per
 row, the false objects, and totals.
 
-*Label-Free Discovery: Overview* shows how the Mechanisms that produce the
+*Label-Free Discovery: Overview* shows how the Subsystems that produce the
 saved objects connect.
 
 ## The stages
 
 ```mermaid
-flowchart LR
+%%{init: {'flowchart': {'rankSpacing': 30, 'nodeSpacing': 30}}}%%
+flowchart TD
     A[Answer Sheet and StartPose] --> P[Place the Sheet]
     P -->|SheetRows| C[Claim]
     O[Object Records] --> C
@@ -178,7 +188,7 @@ used.
 **Data structure: <a id="objectcatalogue" class="def">ObjectCatalogue</a>**
 
 The [ObjectCatalogue](#objectcatalogue) is the list of objects that
-label-free discovery found, built by the Mechanism of *Building the
+Label-Free Discovery found, built by the Subsystem of *Building the
 Catalog*; scoring reads it as saved, one [Object Record](#object-record) per
 entry, under `objects` in `objects.json`.
 

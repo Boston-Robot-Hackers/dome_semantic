@@ -12,7 +12,7 @@
 
 **Test Passing:** no
 
-**Description**: Try a different core for label-free discovery, offline,
+**Description**: Try a different core for Label-Free Discovery, offline,
 beside the chain of F39. Today's chain keeps a *list of objects* and
 decides, for each sighting, which object it belongs to. The alternative
 keeps a *grid of the floor*: each cell holds a bounded score for

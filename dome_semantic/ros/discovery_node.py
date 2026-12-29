@@ -1,11 +1,11 @@
 #!/usr/bin/env python3
 # discovery_node — label-free object discovery live, shown as RViz markers
 # Author: Pito Salas and Claude Code
-# Version: 12
+# Version: 13
 # Created: 2026-12-20
 # Updated: 2026-12-29
 # Open Source Under MIT license
-"""The robot's node for label-free discovery.
+"""The robot's node for Label-Free Discovery.
 
 Feeds `discovery.pipeline.LabelFreeDiscoveryPipeline` from the robot and publishes every
 object it holds, with its status and counts, as a `DiscoveredObjectArray`

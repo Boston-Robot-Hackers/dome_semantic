@@ -1,12 +1,12 @@
 ---
 system: "Inputs: the accepted Candidates of each Depth Image with their ObjectCrops, the Depth Images, the robot's odometry pose, the SLAM system's KeyScans and its lidar Occupancy Grid. Outputs: an ObjectCatalogue of TrackedObjects in the map frame, each with its center, size, height, Viewpoint count, promotion, Map Ruling, Hit and Miss counts and status."
-version: 1
+version: 3
 last_update: 2026-12-29
 ---
 
 # Building the Catalog
 
-*Version 1. Last updated 2026-12-29.*
+*Version 3. Last updated 2026-12-29.*
 
 ## Abstract
 
@@ -40,14 +40,15 @@ map frame, each with its center, size, height, Viewpoint count, promotion, Map
 Ruling, Hit and Miss counts and the status derived from them. *Naming Objects*
 asks a vision-language model for a name for each promoted
 [TrackedObject](#trackedobject), and *Scoring a Run* compares the saved list of
-[TrackedObjects](#trackedobject) with an Answer Sheet. This Mechanism is one of
-the Mechanisms of label-free discovery; *Label-Free Discovery: Overview*, the
+[TrackedObjects](#trackedobject) with an Answer Sheet. This Subsystem is one of
+the Subsystems of Label-Free Discovery; *Label-Free Discovery: Overview*, the
 overview, shows how they connect.
 
 ## The stages
 
 ```mermaid
-flowchart LR
+%%{init: {'themeVariables': {'fontSize': '24px'}, 'flowchart': {'rankSpacing': 28, 'nodeSpacing': 24, 'padding': 10, 'wrappingWidth': 420}}}%%
+flowchart TD
     K[KeyScans] --> T[1 · Correction Track]
     I[Candidates, Depth Images,<br/>odometry pose] --> P[2 · Hold and Place]
     T --> P
@@ -245,7 +246,7 @@ which *Finding Candidates in a Frame* proposes and accepts.
 
 An [ObjectCrop](#objectcrop) (`ObjectCrop`) is a [Candidate](#candidate) cut out of the [ColourFrame](#colourframe) taken
 with its [Depth Image](#depth-image), for *Naming Objects*, with the classifier's score
-where *Finding Candidates in a Frame* gave one; this Mechanism only
+where *Finding Candidates in a Frame* gave one; this Subsystem only
 carries it along.
 
 **Data structure: <a id="heldsighting" class="def">HeldSighting</a>**

@@ -1,11 +1,11 @@
 #!/usr/bin/env python3
 # placement — sightings placed on the map once slam's key scans bracket them
 # Author: Pito Salas and Claude Code
-# Version: 5
+# Version: 6
 # Created: 2026-12-20
 # Updated: 2026-12-29
 # Open Source Under MIT license
-"""Label-free discovery, step 2: where on the map a sighting is.
+"""Label-Free Discovery, step 2: where on the map a sighting is.
 
 Pure numpy, no ROS. The robot's pose in `map` as published while driving is
 off by up to 0.27 m between slam's key scans: `map -> odom` holds the last

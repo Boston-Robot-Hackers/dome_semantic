@@ -1,11 +1,11 @@
 #!/usr/bin/env python3
 # proposer — class-free object candidates from one depth image
 # Author: Pito Salas and Claude Code
-# Version: 5
+# Version: 6
 # Created: 2026-12-20
 # Updated: 2026-12-29
 # Open Source Under MIT license
-"""Label-free discovery, step 1: what stands on the floor in one depth image.
+"""Label-Free Discovery, step 1: what stands on the floor in one depth image.
 
 Pure numpy and scipy, no ROS.
 Depth pixels on near/far borders are dropped, the rest become points in the

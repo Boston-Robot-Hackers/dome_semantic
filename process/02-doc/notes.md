@@ -21,7 +21,7 @@ PDFs of the explainers come from `.claude/pdf/build.js`.
 
 ## Package layout and the import rule (F44)
 
-One subpackage per Mechanism; `test/test_package_layout.py` enforces the
+One subpackage per Subsystem; `test/test_package_layout.py` enforces the
 rule below from the source, without ROS.
 
 | Part | Holds | May import |

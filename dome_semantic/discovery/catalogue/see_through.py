@@ -1,11 +1,11 @@
 #!/usr/bin/env python3
 # see_through — frames in which the camera sees past an object's place
 # Author: Pito Salas and Claude Code
-# Version: 3
+# Version: 4
 # Created: 2026-12-20
 # Updated: 2026-12-29
 # Open Source Under MIT license
-"""Label-free discovery, step 5 (H1): an object the camera sees through is
+"""Label-Free Discovery, step 5 (H1): an object the camera sees through is
 not there.
 
 Pure numpy, no ROS; ported from `prototype-new/see_through.py`, same numbers.

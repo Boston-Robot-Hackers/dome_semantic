@@ -1,11 +1,11 @@
 #!/usr/bin/env python3
 # object_filter — each candidate judged object or not from its own tile
 # Author: Pito Salas and Claude Code
-# Version: 2
+# Version: 3
 # Created: 2026-12-29
 # Updated: 2026-12-29
 # Open Source Under MIT license
-"""Label-free discovery between the proposer and placement (F43). No ROS.
+"""Label-Free Discovery between the proposer and placement (F43). No ROS.
 
 Each candidate of one image gets a verdict:
 

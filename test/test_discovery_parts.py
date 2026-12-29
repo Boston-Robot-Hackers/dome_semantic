@@ -1,10 +1,10 @@
 #!/usr/bin/env python3
 # test_discovery_parts — the map verdict, the saved medians, and the message
 # Author: Pito Salas and Claude Code
-# Version: 6
+# Version: 7
 # Created: 2026-12-21
 # Updated: 2026-12-29
-"""Unit tests for the pieces of label-free discovery changed in TF39.4:
+"""Unit tests for the pieces of Label-Free Discovery changed in TF39.4:
 `StructureMap.verdict`, the medians `TrackedObject` keeps until a sighting
 is added, `ObjectCatalogue.settle` counting only objects with new
 sightings, and the conversions in `discovery_messages`."""

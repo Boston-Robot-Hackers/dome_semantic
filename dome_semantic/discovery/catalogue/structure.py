@@ -1,11 +1,11 @@
 #!/usr/bin/env python3
 # structure — the lidar map, asked whether a spot is on a wall or unmapped
 # Author: Pito Salas and Claude Code
-# Version: 4
+# Version: 5
 # Created: 2026-12-20
 # Updated: 2026-12-29
 # Open Source Under MIT license
-"""Label-free discovery, step 4: telling walls from free-standing things.
+"""Label-Free Discovery, step 4: telling walls from free-standing things.
 
 Pure numpy and scipy, no ROS; ported from F38's `prototypes/structure_map.py`
 with the same numbers. The depth proposer reports walls as well as objects,
