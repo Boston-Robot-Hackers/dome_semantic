@@ -12,8 +12,8 @@
 | TF44.3 | `ros/` | done (2026-12-29) |
 | TF44.4 | Packaging, tests' imports and docs that name a path | done (2026-12-29) |
 | TF44.5 | Tests: the import rule | done (2026-12-29) |
-| TF44.6 | Explainers: four Subsystems and the overview | done (2026-12-29); one figure open |
-| TF44.7 | Run the full suite where ROS is installed | not done |
+| TF44.6 | Explainers: four Subsystems and the overview | done (2026-12-29); the figure is in `img/`, accepted by the user (2026-12-29) |
+| TF44.7 | Run the full suite where ROS is installed | done (2026-12-29): on the Pi with ROS sourced and the base stack running, `/usr/bin/python3 -m pytest test/`: all 20 test files imported, 401 passed, 0 failed |
 
 ## TF44.0 — `tracker/`
 
@@ -86,8 +86,9 @@ numbers, paths). Pages: *Finding Candidates in a Frame* 16 without its missing f
 Catalog* 24, *Naming Objects* 12, *Scoring a Run* 7, overview 2.
 
 - Checked against commit `11a16f9`, the commit of the move.
-- `img/judging-candidates-tiles-room2.png` is not in the repo and never
-  was; the PDF of *Finding Candidates in a Frame* is not built until it is.
+- `img/judging-candidates-tiles-room2.png` is now in the repo (the user:
+  "figure is ok", 2026-12-29). The PDF of *Finding Candidates in a Frame*
+  is still not built: no Node.js on the Pi.
 
 ## TF44.7 — Run the full suite where ROS is installed
 

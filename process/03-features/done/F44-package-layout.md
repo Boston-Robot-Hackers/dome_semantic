@@ -4,13 +4,13 @@
 
 **Date Created:** 2026-12-29
 
-**Done:** no
+**Done:** yes
 
 **Tasks File Created:** yes
 
-**Tests Written:** no
+**Tests Written:** yes
 
-**Test Passing:** no
+**Test Passing:** yes
 
 **Description**: Reorganize `dome_semantic/` into subpackages chosen for
 cohesion and decoupling, and redraw the explainers in

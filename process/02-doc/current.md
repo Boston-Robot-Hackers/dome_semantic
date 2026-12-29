@@ -35,9 +35,8 @@ commands and gotchas.
   can; is the black thing one object or two, and what; is "table"
   acceptable for a table leg; the `room2` start pose is my fit (heading
   14.5°, right −0.35 m, forward −0.24 m), not confirmed.
-- **Waiting on the user:** revoke the Roboflow key pasted in chat on
-  2026-12-22 (it starts `ljyghv`); the one in `~/.bashrc` is the one in
-  use.
+- **Roboflow key:** the one pasted in chat on 2026-12-22 is revoked (user,
+  2026-12-29); the one in `~/.bashrc` is the one in use.
 - **Standing-still slowdown: diagnosed, fix waiting on the user's go:**
   `max_readings` in `SeeThroughTuning`, sampling at most 1,500 pixels a
   patch (290 to 112 ms a batch on `sun01`, statuses unchanged).
@@ -59,11 +58,11 @@ a live run with the rules above. Voting on names and the CLIP check
 The order across DOME packages is dome2's `stack/backlog-rank.md`; `make
 -C ~/ros2_ws/src/dome2 backlog`.
 
-**F44 (package layout), approved and built 2026-12-29:** the code is in
-subpackages and the explainers are four. Left: **TF44.7**, the full suite
-on a machine with ROS (8 test files cannot be imported on the Mac), then
-close. Rebuild `dome_semantic` before the next run: the entry points
-moved to `dome_semantic.ros`.
+**F44 (package layout) closed 2026-12-29:** the full suite on the Pi, 20
+files, 401 passed. Left over: the PDF of *Finding Candidates in a Frame*
+is not built (no Node.js on the Pi); its figure is in `img/`. Rebuild
+`dome_semantic` before the next run: the entry points moved to
+`dome_semantic.ros`.
 
 **Ready, not approved**
 
