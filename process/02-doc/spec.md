@@ -31,9 +31,22 @@ depending on the object-detection stack directly.
   contract `dome_mission` already consumes.
 - **Discover** (label-free; the merged design,
   `process/02-doc/object-identification-merged-design.md`): find objects on
-  the floor with no list of classes, from the depth image alone.
+  the floor with no list of classes. Candidates are proposed from the depth
+  image and judged from the colour image.
   - Each depth frame proposes clusters standing on the floor (the F38
-    proposer); each is placed in `map` through the robot's pose at its stamp.
+    proposer).
+  - **Object filter** (F43): a small classifier judges each candidate from
+    its own tile, the colour pixels of the cluster and the 5 cm around it.
+    The filter is strict: only an accepted candidate is kept, so one the
+    colour image does not show, or a frame with no colour image, places
+    nothing. It is on by default when the classifier loads (ONNX Runtime,
+    rosdep key `python3-onnxruntime-pip`; the file ships in the package).
+    `object_filter` switches the filtering and `classifier_views` the choice
+    of views to name by score. With no classifier both are off, and
+    discovery proposes from depth alone. The run record keeps each verdict
+    in `candidates.jsonl`.
+  - Each kept candidate is placed in `map` through the robot's pose at its
+    stamp.
   - Sightings join by centre distance, under a gate sized by the object
     (0.20–0.40 m); an object is promoted at 5 sightings from 2 viewpoints.
   - An object is removed when more frames see past its place than see it

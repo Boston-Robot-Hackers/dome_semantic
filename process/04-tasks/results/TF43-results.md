@@ -592,3 +592,50 @@ seconds, with only `run_folder` set:
   server URL), as built.
 - **Not checked:** a run with the camera, slam and naming, which is
   dome2's robot check TF26.2 (`dm discover`).
+
+## The first live run with the filter: `disc4` (2026-12-29)
+
+`dm discover MAP=disc4`, driven by the user for 12 minutes, the filter and
+the choice of views on, names from Roboflow. The run is in
+`~/.dome/discovery_runs/disc4/2026-12-29-133929/`; the crops sent for
+naming are on one sheet, `process/07-runs/disc4/named-objects.jpg`.
+
+| Measure | Value |
+|---|---|
+| Depth images processed | 1,297 |
+| Candidates | 4,693 |
+| Rejected | 1,998 |
+| Not shown in the colour image | 1,900 |
+| No colour image | 194 |
+| Accepted | 601 |
+| Tracked objects | 35 |
+| Promoted, all named | 10 |
+| Wall or unknown space | 8 |
+| Dropped by the see-through test | 12 |
+| Candidates | 5 |
+
+- **The user's account:** about 8 things were on the floor. One distinct
+  mistake in a name: "ottoman" is a small white plastic box. "Stone block"
+  was nothing: no thing stood there; the "box" 0.22 m from it is correct.
+- **From the crops:** "stone block"'s two views show the same marbled box
+  as its neighbour, so it is a second object for one thing, not an object
+  made from floor or wall. Nine promoted objects are distinct real things.
+  No promoted object is a wall, a furniture leg or empty floor.
+- A Fresca box against white furniture was named from one view and then
+  ruled out as "wall".
+- The small yellow figure was named "Buddha statue" on an object later
+  dropped; the promoted object beside it was named "plastic duck".
+- `objects.json` was written within 0.1 s of the last line of
+  `candidates.jsonl`: the save at shutdown (I02) worked.
+- **Not measured:** no answer sheet, so no score; no bag was recorded, so
+  the run cannot be replayed; the 194 candidates with no colour image were
+  not looked into.
+- **Added by the user afterwards:** the small yellow figure was knocked
+  over by the robot and pushed to about where "plastic bag" was promoted.
+  So "plastic duck" (its first place) and "plastic bag" (where it ended)
+  are one thing that moved during the run, which the pipeline assumes does
+  not happen. Tally: 10 promoted for about 8 things; the two extra are the
+  second object on the marbled box and the figure's first place. The robot
+  was driven with Nav2 goals; the low-obstacle marks from the camera's
+  depth were on (the default) and did not keep it off the figure, about
+  7 cm high. Not investigated: no bag of the run exists.
