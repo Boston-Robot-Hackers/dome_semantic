@@ -191,3 +191,29 @@ bl dome_semantic robot.launch.py --map_name <name> [--static_map_odom true]
 - **If the semantic node stops publishing** (seen once, 2026-11-12: input at
   8 Hz, no output, threads on futexes), don't kill it; take a stack dump
   (`py-spy` isn't installed yet).
+
+## Scoring sheets and what counts (moved from current.md, 2026-12-30)
+
+- **Names the user accepts (D66, D67):** for the squishy doll "buddha
+  figurine", "statue" or "squishy toy", not "white block"; for a can
+  "can" or "soda can", not "beer can". "Table" for a table leg is wrong
+  (D69). All in the sheets.
+- **What is an object:** a table is not, a table leg could be (user,
+  2026-12-23); a post or column is not (D3, 2026-12-28).
+- **The black thing in `room2` is two furniture risers** under a rack's
+  legs (D68); on the sheet as fixed.
+- **The `room2` start pose is a fit** (heading 14.5°, right −0.35 m,
+  forward −0.24 m; D70): its "found" and "named" hold, its distances do
+  not.
+- **Roboflow key:** the one pasted in chat on 2026-12-22 is revoked; the
+  one in `~/.bashrc` is in use. A live run may send photos to Roboflow
+  (user, 2026-12-22). Photographs of the user's rooms may be in the
+  public repository (D54).
+- **Model server:** the client's 2 s timeout and 30 s absence window stay
+  (D64); `server.py` answers 500 only for a model's own failure (D65).
+- **See-through test:** at most 1,500 readings a window (TF39.17);
+  placement 13 to 28 ms mean live.
+- **Run:** `dm discover MAP=<new>` (dome2). One pipeline per run:
+  discovery or can/cup. Commands for the user: each alone on a line,
+  with `# pi` or `# vm`.
+- **`uv` 0.14.0 is on the Pi** (D72), in `~/.local/bin`.
