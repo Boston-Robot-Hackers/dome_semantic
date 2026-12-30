@@ -4,13 +4,13 @@
 
 **Date Created:** 2026-12-28
 
-**Done:** no
+**Done:** yes
 
 **Tasks File Created:** yes
 
-**Tests Written:** no
+**Tests Written:** yes
 
-**Test Passing:** no
+**Test Passing:** yes
 
 **Description**: Each candidate the proposer finds in one image is judged
 *object* or *not* from its own picture, before sightings are joined into

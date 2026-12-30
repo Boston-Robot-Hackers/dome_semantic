@@ -3,6 +3,15 @@
 Completed-work log, moved out of `current.md` to keep session handoff lean.
 New entries go at the top, newest first; older entries below are in date order.
 
+## 2026-12-30 — F43 closed; why live and replay differed
+
+- **F43 closed.** The user waived TF43.1's test over days and the rest
+  of TF43.7 (PDFs, figures, reading). Full suite: 407 passed.
+- **TF39.12:** `room2hard` live kept 6 and its replay 8 because of which
+  depth images were used, one in five, and nothing else. At the five
+  offsets: 8, 5, 7, 6, 5. One image in three: 7, 8, 7, at about 65% of a
+  core against 40%; not adopted. `TF39-results.md`.
+
 ## 2026-12-29 — F43 built and run live; F44 closed
 
 - **F43:** 650 tiles labelled by the user; a classifier on ONNX Runtime

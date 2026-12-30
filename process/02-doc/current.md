@@ -8,8 +8,8 @@ commands and gotchas.
 
 ### Status when we left off (2026-12-30)
 
-- **F43 (object or not) is in the package and has run live.** A small
-  classifier on the Pi judges each candidate before placement; strict
+- **F43 (object or not) closed (2026-12-30).** A small network on the
+  Pi judges each candidate from a picture of it before placement; strict
   filter, and naming's two views chosen by its score (D1, D15, D16).
   Replayed: `room2` 4 of 4 kept and 0 false (15 without); `hard01` 4 of
   10 and 2 (6 and 9 without). `TF43-results.md`.
@@ -76,18 +76,19 @@ through about as often as it is seen at any frame rate. Voting on
 names and the CLIP check (TF39.13) are proposed, not approved. TF39.8
 (whole frames) is on hold.
 
-**F43, left before it can close:**
+**From `disc4`, not looked into, no feature:** 194 candidates with no
+colour image (225 in `room2hard`; replayed without them, its score does
+not change); a thing that moves during a run becomes two objects.
 
-- TF43.7: the PDFs are not built (no Node.js on the Pi), the figures of
-  *Naming Objects* are not regenerated, the user has not read the
-  explainers.
-- TF43.1: the user judging tiles again after some days, not done.
-- From `disc4`, not looked into: 194 candidates with no colour image; a
-  thing that moves during a run becomes two objects.
+**Explainers (`process/06-algorithms/`) are updated only on the user's
+explicit request** (user, 2026-12-30). Stale since F43: the PDFs are not
+built (no Node.js on the Pi) and the figures of *Naming Objects* are not
+regenerated.
 
 The order across DOME packages is dome2's `stack/backlog-rank.md`; `make
--C ~/ros2_ws/src/dome2 backlog`. Its "Now" for F43 is out of date (it
-stops at TF43.4); only the user changes that file.
+-C ~/ros2_ws/src/dome2 backlog`. It prints a `CHECK`: F43 is ranked
+tenth and closed. Proposed to the user: delete its block. F39's "Now"
+there is also out of date. Only the user changes that file.
 
 **Ready, not approved**
 
