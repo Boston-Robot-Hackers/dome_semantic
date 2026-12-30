@@ -6,7 +6,7 @@ commands and gotchas.
 
 ## Open
 
-### Status when we left off (2026-12-29)
+### Status when we left off (2026-12-30)
 
 - **F43 (object or not) is in the package and has run live.** A small
   classifier on the Pi judges each candidate before placement; strict
@@ -22,6 +22,21 @@ commands and gotchas.
   kept live and 8 replayed. Missed both ways: a glass paperweight, a book
   against a wall, a little statue. A can touching a brick is one object;
   the user wants two. `TF39-results.md`.
+- **Why live kept 6 and the replay 8 (2026-12-30): the frames used,
+  nothing else.** The node uses one depth image in five; live's were
+  mostly 0.1 s later than the replay's. Replayed on live's frames, the
+  bag gives the live result exactly, so a replay stands in for a live
+  run. At the five offsets the score is 8, 5, 7, 6, 5: **one score is
+  good to about 2 of 12; score a change at all five**
+  (`prototypes/proto-6/replay_variants.py`, about 12 minutes on the Pi).
+  Kept at every offset: 4 things; never: 4; sometimes: the tape
+  dispenser, the little wooden box, the can by the chair, the can with
+  the brick.
+- **One depth image in three, measured, not adopted (2026-12-30):** 7, 8,
+  7 kept, but more promoted on no row (mean 2.7 against 1.6) and about
+  65% of a core against 40%. Nearly all of a frame's time (170 to 200 ms
+  live) is F43's object-or-not network and cutting its pictures;
+  placement is under 1%.
 - **Also live for the first time in `disc4`, unscored:** the post rule
   (TF39.14), Qwen3.5 2B and two-view naming (TF39.13).
 - **F44 closed (2026-12-29):** one subpackage per Subsystem, four
@@ -42,9 +57,10 @@ commands and gotchas.
   14.5°, right −0.35 m, forward −0.24 m), not confirmed.
 - **Roboflow key:** the one pasted in chat on 2026-12-22 is revoked (user,
   2026-12-29); the one in `~/.bashrc` is the one in use.
-- **Placement slowdown fixed, not run live (TF39.17, 2026-12-29):**
-  the see-through test uses at most 1,500 readings a window. `sun01`: 133
-  to 65 ms a batch, statuses unchanged.
+- **Placement slowdown fixed (TF39.17, 2026-12-29):** the see-through
+  test uses at most 1,500 readings a window. `sun01`: 133 to 65 ms a
+  batch, statuses unchanged. On in `room2hard` live: placement 13 to 28
+  ms mean, 106 ms at worst, in the two report lines read.
 - **Run:** `dm discover MAP=<new>` (dome2; its F26 is still open there).
   One pipeline per run: discovery or can/cup. A live run may send its
   photos to Roboflow (user, 2026-12-22).
@@ -54,8 +70,9 @@ commands and gotchas.
 
 **F39, approved to start: TF39.12 only** (user, 2026-12-23). Its runs are
 done: `hard01`, `room2` and `room2hard` scored, live and replayed. Open
-from `room2hard`, none approved: why live keeps fewer than the replay;
-two touching things as two objects; the three things missed. Voting on
+from `room2hard`, none approved: two touching things as two objects; the
+three things missed; the little wooden box, 7 cm high at 5 m, seen
+through about as often as it is seen at any frame rate. Voting on
 names and the CLIP check (TF39.13) are proposed, not approved. TF39.8
 (whole frames) is on hold.
 
