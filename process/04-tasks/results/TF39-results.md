@@ -734,3 +734,70 @@ the room's other things were not listed. Local write-up:
 - The robot started on a mark; the things in line ahead read 0.12 m to
   the right of the sheet.
 
+
+## TF39.12 — Why `room2hard` live kept fewer than its replay (2026-12-30)
+
+**The frames used, and nothing else.** The node uses one depth image in
+five. Live used images mostly 0.1 s later than the replay did. The bag
+replayed on the frames live used gives the live result exactly: the same
+6 kept, 2 dropped, 1 candidate and 2 promoted on no row, with the same
+object numbers.
+
+| Replay | Listed kept, of 12 |
+|---|---|
+| Every fifth frame from the bag's start (2026-12-29) | 8 |
+| Without the 52 s before the live node started | 8 |
+| No colour image where live had none | 8 |
+| slam's poses as believed at the time (the bag's TF) | 8 |
+| The frames live used | 6 |
+| All four | 6 |
+| Live | 6 |
+
+### One frame in five, at each of the five offsets
+
+| Listed thing | 0 | 1 | 2 | 3 | 4 | Kept, of 5 |
+|---|---|---|---|---|---|---|
+| Photo box | kept | kept | kept | kept | kept | 5 |
+| Squishy doll | kept | kept | kept | kept | kept | 5 |
+| Nesting wooden dolls | kept | kept | kept | kept | kept | 5 |
+| Tape measure | kept | kept | kept | kept | kept | 5 |
+| Can by the chair | kept | candidate | kept | kept | kept | 4 |
+| Tape dispenser | kept | candidate | kept | kept | candidate | 3 |
+| Can next to the brick | kept | kept | wall | candidate | wall | 2 |
+| Little wooden box | kept | dropped | kept | dropped | dropped | 2 |
+| Red brick | shared | shared | wall | wall | wall | 0 |
+| Yellow glass thing | none | dropped | none | dropped | none | 0 |
+| Book against the wall | none | none | none | wall | none | 0 |
+| Little statue | none | none | none | wall | none | 0 |
+| **Kept** | **8** | **5** | **7** | **6** | **5** | |
+| Promoted on no row | 1 | 2 | 1 | 1 | 3 | |
+
+- **One score on this recording is good to about 2 of 12.** A change is
+  to be scored at all five offsets.
+- The wooden box is seen through about as often as it is seen (29 hits
+  to 20 misses at offset 0; 19 to 24 live). The tape dispenser sits at
+  the two-viewpoint line.
+
+### One frame in three, at each of the three offsets
+
+| Measure | 0 | 1 | 2 | One in five, range |
+|---|---|---|---|---|
+| Listed kept, of 12 | 7 | 8 | 7 | 5 to 8 |
+| Promoted on no row | 2 | 3 | 3 | 1 to 3 |
+| Frames used | 2,535 | 2,535 | 2,534 | 1,521 |
+
+- **Steadier and a little higher** (mean 7.3 against 6.2). The tape
+  dispenser and the can by the chair are kept at all three; the wooden
+  box at two (32 hits to 34 misses where dropped); the can with the
+  brick is still a wall at one.
+- **More promoted on no row** (mean 2.7 against 1.6): the white box and
+  the unknown thing at (1.4, 0.5) more often, and a second object beside
+  the tape dispenser at two offsets.
+- **Cost:** the time is the frame's, about the same each (the classifier
+  and its tiles); placement is under 1% of it. Live, alone, a frame took
+  170 to 200 ms mean and up to 500 ms. At one in five that is about 40%
+  of a core; at one in three about 65%, with the slowest frames longer
+  than the 300 ms between them.
+- Not timed live at one in three. The replays ran four at once, so their
+  own times (285 ms a frame) are not the node's.
+- Script: `prototypes/proto-6/replay_variants.py` (local, gitignored).
