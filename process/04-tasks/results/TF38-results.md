@@ -515,7 +515,7 @@ Six objects in a new layout (`TF38-ground-truth-disc3.md`), including a
 second Fresca can and two boxes only 5 to 6 cm tall. Driven by the user
 under `dm slam`, with `prototypes/record_session.sh disc3`. A first try,
 `disc2`, started from the wrong spot and was abandoned; its bag and map
-are still on disk.
+were deleted on 2026-12-30 (user).
 
 **Bag:** `~/.dome/bags/disc3`, 527 MB, 539 s. **Map:** `disc3.pgm`, `.yaml`,
 `.data`, `.posegraph`, saved at 17:37 before the recording stopped.

@@ -1,5 +1,7 @@
 # I01 Range noise makes duplicate targets along one line of sight
 
+**Deferred 2026-12-30 (user, D60):** can/cup detection was deprecated on 2026-12-28; the open steps are not to be taken up. The code stays.
+
 Raised 2026-11-17 on a bench run, while checking F05's launch rename in
 `dome2`.
 

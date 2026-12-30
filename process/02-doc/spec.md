@@ -79,6 +79,6 @@ already-extracted embedding vectors, never runs extraction itself).
 
 These modules now live in `dome_semantic/tracker/` (F44).
 
-See `process/03-features/notdone/F33-semantic-exploration.md` and
-`process/04-tasks/notdone/TF33-semantic-exploration.md` for the full feature/task
+See `process/03-features/deferred/F33-semantic-exploration.md` and
+`process/04-tasks/deferred/TF33-semantic-exploration.md` for the full feature/task
 record.

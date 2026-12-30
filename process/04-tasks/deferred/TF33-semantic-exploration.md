@@ -1,5 +1,7 @@
 # TF33 — Semantic Exploration, Phase A (contract + adapter + launch) for F33
 
+**Deferred 2026-12-30 (user, D60):** can/cup detection was deprecated on 2026-12-28; the open steps are not to be taken up. The code stays.
+
 Phase A only. Phases B and C get their own task files once Phase A validates
 the decisions recorded in the F33 feature file.
 

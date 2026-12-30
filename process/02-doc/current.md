@@ -50,11 +50,17 @@ commands and gotchas.
 - **The user's view:** a table is not an object, a table leg could be
   (2026-12-23); a post or column is not an object (D3, 2026-12-28).
 - **`process/07-runs/` and `prototypes/` are gitignored,** local only.
-- **Questions for the user:** is "statue", "white block" or "small Buddha
-  figurine" acceptable on the `room2` sheet; "beer can" for the Fresca
-  can; is the black thing one object or two, and what; is "table"
-  acceptable for a table leg; the `room2` start pose is my fit (heading
-  14.5°, right −0.35 m, forward −0.24 m), not confirmed.
+- **Names the user accepts (2026-12-30, D66, D67):** for the squishy
+  doll "buddha figurine", "statue" or "squishy toy", not "white block";
+  for a can "can" or "soda can", not "beer can". In the sheets. "Table"
+  for a table leg is wrong (D69).
+- **The black thing in `room2` is two furniture risers** under a rack's
+  legs (user, D68, 2026-12-30); on the sheet as fixed.
+- **The `room2` start pose stays a fit** (heading 14.5°, right −0.35 m,
+  forward −0.24 m): the user does not remember the start (D70,
+  2026-12-30). Its "found" and "named" hold; its distances do not.
+- **The scorer has tests** (D49, 2026-12-30): 14, in
+  `test_discovery_scoring.py`.
 - **Roboflow key:** the one pasted in chat on 2026-12-22 is revoked (user,
   2026-12-29); the one in `~/.bashrc` is the one in use.
 - **Placement slowdown fixed (TF39.17, 2026-12-29):** the see-through
@@ -68,13 +74,14 @@ commands and gotchas.
 
 ### Next
 
-**F39, approved to start: TF39.12 only** (user, 2026-12-23). Its runs are
-done: `hard01`, `room2` and `room2hard` scored, live and replayed. Open
-from `room2hard`, none approved: two touching things as two objects; the
-three things missed; the little wooden box, 7 cm high at 5 m, seen
-through about as often as it is seen at any frame rate. Voting on
-names and the CLIP check (TF39.13) are proposed, not approved. TF39.8
-(whole frames) is on hold.
+**Nothing is approved to start.** The one open feature is **F45, the
+hard cases F39 left open** (written 2026-12-30, not approved, unranked):
+two touching things as two objects; the three things missed; the low box
+at 5 m; copies; voting on names and the CLIP check; an object taken away
+disappearing, on the robot. Its first step, TF45.0, is the baseline at
+five frame offsets.
+
+**F39 closed (2026-12-30, D78).**
 
 **From `disc4`, not looked into, no feature:** 194 candidates with no
 colour image (225 in `room2hard`; replayed without them, its score does
@@ -86,34 +93,35 @@ built (no Node.js on the Pi) and the figures of *Naming Objects* are not
 regenerated.
 
 The order across DOME packages is dome2's `stack/backlog-rank.md`; `make
--C ~/ros2_ws/src/dome2 backlog`. Nine are ranked: F43's block was
-deleted and F39's "Now" brought up to date on the user's word
-(2026-12-30); uncommitted in dome2. Only the user changes that file.
-
-**Ready, not approved**
-
-- **TF33.8** Parts B and C, **TF33.9** (Pi
-  CPU), **TF33.10** (docs).
+-C ~/ros2_ws/src/dome2 backlog`. It prints a `CHECK`: F39 is ranked first
+and closed (dome2 D24). F43's block was deleted on the user's word
+(2026-12-30), uncommitted in dome2. Only the user changes that file.
 
 **Waiting on something**
 
 - **dome2 F26** `dm discover`: TF39.4's launch unit now exists; F26 can go
   ahead in dome2.
-- **TF33.7** (fake detection producer): deferred; only if hardware stays
-  unavailable. Its design was never committed.
 
-### Decisions pending
+### Decisions
 
-- **TF39.9 (from TF39.7):** the 2 s timeout and 30 s absence window; the broad `except
-  Exception` in `server.py` (the style guide forbids it).
+- **Every question for the user is in `process/02-doc/decisions.md`**
+  (the rule, 2026-12-30; next id D79). None is open here. dome2 D24:
+  delete F39's block from the rank file, and whether to rank F45.
+- **F39's tests are audited and filled in (TF39.11, D61, D76):** 452
+  passed. **Run them as `uv run python3 -m pytest test`** (or `python3
+  -m pytest test`): plain `uv run pytest` imports the installed build,
+  which is stale until `colcon build`.
+- **Decided 2026-12-30:** the model client's 2 s timeout and 30 s
+  absence window stay (D64); `server.py` answers 500 only for a model's
+  own failure (D65); no naming crops are cut when nothing names (D56);
+  the `disc2` bag and map are deleted (D71); photographs of the user's
+  rooms may be in the public repository (D54); `uv` is installed on the
+  Pi, 0.14.0 (D72).
 - **Can/cup detection is deprecated (user, 2026-12-28):** no new work on
-  it. The code stays (`dm semantic`, the detector, F33's tracker); no
-  removal feature. F33's open steps are not to be taken up.
+  it. The code stays (`dm semantic`, the detector, F33's tracker). **F33,
+  TF33 and issue I01 are in `deferred/`** (D60, 2026-12-30).
 - **The system-explainer prompt** (`.claude/algorithm.md`): accepted for
   now (2026-12-19), kept local to this repo; not proposed for the j3 kit.
-- **Delete the abandoned `disc2` bag and map**, or keep them.
-- **`dome_vision` F70** (image world IDs from the semantic map): drafted,
-  not approved.
 
 ### Chores
 
@@ -121,8 +129,6 @@ deleted and F39's "Now" brought up to date on the user's word
   `/semantic/*`. Both proposed in `process/04-tasks/chores.md`.
 - Add `Date Created` to the done F33–F36 / TF33–TF36 files (kit rule:
   header changes apply retroactively), dated from git history.
-- Adapt the kit's `uv`-based hook and `/checkpoint` to this repo, or
-  install `uv` (not yet decided).
 - `associate.py`'s comment on "nearest in gates" says the opposite of the
   code (the larger object wins a tie).
 - Literate docs are deprecated (user, 2026-12-23); the explainers in
@@ -130,9 +136,8 @@ deleted and F39's "Now" brought up to date on the user's word
 
 ### Open issues
 
-- **I01**: range noise makes duplicate targets along one line of sight
-  (2026-11-17, two cans at ~5 m became five targets). Waits on
-  `dome_vision` I04.
+None. I01 (duplicate can targets along one line of sight) is deferred
+with can/cup detection.
 
 ### Open issues, in other packages
 

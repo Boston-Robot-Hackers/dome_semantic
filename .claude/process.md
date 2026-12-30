@@ -11,12 +11,16 @@
 * Fix visible, low-risk follow-on inconsistencies from a change in the same pass — an unfilled template placeholder, a stale cross-reference, mismatched numbering — rather than pausing to ask permission for each one separately.
 
 # decisions for the user
-* **Every decision asked of the user has a unique id**: `D` and a number (`D13`), whether it is asked in chat or in a decision sheet. The user answers and asks by id ("D13: a").
-* An id is never reused in this repo. The next number is one more than the highest in the newest `process/07-runs/decisions-*.md`; with no sheet, start at `D1`.
+* **Every decision asked of the user has an id**: `D` and a number (`D13`), wherever it is asked. The user answers and asks by id ("D13: a").
+* **One list a repo: `process/02-doc/decisions.md`**, tracked in git. It holds only the questions that apply to this repo. A question about another repo goes in that repo's list; one that spans repos goes in the lead repo's.
+* **Open questions first, oldest first**, in a table: id, date asked, question, repo, recommended, blocks. **Answered ones below**, in number order: id, question, repo, recommended, the answer and its date. A question moves down when it is answered. Nothing is deleted.
+* **Ids are the repo's own, from `D1`**, and never reused. The next is one more than the highest in the list. A decision in another repo's list is named with its repo: "dome2 D5".
+* Add a question to the list when it is asked, in chat or anywhere else. When the answer comes, record it in the list and in the feature or task file it settles.
 * Put the id first: "**D13.** Fit a start pose for `hard01` and re-score?" A message that asks two things carries two ids.
 * Every decision carries a recommendation with its reason, or the words "no recommendation".
-* **When several decisions are open, write a decision sheet** and discuss by id, not in chat: `process/07-runs/decisions-<date>.md` (gitignored), sent to the user. Top: a table of id, decision, recommendation, the user's answer. Then definitions, measurements, and each decision with its options. Fill in each answer as it comes; a decision asked in chat is added to the open sheet too. Delete the sheet once every answer is recorded in its feature file.
-* A sheet stands on its own: precise, technical language (steps, thresholds, units, class and file names); every project term defined where first used; nothing that leans on the chat.
+* **Every open question says what it blocks**: what cannot go ahead until the answer comes, or "Nothing".
+* `current.md` does not repeat the open questions; it points to the list.
+* **A decision that needs more than a line gets a note**: `process/07-runs/decisions-<date>.md` (gitignored), sent to the user, with definitions, measurements, and each decision with its options. The list's row points to it. A note stands on its own: precise, technical language (steps, thresholds, units, class and file names); every project term defined where first used; nothing that leans on the chat.
 
 # current.md
 * `process/02-doc/current.md` is read at every session start, so its size costs every session. Budget: **about 6 KB / 120 lines**.

@@ -3,7 +3,17 @@
 Completed-work log, moved out of `current.md` to keep session handoff lean.
 New entries go at the top, newest first; older entries below are in date order.
 
-## 2026-12-30 — F43 closed; why live and replay differed
+## 2026-12-30 — F39 and F43 closed; one list of decisions a repo
+
+- **F39 closed** (D78): its tests audited and 39 written (the scorer,
+  dropping and restoring, placement, joining, the proposer's cuts); 452
+  passed. Its open problems are F45.
+- **Decisions:** `process/02-doc/decisions.md` in every DOME repo, the
+  rule in `.claude/process.md`. Sixteen answered here in the day.
+- **Code:** the model server answers 500 only for a model's own failure
+  (D65); no naming crops when nothing names (D56). `uv` on the Pi.
+- **Deferred:** F33, TF33 and I01, with can/cup detection. `disc2`
+  deleted.
 
 - **F43 closed.** The user waived TF43.1's test over days and the rest
   of TF43.7 (PDFs, figures, reading). Full suite: 407 passed.

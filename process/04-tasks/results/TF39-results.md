@@ -801,3 +801,44 @@ object numbers.
 - Not timed live at one in three. The replays ran four at once, so their
   own times (285 ms a frame) are not the node's.
 - Script: `prototypes/proto-6/replay_variants.py` (local, gitignored).
+
+## TF39.11 — The tests, audited against the steps (2026-12-30)
+
+Each step's named test, and what stands for it in `test/`.
+
+| Step | Test the step names | In `test/` |
+|---|---|---|
+| TF39.2 | The ported pipeline equals the prototypes on `disc3` | A check on a recording (`check_port.py`), not a test. Its parts: see the gaps below |
+| TF39.3 | Fed `sun01`, the five removed offline are removed | A replay, not a test. **No test drops or restores an object** |
+| TF39.4 | One box before a fake robot gives one object at the box | `test_label_free_discovery_pipeline.py`, through the pipeline, not ROS; the node's switches and shutdown in two more files |
+| TF39.7 | The client against a fake server: requests, timeouts, carrying on | `test_model_service.py` (14), `test_roboflow_models.py` (11) |
+| TF39.9, TF39.13 | Names; two views | `test_discovery_naming.py` (19). Voting and the CLIP check are not built, so no test is owed |
+| TF39.12 | The scorer on a made-up list and sheet | `test_discovery_scoring.py` (14, D49); the run record (6) |
+| TF39.14 | A hollow square the size of a post keeps its object | `test_discovery_parts.py` |
+| TF39.17 | A window over the cap is sampled; verdicts unchanged | `test_see_through.py` |
+
+**Four behaviours have no test of their own.** Each is reached only
+through the one-box test, which cannot fail on them:
+
+- **Dropping and restoring (TF39.3):** an object is dropped when the
+  frames that see past it outnumber those that see it, and restored when
+  they catch up. This is also the demo's last line, an object taken away
+  disappearing.
+- **Placement (TF39.1, TF39.2):** a sighting is placed with the
+  correction of the key scans round it, and after `idle_s` with none, as
+  when the robot stands still.
+- **Joining and keeping apart:** two sightings of one thing become one
+  object and two things apart stay two; two objects that grow together
+  are joined.
+- **The proposer's cuts:** the floor cut, the range band and the
+  smallest size, each on a made-up depth image.
+
+**Written (2026-12-30, D76):** `test_discovery_catalogue.py` (13:
+placement, joining, the gate, when an object is dropped) and 12 more in
+`test_label_free_discovery_pipeline.py` (a box taken away is dropped and
+restored when seen again; a standing robot places what it holds after
+`idle_s`; each cut of the proposer). Each of seven faults put into the
+code one at a time (the drop rule, the miss count, the correction's time,
+the joined votes, the gate's width, the idle wait, the left band) failed
+a test. Not covered: the proposer's right and top edge cuts, and a
+cluster that does not reach the floor.

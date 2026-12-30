@@ -1,5 +1,7 @@
 # F33 — Semantic Exploration (dome_nav × dome_vision Integration)
 
+**Deferred 2026-12-30 (user, D60):** can/cup detection was deprecated on 2026-12-28; the open steps are not to be taken up. The code stays.
+
 **Priority**: High
 **Done:** no
 **Tasks File Created:** yes (TF33 — Phase A only; C/B get their own files later)

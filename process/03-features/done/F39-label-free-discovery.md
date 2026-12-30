@@ -4,13 +4,15 @@
 
 **Date Created:** 2026-12-20
 
-**Done:** no
+**Done:** yes
 
 **Tasks File Created:** yes
 
-**Tests Written:** no
+**Tests Written:** yes
 
-**Test Passing:** no
+**Test Passing:** yes
+
+**Closed 2026-12-30 (user, D78).** The live pipeline, the model server and naming are built and scored; the hard cases and the proposals not built went to F45. Not shown on the robot: an object taken away disappearing (tested; TF45.7).
 
 **Description**: Run the merged design's geometric chain live in
 `dome_semantic`, as the spec's *Discover* behaviour: find the objects on the
