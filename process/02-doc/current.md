@@ -86,9 +86,9 @@ built (no Node.js on the Pi) and the figures of *Naming Objects* are not
 regenerated.
 
 The order across DOME packages is dome2's `stack/backlog-rank.md`; `make
--C ~/ros2_ws/src/dome2 backlog`. It prints a `CHECK`: F43 is ranked
-tenth and closed. Proposed to the user: delete its block. F39's "Now"
-there is also out of date. Only the user changes that file.
+-C ~/ros2_ws/src/dome2 backlog`. Nine are ranked: F43's block was
+deleted and F39's "Now" brought up to date on the user's word
+(2026-12-30); uncommitted in dome2. Only the user changes that file.
 
 **Ready, not approved**
 
