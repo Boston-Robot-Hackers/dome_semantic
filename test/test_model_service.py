@@ -1,9 +1,9 @@
 #!/usr/bin/env python3
 # test_model_service — the robot's model client against a fake model server
 # Author: Pito Salas and Claude Code
-# Version: 3
+# Version: 4
 # Created: 2026-12-21
-# Updated: 2026-12-23
+# Updated: 2026-12-30
 # Open Source Under MIT license
 """The client and the server's HTTP layer, with fake models, on localhost.
 
@@ -160,6 +160,16 @@ def test_failing_model_is_an_error_but_the_mac_stays_available(url, models):
         client.segment(JPEG)
     assert not isinstance(caught.value, ModelServerUnavailable)
     assert client.is_available
+
+
+def test_fault_that_is_not_a_model_failure_gets_no_reply_and_serving_goes_on(
+    url, models
+):
+    models.failure = AttributeError("a fault in the package, not a model failing")
+    with pytest.raises(ModelServerUnavailable):
+        ModelClient(url).segment(JPEG)
+    models.failure = None
+    assert len(ModelClient(url).segment(JPEG).value) == 1
 
 
 def test_mac_not_listening_counts_it_absent():

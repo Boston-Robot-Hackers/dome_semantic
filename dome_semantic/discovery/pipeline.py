@@ -1,16 +1,17 @@
 #!/usr/bin/env python3
 # pipeline — the Label-Free Discovery pipeline, fed one frame at a time
 # Author: Pito Salas and Claude Code
-# Version: 9
+# Version: 10
 # Created: 2026-12-20
-# Updated: 2026-12-29
+# Updated: 2026-12-30
 # Open Source Under MIT license
 """Label-Free Discovery as the robot drives: proposer, placement,
 association and H1, in time order. Pure numpy, no ROS; the node feeds it.
 
 - `add_frame`: the proposer runs on the depth picture; its candidates and
   the picture itself are held, with the robot's odometry pose. Given the
-  colour picture too, each candidate is cut out of it, for naming.
+  colour picture too, each candidate is cut out of it, for naming, unless
+  the pipeline was made with `is_cropping` False (nothing names).
 - With an `ObjectFilter`, each candidate is first judged from the colour
   image (`object_filter`). When it is filtering, only accepted candidates
   are held. The score is kept with the crop. The verdicts wait until
@@ -89,10 +90,12 @@ class LabelFreeDiscoveryPipeline:
         camera_in_base: np.ndarray,
         tuning: LiveTuning,
         object_filter: ObjectFilter | None = None,
+        is_cropping: bool = True,
     ):
         """Inputs: when the run began (correction zero), the camera's 4x4
-        pose in `base_footprint`, the settings, and the object filter, or
-        None to hold every candidate unjudged."""
+        pose in `base_footprint`, the settings, the object filter, or None
+        to hold every candidate unjudged, and whether candidates are cut
+        out of the colour picture for naming."""
         self.camera_in_base = camera_in_base
         self.tuning = tuning
         self.track = CorrectionTrack(start_s)
@@ -101,6 +104,7 @@ class LabelFreeDiscoveryPipeline:
         self.held_views: list[HeldView] = []
         self.structure_map: StructureMap | None = None
         self.object_filter = object_filter
+        self.is_cropping = is_cropping
         self.verdicts: list[Verdict] = []
 
     @property
@@ -123,7 +127,7 @@ class LabelFreeDiscoveryPipeline:
         judged = self.judge_candidates(stamp_s, clusters, depth_mm, intrinsics, colour)
         found = [cluster.candidate for cluster, _ in judged]
         crops: list[ObjectCrop | None] = [None] * len(found)
-        if colour is not None:
+        if colour is not None and self.is_cropping:
             crops = crop_candidates(found, colour, self.camera_in_base)
         for (cluster, score), crop in zip(judged, crops, strict=True):
             candidate = cluster.candidate

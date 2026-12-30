@@ -1,9 +1,9 @@
 #!/usr/bin/env python3
 # test_label_free_discovery_pipeline — the live discovery pipeline on a synthetic depth stream
 # Author: Pito Salas and Claude Code
-# Version: 6
+# Version: 7
 # Created: 2026-12-21
-# Updated: 2026-12-29
+# Updated: 2026-12-30
 """TF39.4's test, one level below ROS: a fake robot drives past one small
 box on an empty floor, the camera's depth images are rendered by ray
 casting, and the pipeline must end with one promoted object at the box.
@@ -16,6 +16,7 @@ The box is a vertical cylinder, so it looks the same from every side.
 """
 
 import io
+from dataclasses import replace
 
 import numpy as np
 import pytest
@@ -32,7 +33,11 @@ from dome_semantic.discovery.frame.object_filter import (
     REJECTED,
     ObjectFilter,
 )
-from dome_semantic.discovery.frame.proposer import Intrinsics
+from dome_semantic.discovery.frame.proposer import (
+    Intrinsics,
+    ProposerTuning,
+    propose,
+)
 from dome_semantic.discovery.pipeline import (
     LabelFreeDiscoveryPipeline,
     LiveTuning,
@@ -60,9 +65,13 @@ ROBOT_POSES = [(0.0, 0.0, 0.0), (0.3, 0.6, float(np.arctan2(-0.6, 0.9)))]
 FRAMES_PER_POSE = 3
 
 
-def render_depth_mm(robot_pose: tuple[float, float, float]) -> np.ndarray:
+def render_depth_mm(
+    robot_pose: tuple[float, float, float],
+    box_xy_m: np.ndarray | None = BOX_XY_M,
+    box_height_m: float = BOX_HEIGHT_M,
+) -> np.ndarray:
     """The depth image the camera sees from a robot pose: the box, else the
-    floor within 3 m, else no reading."""
+    floor within 3 m, else no reading. With `box_xy_m` None, the floor alone."""
     rows, cols = np.mgrid[0:ROWS, 0:COLS]
     in_camera = np.stack(
         [
@@ -74,16 +83,19 @@ def render_depth_mm(robot_pose: tuple[float, float, float]) -> np.ndarray:
     )
     # Ray directions in the robot's frame, scaled so that t is the depth.
     ray = in_camera @ CAMERA_IN_BASE[:3, :3].T
-    box_in_base = np.linalg.inv(planar_matrix(*robot_pose)) @ [*BOX_XY_M, 0.0, 1.0]
     depth_m = np.full((ROWS, COLS), np.inf)
     is_down = ray[..., 2] < 0
     depth_m[is_down] = CAMERA_HEIGHT_M / -ray[..., 2][is_down]
-    depth_m = np.minimum(depth_m, box_depth_m(ray, box_in_base[:2]))
+    if box_xy_m is not None:
+        box_in_base = np.linalg.inv(planar_matrix(*robot_pose)) @ [*box_xy_m, 0, 1]
+        depth_m = np.minimum(depth_m, box_depth_m(ray, box_in_base[:2], box_height_m))
     depth_m[depth_m > 3.0] = 0.0
     return np.round(depth_m * 1000).astype(np.uint16)
 
 
-def box_depth_m(ray: np.ndarray, box_xy_m: np.ndarray) -> np.ndarray:
+def box_depth_m(
+    ray: np.ndarray, box_xy_m: np.ndarray, box_height_m: float
+) -> np.ndarray:
     """Where each ray first meets the cylinder's side or top, inf if never."""
     to_box = -box_xy_m
     a = ray[..., 0] ** 2 + ray[..., 1] ** 2
@@ -93,9 +105,9 @@ def box_depth_m(ray: np.ndarray, box_xy_m: np.ndarray) -> np.ndarray:
     with np.errstate(invalid="ignore", divide="ignore"):
         side_t = (-b - np.sqrt(disc)) / (2 * a)
         side_z = CAMERA_HEIGHT_M + side_t * ray[..., 2]
-        top_t = (BOX_HEIGHT_M - CAMERA_HEIGHT_M) / ray[..., 2]
+        top_t = (box_height_m - CAMERA_HEIGHT_M) / ray[..., 2]
         top_xy = top_t[..., None] * ray[..., :2] - box_xy_m
-    on_side = (disc >= 0) & (side_t > 0) & (side_z >= 0) & (side_z <= BOX_HEIGHT_M)
+    on_side = (disc >= 0) & (side_t > 0) & (side_z >= 0) & (side_z <= box_height_m)
     on_top = (top_t > 0) & (np.hypot(top_xy[..., 0], top_xy[..., 1]) <= BOX_RADIUS_M)
     return np.minimum(
         np.where(on_side, side_t, np.inf), np.where(on_top, top_t, np.inf)
@@ -197,10 +209,12 @@ def half_red_frame() -> ColourFrame:
 
 
 def pipeline_after_a_frame(
-    object_filter: ObjectFilter | None, colour: ColourFrame | None
+    object_filter: ObjectFilter | None,
+    colour: ColourFrame | None,
+    is_cropping: bool = True,
 ) -> LabelFreeDiscoveryPipeline:
     pipeline = LabelFreeDiscoveryPipeline(
-        0.0, CAMERA_IN_BASE, LiveTuning(), object_filter
+        0.0, CAMERA_IN_BASE, LiveTuning(), object_filter, is_cropping
     )
     pose = planar_matrix(0.0, 0.0, 0.0)
     proposed = pipeline.add_frame(1.0, pose, three_patches_mm(), INTRINSICS, colour)
@@ -220,6 +234,16 @@ def test_a_filtering_pipeline_holds_only_the_accepted_candidates():
     assert held.crop.score == pytest.approx(0.9)
     # The depth picture votes on objects whatever was held from it.
     assert len(pipeline.held_views) == 1
+
+
+def test_a_pipeline_that_is_not_cropping_still_filters_but_cuts_no_crop():
+    pipeline = pipeline_after_a_frame(
+        ObjectFilter(RednessJudge()), half_red_frame(), is_cropping=False
+    )
+    [held] = pipeline.held_sightings
+    assert held.in_base_xy_m[1] > 0  # the red, left one
+    assert held.crop is None
+    assert [v.kind for v in pipeline.take_verdicts()].count(ACCEPTED) == 1
 
 
 def test_without_colour_a_filtering_pipeline_holds_nothing():
@@ -258,3 +282,100 @@ def test_each_verdict_is_handed_over_once():
     assert by_side[0].score is None
     assert all(v.range_m == pytest.approx(np.hypot(v.x_m, v.y_m)) for v in verdicts)
     assert pipeline.take_verdicts() == []
+
+
+def frames_then_key_scan(
+    pipeline: LabelFreeDiscoveryPipeline, start_s: float, depth_mm, count: int
+) -> float:
+    """`count` frames from the first pose, then a key scan there. Out: its stamp."""
+    pose = ROBOT_POSES[0]
+    for k in range(count):
+        frame_s = start_s + 0.5 * (k + 1)
+        pipeline.add_frame(frame_s, planar_matrix(*pose), depth_mm, INTRINSICS)
+    scan_s = start_s + 0.5 * (count + 1)
+    pipeline.add_key_scan(KeyScan(scan_s, pose, pose))
+    return scan_s
+
+
+def test_a_box_taken_away_is_dropped_and_restored_when_it_is_seen_again():
+    pipeline = drive_past_box()
+    [box] = pipeline.objects
+    pipeline.take_decisions()
+    floor_only = render_depth_mm(ROBOT_POSES[0], box_xy_m=None)
+    seen_before = box.hit_frames
+    stamp_s = frames_then_key_scan(pipeline, 10.0, floor_only, seen_before + 2)
+    assert box.hit_frames == seen_before
+    assert box.miss_frames == seen_before + 2
+    assert status_of(box) == "dropped"
+    assert [d.kind for d in pipeline.take_decisions()] == ["dropped"]
+    # Dropped, not forgotten: it is still the same promoted object.
+    assert box.is_promoted
+
+    with_box = render_depth_mm(ROBOT_POSES[0])
+    frames_then_key_scan(pipeline, stamp_s, with_box, 2)
+    assert box.hit_frames == box.miss_frames
+    assert status_of(box) == "promoted"
+    assert "restored" in [d.kind for d in pipeline.take_decisions()]
+    assert len(pipeline.objects) == 1
+
+
+def test_a_standing_robot_places_what_it_holds_after_idle_s():
+    pipeline = LabelFreeDiscoveryPipeline(0.0, CAMERA_IN_BASE, LiveTuning(idle_s=10.0))
+    pose = ROBOT_POSES[0]
+    pipeline.add_key_scan(KeyScan(1.0, pose, pose))
+    depth_mm = render_depth_mm(pose)
+    for frame_s in (2.0, 3.0):
+        pipeline.add_frame(frame_s, planar_matrix(*pose), depth_mm, INTRINSICS)
+    assert not pipeline.place_if_idle(10.9)
+    assert pipeline.objects == []
+    assert pipeline.place_if_idle(11.0)
+    [box] = pipeline.objects
+    assert len(box.sightings) == 2
+    assert pipeline.held_sightings == [] and pipeline.held_views == []
+    # Nothing new is held, so there is nothing more to place.
+    assert not pipeline.place_if_idle(30.0)
+
+
+def candidates_of(depth_mm: np.ndarray, **changed) -> list:
+    tuning = replace(ProposerTuning(), **changed)
+    return propose(depth_mm, INTRINSICS, CAMERA_IN_BASE, tuning)
+
+
+def test_the_proposer_finds_the_box_where_it_stands_and_as_tall_as_it_is():
+    [box] = candidates_of(render_depth_mm(ROBOT_POSES[0]))
+    # Only the near side is seen, so the centre is short of the true one.
+    assert BOX_XY_M[0] - BOX_RADIUS_M <= box.x_m <= BOX_XY_M[0]
+    assert box.y_m == pytest.approx(0.0, abs=0.02)
+    assert box.height_m == pytest.approx(BOX_HEIGHT_M, abs=0.02)
+    assert box.width_m == pytest.approx(2 * BOX_RADIUS_M, abs=0.03)
+
+
+def test_the_floor_alone_gives_no_candidate():
+    assert candidates_of(render_depth_mm(ROBOT_POSES[0], box_xy_m=None)) == []
+
+
+@pytest.mark.parametrize(
+    "changed",
+    [
+        {"min_height_m": BOX_HEIGHT_M + 0.03},
+        {"max_range_m": BOX_XY_M[0] - 0.2},
+        {"min_range_m": BOX_XY_M[0] + 0.2},
+        {"min_size_m": 2 * BOX_RADIUS_M + 0.1},
+        {"max_size_m": BOX_HEIGHT_M - 0.05},
+        {"min_points": 10**6},
+    ],
+)
+def test_each_cut_of_the_proposer_removes_the_box(changed):
+    assert candidates_of(render_depth_mm(ROBOT_POSES[0]), **changed) == []
+
+
+def test_a_box_lower_than_the_floor_cut_is_not_proposed():
+    low = render_depth_mm(ROBOT_POSES[0], box_height_m=0.03)
+    assert candidates_of(low) == []
+    assert len(candidates_of(low, min_height_m=0.01)) == 1
+
+
+def test_a_box_in_the_poor_left_band_of_the_image_is_not_proposed():
+    at_left = render_depth_mm(ROBOT_POSES[0], box_xy_m=np.array([1.2, 0.7]))
+    assert candidates_of(at_left) == []
+    assert len(candidates_of(at_left, left_margin_px=0)) == 1

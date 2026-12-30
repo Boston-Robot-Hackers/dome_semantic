@@ -1,9 +1,9 @@
 #!/usr/bin/env python3
 # discovery_node — label-free object discovery live, shown as RViz markers
 # Author: Pito Salas and Claude Code
-# Version: 13
+# Version: 14
 # Created: 2026-12-20
-# Updated: 2026-12-29
+# Updated: 2026-12-30
 # Open Source Under MIT license
 """The robot's node for Label-Free Discovery.
 
@@ -31,7 +31,8 @@ With an object classifier (`discovery.frame.object_filter.load_judge`: the
 candidate is judged from the colour image:
 
 - `object_filter` (default on): only accepted candidates are placed. The
-  colour image is then read whether or not naming is on. A warning comes
+  colour image is then read whether or not naming is on; with naming off
+  no candidate is cut out of it for naming. A warning comes
   once when a whole report period's frames had no colour image, since none
   of their candidates is placed.
 - `classifier_views` (default on): with naming on, the views sent are the
@@ -403,7 +404,11 @@ class DiscoveryNode(Node):
             self.get_logger().warning(f"no camera pose yet: {error}")
             return False
         self.pipeline = LabelFreeDiscoveryPipeline(
-            start_s, full_matrix(found.transform), self.tuning, self.object_filter
+            start_s,
+            full_matrix(found.transform),
+            self.tuning,
+            self.object_filter,
+            is_cropping=self.namer is not None,
         )
         if self.structure_map is not None:
             self.pipeline.set_map(self.structure_map)

@@ -1,9 +1,9 @@
 #!/usr/bin/env python3
 # server — the model server: segment, describe, nearest word, name
 # Author: Pito Salas and Claude Code
-# Version: 4
+# Version: 5
 # Created: 2026-12-21
-# Updated: 2026-12-29
+# Updated: 2026-12-30
 # Open Source Under MIT license
 """A stateless HTTP server in front of the models, for the robot.
 
@@ -23,6 +23,11 @@ Endpoints, all JSON (shapes in `wire`):
 
 Every reply carries `server_s`, the time the model took. A request that
 cannot be read gets 400, a model that fails 500, each with an `error` text.
+A model fails by raising `MODEL_FAILURES`: `ModelReplyError`, which the
+model sets raise themselves, or a `RuntimeError`, which is what PyTorch
+raises (out of memory, for one). Any other exception is a fault in this
+package: it is not answered, the connection closes, and the standard
+library's server prints the traceback and goes on serving.
 Requests are served on threads; the model set is called one request at a
 time, under a lock, whichever set it is (`mac_models` has one GPU).
 """
@@ -36,6 +41,7 @@ from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
 from typing import Protocol
 
 from dome_semantic.model_service import wire
+from dome_semantic.model_service.model_common import ModelReplyError
 
 logger = logging.getLogger("model_server")
 
@@ -58,6 +64,10 @@ class ModelSet(Protocol):
         size_m: tuple[float, float, float],
         second_jpeg: bytes | None,
     ) -> wire.Naming: ...
+
+
+# What a model set raises when a model fails; answered with 500.
+MODEL_FAILURES = (ModelReplyError, RuntimeError)
 
 
 class BadRequest(Exception):
@@ -143,7 +153,7 @@ def make_handler(models: ModelSet) -> type[BaseHTTPRequestHandler]:
             except (BadRequest, KeyError, TypeError, ValueError) as error:
                 self.send_json(400, {"error": f"{type(error).__name__}: {error}"})
                 return
-            except Exception as error:  # a model failing is logged and answered 500
+            except MODEL_FAILURES as error:
                 logger.exception("model failed on %s", self.path)
                 self.send_json(500, {"error": f"{type(error).__name__}: {error}"})
                 return

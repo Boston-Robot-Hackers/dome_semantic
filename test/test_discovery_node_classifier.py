@@ -1,9 +1,9 @@
 #!/usr/bin/env python3
 # test_discovery_node_classifier — what the node turns on with a classifier
 # Author: Pito Salas and Claude Code
-# Version: 2
+# Version: 3
 # Created: 2026-12-29
-# Updated: 2026-12-29
+# Updated: 2026-12-30
 # Open Source Under MIT license
 """`DiscoveryNode`'s use of the object classifier (F43). Its methods are run
 on a stand-in for the node, so no node is started and `rclpy` not
@@ -13,6 +13,7 @@ from collections import Counter
 from types import SimpleNamespace
 
 import pytest
+from geometry_msgs.msg import Transform
 
 from dome_semantic.discovery.frame.object_filter import (
     ACCEPTED,
@@ -21,6 +22,7 @@ from dome_semantic.discovery.frame.object_filter import (
     ObjectFilter,
     Verdict,
 )
+from dome_semantic.discovery.pipeline import LiveTuning
 from dome_semantic.ros import discovery_node
 from dome_semantic.ros.discovery_node import DiscoveryNode
 
@@ -151,3 +153,17 @@ def test_a_frames_verdicts_are_counted_kept_and_timed():
     assert node.counts == {f"judged_{ACCEPTED}": 1, f"judged_{REJECTED}": 2}
     assert kept == verdicts
     assert node.timings_ms == {"judge": [12.0]}
+
+
+@pytest.mark.parametrize("has_namer", [True, False])
+def test_the_pipeline_cuts_naming_crops_only_when_there_is_a_namer(has_namer):
+    upright = Transform()
+    upright.rotation.w = 1.0
+    node = StandInNode({}, has_namer)
+    node.tf_buffer = SimpleNamespace(
+        lookup_transform=lambda *args: SimpleNamespace(transform=upright)
+    )
+    node.tuning = LiveTuning()
+    node.structure_map = None
+    assert DiscoveryNode.start_pipeline(node, 0.0)
+    assert node.pipeline.is_cropping == has_namer
